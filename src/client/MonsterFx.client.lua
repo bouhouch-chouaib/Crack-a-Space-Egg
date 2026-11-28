@@ -198,12 +198,15 @@ local function bite(color: Color3?)
 	-- morsure dessinée en 4 calques (crocs qui claquent avec les mâchoires, éclair, entailles d'énergie)
 	local c = color or Color3.fromRGB(200, 40, 255)
 	local h, s = c:ToHSV()
+	-- (30 nov. : planche « lumière » avec son halo, sur le noir de la gueule fermée : l'éclair et les entailles
+	-- éclairent au lieu d'être des aplats de couleur)
 	LayeredFx.Screen(gui, {
-		kind = "Bite",
+		kind = "BiteSoft",
 		colors = { Color3.fromHSV(h, math.max(s, 0.75), 1), Color3.fromHSV(h, s * 0.35, 1) },
 		duration = 0.95,
 		size = UDim2.fromScale(0.95, 0.95),
 		zIndex = 22,
+		glow = true,
 	})
 	jawTop.Position = UDim2.fromScale(0.5, 0)
 	jawBottom.Position = UDim2.fromScale(0.5, 1)
@@ -296,13 +299,39 @@ local function debris(at: Vector3, color: Color3, count: number, reach: number)
 	Debris:AddItem(a, 1.5)
 end
 
--- Onde de choc : une bulle qui gonfle et s'efface
+-- Onde de choc, en lumière (30 nov. ; avant, une boule de couleur unie qui gonflait) : un halo doux qui
+-- s'ouvre en mélange additif, un anneau plus net qui file devant lui, et un éclair de vraie lumière qui
+-- éclaire le décor et le joueur
 local function shockwave(at: Vector3, color: Color3, size: number)
-	local p = piece(2, color, CFrame.new(at))
-	p.Shape = Enum.PartType.Ball
-	p.Transparency = 0.45
-	TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * size, Transparency = 1 }):Play()
-	Debris:AddItem(p, 0.7)
+	local a = Instance.new("Attachment")
+	a.WorldPosition = at
+	a.Parent = workspace.Terrain
+	local function puff(from: number, to: number, alpha: number, life: number, bright: number)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = UIKit.Art.FxGlow
+		e.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Brightness = bright
+		e.Size = NumberSequence.new(size * from, size * to)
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, alpha), NumberSequenceKeypoint.new(0.3, alpha + (1 - alpha) * 0.3), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(life)
+		e.Speed = NumberRange.new(0)
+		e.Rate = 0
+		e.Enabled = false
+		e.Parent = a
+		e:Emit(1)
+	end
+	puff(0.15, 1.1, 0.25, 0.6, 2) -- le halo qui s'ouvre
+	puff(0.05, 0.55, 0.05, 0.3, 3) -- le cœur, blanc et bref
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Brightness = 6
+	light.Range = math.min(60, size * 1.2)
+	light.Shadows = false
+	light.Parent = a
+	TweenService:Create(light, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+	Debris:AddItem(a, 0.9)
 end
 
 -- Morsure dans le monde (effet en 4 calques « Bite », couleur du monstre), face à la caméra
@@ -312,13 +341,22 @@ local function worldBite(at: Vector3, color: Color3, size: number)
 	a.Parent = workspace.Terrain
 	local h, s = color:ToHSV()
 	local fx = LayeredFx.new(a, {
-		kind = "Bite",
+		kind = "BiteSoft",
 		size = size * 1.6,
 		colors = { Color3.fromHSV(h, math.max(s, 0.75), 1), Color3.fromHSV(h, s * 0.35, 1) },
 		lifetime = 0.95,
 		zOffset = size * 0.8,
+		glow = 2, -- en lumière : crocs et entailles d'énergie éclairent, au lieu d'être dessinés
 	})
 	fx:Emit()
+	-- et un éclair de vraie lumière sur le décor
+	local spark = Instance.new("PointLight")
+	spark.Color = color
+	spark.Brightness = 7
+	spark.Range = math.min(60, size * 2)
+	spark.Shadows = false
+	spark.Parent = a
+	TweenService:Create(spark, TweenInfo.new(0.6), { Brightness = 0 }):Play()
 	Debris:AddItem(a, 1.2)
 end
 
@@ -387,15 +425,17 @@ local function escaped()
 	end
 	Sfx.Play("HatchRare", { volume = 0.9, pitch = 1.15 })
 	local colors = { SAFE, Color3.fromRGB(230, 255, 240) }
-	winFlash.BackgroundTransparency = 0.55
-	TweenService:Create(winFlash, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
-	LayeredFx.Screen(winGui, { kind = "Celebrate", colors = colors, duration = 0.95, size = UDim2.fromScale(0.95, 0.95), zIndex = 5 })
+	-- (30 nov. : en lumière. Plus de voile vert uni sur tout l'écran ni d'aplats : l'éclat de victoire est joué
+	-- devant la caméra en mélange additif avec son halo, et le tourbillon autour du joueur éclaire lui aussi)
+	winFlash.BackgroundTransparency = 0.85
+	TweenService:Create(winFlash, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+	LayeredFx.Lens({ kind = "CelebrateSoft", colors = colors, duration = 0.95, size = 0.95, glow = 2 })
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if hrp then
 		local a = Instance.new("Attachment")
 		a.Parent = hrp
-		LayeredFx.new(a, { kind = "PowerUp", size = 14, colors = colors, lifetime = 0.9, zOffset = 2 }):Emit()
+		LayeredFx.new(a, { kind = "PowerUpSoft", size = 14, colors = colors, lifetime = 0.9, zOffset = 2, glow = 2 }):Emit()
 		Debris:AddItem(a, 1.2)
 		shockwave(hrp.Position, SAFE, 34)
 	end

@@ -46,12 +46,20 @@ LayeredFx.Sheets = {
 	Halo = { Glow = "rbxassetid://79163174307055", Rim = "rbxassetid://98294404671465", Mid = "rbxassetid://131066703231740", Core = "rbxassetid://123240916788334" },
 	-- éclair de chance qui tombe du ciel sur l'œuf (HatchFx) : il descend, frappe, se rallume, s'effiloche
 	Strike = { Glow = "rbxassetid://99153037994446", Rim = "rbxassetid://107842448073108", Mid = "rbxassetid://114748307130791", Core = "rbxassetid://127812846193501" },
+	-- Versions « lumière » (30 nov., tools/fx/layered_fx.py --soft) : le même dessin en dégradés doux, sans bord
+	-- net ni aplat, à jouer avec glow (mélange additif) : passage de la ligne avec un œuf, morsure du monstre
+	CelebrateSoft = { Glow = "rbxassetid://126148681843046", Rim = "rbxassetid://112217404682918", Mid = "rbxassetid://83308588486887", Core = "rbxassetid://96219378967022" },
+	PowerUpSoft = { Glow = "rbxassetid://75349121345506", Rim = "rbxassetid://110162767873158", Mid = "rbxassetid://106122612315630", Core = "rbxassetid://137487196470805" },
+	BiteSoft = { Glow = "rbxassetid://132881414647185", Rim = "rbxassetid://134853293523273", Mid = "rbxassetid://102557432985161", Core = "rbxassetid://91366746920170" },
 	Converge = { Glow = "rbxassetid://126224476094550", Rim = "rbxassetid://116332369242874", Mid = "rbxassetid://96225808912195", Core = "rbxassetid://134950337727915" },
 }
 
 -- Mélange de chaque calque : le halo s'ajoute à la lumière, les autres se posent comme de la peinture
 local LIGHT = { Glow = 1, Rim = 0, Mid = 0.15, Core = 0.45 }
 local ALPHA = { Glow = 0.45, Rim = 0, Mid = 0, Core = 0 }
+-- En lumière (opts.glow) : tout s'ajoute à l'image comme de la vraie lumière, le halo un peu en retrait
+local GLOW_ALPHA = { Glow = 0.3, Rim = 0.1, Mid = 0, Core = 0 }
+local HALO = "rbxassetid://103844906730878" -- halo rond et doux (UIKit.Art.FxGlow)
 
 export type Fx = {
 	emitters: { ParticleEmitter },
@@ -79,7 +87,10 @@ end
 -- opts : kind, size, colors = { rim, mid }, lifetime, loop (secondes d'une boucle, sinon une seule fois),
 --        flat (posé à plat), zOffset, locked, fade (secondes de fondu au début et à la fin), alpha (0..1 en plus),
 --        light (LightEmission par calque, ex. { Glow = 0 } pour de la fumée qui ne brille pas), glowAlpha,
---        upright (l'image garde le haut du monde en haut : jets, colonnes)
+--        upright (l'image garde le haut du monde en haut : jets, colonnes),
+--        glow (nombre) : l'effet devient de la lumière. Les 4 calques s'ajoutent à l'image (mélange additif) au
+--        lieu de se poser comme de la peinture, avec cette intensité (2 = bien lumineux, fait briller le
+--        « bloom » du jeu). À utiliser avec une planche « Soft ».
 function LayeredFx.new(parent: Instance, opts: { [string]: any }): Fx
 	local sheet = LayeredFx.Sheets[opts.kind]
 	assert(sheet, "LayeredFx : effet inconnu " .. tostring(opts.kind))
@@ -93,13 +104,16 @@ function LayeredFx.new(parent: Instance, opts: { [string]: any }): Fx
 		e.Name = "Fx" .. layer
 		e.Texture = sheet[layer]
 		e.Color = ColorSequence.new(cols[layer])
-		e.LightEmission = if opts.light and opts.light[layer] then opts.light[layer] else LIGHT[layer]
+		e.LightEmission = if opts.glow then 1 elseif opts.light and opts.light[layer] then opts.light[layer] else LIGHT[layer]
 		e.LightInfluence = 0
+		if opts.glow then
+			e.Brightness = opts.glow
+		end
 		e.Enabled = false
 		e.Rate = 0
 		e.Lifetime = NumberRange.new(life)
 		e.Size = NumberSequence.new(opts.size or 4)
-		local base = if layer == "Glow" and opts.glowAlpha then opts.glowAlpha else ALPHA[layer]
+		local base = if opts.glow then GLOW_ALPHA[layer] elseif layer == "Glow" and opts.glowAlpha then opts.glowAlpha else ALPHA[layer]
 		local a = 1 - (1 - base) * (1 - extra)
 		if fade > 0 then
 			e.Transparency = NumberSequence.new({ kp(0, 1), kp(fade, a), kp(1 - fade, a), kp(1, 1) })
@@ -166,14 +180,83 @@ function LayeredFx.new(parent: Instance, opts: { [string]: any }): Fx
 	return fx :: Fx
 end
 
+-- Plein écran, en vraie lumière : l'effet est joué dans le monde, juste devant la caméra qu'il suit, en mélange
+-- additif (une image de l'interface ne peut pas s'ajouter à ce qu'elle recouvre : elle le cache). Un grand halo
+-- doux l'accompagne : c'est lui qui éclaire l'écran. opts : kind (planche « Soft »), colors = { rim, mid },
+-- duration, size (part de la hauteur de l'écran, 0.9 par défaut), glow (intensité, 2 par défaut)
+function LayeredFx.Lens(opts: { [string]: any })
+	local RunService = game:GetService("RunService")
+	local cam = workspace.CurrentCamera
+	local dist = 6
+	local dur = opts.duration or 0.9
+	local size = 2 * dist * math.tan(math.rad(cam.FieldOfView) / 2) * (opts.size or 0.9)
+	local part = Instance.new("Part")
+	part.Name = "LayeredLens"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.CFrame = cam.CFrame * CFrame.new(0, 0, -dist)
+	part.Parent = workspace
+	local at = Instance.new("Attachment")
+	at.Parent = part
+	local halo = Instance.new("ParticleEmitter")
+	halo.Name = "Halo"
+	halo.Texture = HALO
+	halo.Color = ColorSequence.new(opts.colors[1])
+	halo.LightEmission = 1
+	halo.LightInfluence = 0
+	halo.Brightness = 1.4
+	halo.Size = NumberSequence.new(size * 0.7, size * 1.9)
+	halo.Transparency = NumberSequence.new({ kp(0, 0.45), kp(0.25, 0.6), kp(1, 1) })
+	halo.Lifetime = NumberRange.new(dur * 0.85)
+	halo.Speed = NumberRange.new(0)
+	halo.Rate = 0
+	halo.Enabled = false
+	halo.LockedToPart = true
+	halo.ZOffset = 1.5
+	halo.Parent = at
+	local fx = LayeredFx.new(at, { kind = opts.kind, size = size, colors = opts.colors, lifetime = dur, locked = true, glow = opts.glow or 2, zOffset = 2 })
+	local name = "LayeredLens" .. tostring(os.clock())
+	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 5, function()
+		part.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(0, 0, -dist)
+	end)
+	halo:Emit(1)
+	fx:Emit()
+	task.delay(dur + 0.3, function()
+		RunService:UnbindFromRenderStep(name)
+		part:Destroy()
+	end)
+end
+
 -- À l'écran : les 4 calques en ImageLabel empilés, qui passent les 16 étapes en `duration` secondes
 -- (une seule fois) puis disparaissent. opts : kind, colors = { rim, mid }, duration, size (UDim2),
--- position (UDim2, centre), zIndex
+-- position (UDim2, centre), zIndex, glow (vrai : un grand halo doux derrière l'effet, pour une planche « Soft »
+-- posée sur un fond sombre ; pour de la lumière par-dessus le jeu, voir LayeredFx.Lens)
 function LayeredFx.Screen(parent: Instance, opts: { [string]: any })
 	local sheet = LayeredFx.Sheets[opts.kind]
 	assert(sheet, "LayeredFx : effet inconnu " .. tostring(opts.kind))
 	local cols = LayeredFx.Colors(opts.colors[1], opts.colors[2])
 	local labels = {}
+	if opts.glow then
+		local halo = Instance.new("ImageLabel")
+		halo.Name = "FxHalo"
+		halo.BackgroundTransparency = 1
+		halo.AnchorPoint = Vector2.new(0.5, 0.5)
+		halo.Position = opts.position or UDim2.fromScale(0.5, 0.5)
+		halo.Size = UDim2.fromScale(1.5, 1.5)
+		halo.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		halo.Image = HALO
+		halo.ImageColor3 = opts.colors[1]
+		halo.ImageTransparency = 0.35
+		halo.ZIndex = opts.zIndex or 30
+		halo.Parent = parent
+		game:GetService("TweenService"):Create(halo, TweenInfo.new(opts.duration or 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { ImageTransparency = 1 }):Play()
+		game:GetService("Debris"):AddItem(halo, (opts.duration or 0.8) + 0.1)
+	end
 	for i, layer in ipairs(LAYERS) do
 		local img = Instance.new("ImageLabel")
 		img.Name = "Fx" .. layer

@@ -5,8 +5,11 @@
 # chacune (Rim saturé, Mid plus clair, Core presque blanc, Glow saturé et transparent).
 # Les effets en boucle bouclent parfaitement (étape 16 -> étape 1).
 #
-# Usage : python tools/fx/layered_fx.py <dossier de sortie> [nom ...]
+# Usage : python tools/fx/layered_fx.py <dossier de sortie> [nom ...] [--soft]
 #   -> <dossier>/<Nom>_<Calque>.png  +  <dossier>/_apercu_<Nom>.png (calques colorés empilés)
+# --soft (30 nov.) : version « lumière » du même dessin, pour les effets qui doivent éclairer plutôt que se
+#   dessiner (LayeredFx avec glow, en mélange additif) : plus de bords nets ni d'aplats, chaque calque est un
+#   dégradé doux, du halo coloré au cœur blanc. Fichiers <Nom>Soft_<Calque>.png, aperçu en mélange additif.
 import math
 import sys
 
@@ -18,6 +21,7 @@ SS = 2  # suréchantillonnage (bords nets mais lissés)
 R = FRAME * SS
 TAU = math.pi * 2
 LAYERS = ("Glow", "Rim", "Mid", "Core")
+SOFT = "--soft" in sys.argv  # version lumière (voir l'en-tête)
 
 # grille de coordonnées : x vers la droite, y vers le haut, de -1 à 1
 _ax = (np.arange(R) + 0.5) / R * 2 - 1
@@ -83,11 +87,24 @@ def sample(tex, u, v):
 
 def bands(d, rim=0.0, mid=0.3, core=0.62, soft=0.025, glow_sigma=0.05, glow_gain=1.0):
     """calques cel-shading à partir d'un champ de densité (plus c'est grand, plus c'est au cœur)"""
+    if SOFT:
+        return soft_bands(d, rim, mid, core, glow_sigma, glow_gain)
     r = ss(max(rim - soft, 1e-3), rim + soft, d)  # rien hors de la forme (d = 0)
     m = ss(mid - soft, mid + soft, d)
     c = ss(core - soft, core + soft, d)
     g = np.clip(blur(r, glow_sigma * R) * 1.6 * glow_gain, 0, 1)
     return {"Glow": g, "Rim": r, "Mid": m, "Core": c}
+
+
+def soft_bands(d, rim, mid, core, glow_sigma, glow_gain):
+    """les mêmes calques en lumière : des dégradés doux qui s'emboîtent (couleur large, clair plus étroit,
+    cœur blanc au plus dense), chacun un peu flouté, et un grand halo autour"""
+    d = np.clip(d, 0, 1)
+    r = blur(ss(rim * 0.5, mid + 0.12, d), 0.012 * R)
+    m = blur(ss(mid * 0.6, core + 0.12, d) ** 1.3, 0.008 * R)
+    c = blur(ss(mid, min(1.0, core + 0.25), d) ** 1.8, 0.005 * R)
+    g = np.clip(blur(r, glow_sigma * 1.8 * R) * 1.8 * glow_gain, 0, 1)
+    return {"Glow": g, "Rim": np.clip(r, 0, 1), "Mid": np.clip(m, 0, 1), "Core": np.clip(c, 0, 1)}
 
 
 def seg_dist(px, py, ax, ay, bx, by):
@@ -832,37 +849,47 @@ def fx_dust(t, i):
 
 
 def fx_burst(t, i):
-    """rayons de lumière derrière une illustration de l'interface (boucle, UIKit.rays) : des pointes larges et
-    fines, à la main, qui s'allongent et se rétractent en vague autour du centre (on croit les voir tourner,
-    sans rien faire pivoter), et de petites étoiles qui scintillent entre elles"""
+    """rayons de lumière derrière une illustration de l'interface (boucle, UIKit.rays), refaits le 30 nov. :
+    la version à pointes nettes en deux tons ressemblait à un dessin, pas à de la lumière. Ici ce sont des
+    faisceaux : chacun est un dégradé (clair sur son axe, qui s'éteint sur les côtés et vers le bout), ils
+    s'additionnent là où ils se croisent, et chacun respire à son rythme (intensité, longueur, léger
+    balancement). Un halo au centre, quelques étoiles douces. Aucun bord net."""
     rng = np.random.default_rng(700)
-    n = 16
+    n = 18
     step = TAU / n
-    d = np.zeros_like(X)
+    field = np.zeros_like(X)
     for k in range(n):
-        big = k % 2 == 0
-        a = k * step + rng.uniform(-0.2, 0.2) * step
-        L0 = rng.uniform(0.84, 0.93) if big else rng.uniform(0.52, 0.68)
-        w0 = (rng.uniform(0.32, 0.38) if big else rng.uniform(0.24, 0.3)) * step
-        # deux crêtes font le tour du cercle pendant la boucle
-        wave = math.sin(TAU * (t - 2 * k / n))
-        L = min(0.97, L0 * (1 + 0.1 * wave))
-        w = w0 * (1 + 0.2 * wave)
-        da = np.abs(np.angle(np.exp(1j * (ANG - a))))
-        # un rayon large qui s'ouvre en éventail et finit en pointe sur son dernier tiers
-        tip = np.clip((L - RAD) / (0.34 * L), 0, 1)
-        across = np.where(RAD < L, 1 - da / np.maximum(w * tip**0.8, 1e-4), 0)
-        d = np.maximum(d, np.clip(across, 0, 1) ** 0.7 * (0.42 + 0.58 * np.clip(1 - RAD / L, 0, 1) ** 0.45))
-    # centre : un disque doux (l'illustration est posée dessus), pas un cœur blanc
-    d = np.maximum(d, np.clip(1 - RAD / 0.3, 0, 1) ** 0.5 * 0.6)
-    # petites étoiles entre les rayons, qui s'allument chacune à son tour
+        a0 = k * step + rng.uniform(-0.35, 0.35) * step
+        L0 = rng.uniform(0.6, 1.0)
+        w0 = rng.uniform(0.16, 0.42) * step  # largeur du faisceau (écart-type, en radians)
+        amp0 = rng.uniform(0.5, 1.0)
+        ph, ph2 = rng.uniform(0, 1), rng.uniform(0, 1)
+        cyc = int(rng.integers(1, 3))  # battements par boucle (entier : la boucle se referme)
+        wave = 0.5 + 0.5 * math.sin(TAU * (cyc * t + ph))
+        a = a0 + 0.05 * step * math.sin(TAU * (t + ph2))
+        amp = amp0 * (0.4 + 0.6 * wave)
+        L = min(1.0, L0 * (0.82 + 0.18 * wave))
+        da = np.angle(np.exp(1j * (ANG - a)))
+        cross = np.exp(-((da / w0) ** 2))
+        along = np.clip(1 - RAD / L, 0, 1) ** 1.25
+        field += amp * cross * along
+    # le centre : un halo rond qui fond les faisceaux ensemble
+    field = field * 0.8 + np.exp(-((RAD / 0.24) ** 2)) * 0.85
+    # petites étoiles douces qui s'allument tour à tour
     for j in range(6):
-        sa = (j * 2 + 1 + rng.uniform(-0.25, 0.25)) * step + (j % 2) * step * 2
-        sr = rng.uniform(0.74, 0.88)
-        size = rng.uniform(0.1, 0.15) * max(0.0, math.sin(TAU * (t + rng.uniform(0, 1)))) ** 1.5
+        sa = rng.uniform(0, TAU)
+        sr = rng.uniform(0.5, 0.82)
+        size = rng.uniform(0.08, 0.13) * max(0.0, math.sin(TAU * (t + rng.uniform(0, 1)))) ** 1.5
         if size > 0.012:
-            d = np.maximum(d, star4(sr * math.cos(sa), sr * math.sin(sa), size, rot=0.3) * 0.95)
-    return bands(d, rim=0.03, mid=0.4, core=0.74, soft=0.02, glow_sigma=0.045, glow_gain=1.1)
+            field += blur(star4(sr * math.cos(sa), sr * math.sin(sa), size, rot=0.3), 0.004 * R) * 0.9
+    field = np.clip(field, 0, 1.4) * ss(1.0, 0.8, RAD)  # s'éteint avant le bord de l'image
+    f = np.clip(field, 0, 1)
+    return {
+        "Glow": np.clip(blur(f, 0.06 * R) * 1.5, 0, 1),
+        "Rim": f**0.8,
+        "Mid": f**1.7,
+        "Core": np.clip(f**3.2 * 1.1 + np.exp(-((RAD / 0.1) ** 2)) * 0.5, 0, 1),
+    }
 
 
 # point où l'éclair frappe dans l'étape (le jeu pose l'image pour que ce point soit sur l'œuf : HatchFx)
@@ -1040,24 +1067,29 @@ def render(name, fn, out):
             a = L[k].reshape(FRAME, SS, FRAME, SS).mean(axis=(1, 3))  # réduction lissée
             r, c = divmod(i, 4)
             sheets[k][r * FRAME:(r + 1) * FRAME, c * FRAME:(c + 1) * FRAME] = a
+    tag = name + ("Soft" if SOFT else "")
     for k in LAYERS:
         a = (np.clip(sheets[k], 0, 1) * 255).astype(np.uint8)
         img = np.dstack([np.full_like(a, 255)] * 3 + [a])
-        Image.fromarray(img, "RGBA").save(f"{out}/{name}_{k}.png", optimize=True)
-    # aperçu : calques colorés empilés sur fond sombre
+        Image.fromarray(img, "RGBA").save(f"{out}/{tag}_{k}.png", optimize=True)
+    # aperçu : calques colorés empilés sur fond sombre (version lumière : additionnés, comme en jeu)
     rim, mid = PREVIEW.get(name, ((255, 255, 255), (255, 255, 255)))
     cols = {"Glow": (rim, 0.55), "Rim": (rim, 1.0), "Mid": (mid, 1.0), "Core": ((255, 255, 250), 1.0)}
     bg = np.zeros((FRAME * 4, FRAME * 4, 3)) + np.array([22, 20, 34]) / 255
+    light = SOFT or name == "Burst"
     for k in LAYERS:
         col, op = cols[k]
         a = np.clip(sheets[k], 0, 1)[..., None] * op
-        bg = bg * (1 - a) + np.array(col)[None, None, :] / 255 * a
-    Image.fromarray((bg * 255).astype(np.uint8), "RGB").save(f"{out}/_apercu_{name}.png")
+        if light:
+            bg = bg + np.array(col)[None, None, :] / 255 * a * 0.75
+        else:
+            bg = bg * (1 - a) + np.array(col)[None, None, :] / 255 * a
+    Image.fromarray((np.clip(bg, 0, 1) * 255).astype(np.uint8), "RGB").save(f"{out}/_apercu_{tag}.png")
 
 
 if __name__ == "__main__":
     out = sys.argv[1]
-    names = sys.argv[2:] or list(EFFECTS)
+    names = [a for a in sys.argv[2:] if not a.startswith("--")] or list(EFFECTS)
     for n in names:
         render(n, EFFECTS[n], out)
         print(n, "ok")

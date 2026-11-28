@@ -159,10 +159,11 @@ UIKit.Art = {
 	-- Lumières (blanches, teintées par ImageColor3), dessinées par tools/fx
 	FxRays = "rbxassetid://100803246971606", -- anciens rayons flous (encore la texture d'une particule de HatchFx)
 	-- Rayons de lumière en 4 calques (planche « Burst », tools/fx/layered_fx.py, 16 étapes en boucle) : UIKit.rays
-	FxBurstGlow = "rbxassetid://112792872155044",
-	FxBurstRim = "rbxassetid://82046024714671",
-	FxBurstMid = "rbxassetid://105466862213460",
-	FxBurstCore = "rbxassetid://106415189003352",
+	-- (redessinés le même jour en faisceaux de lumière : dégradés doux, plus de pointes nettes en deux tons)
+	FxBurstGlow = "rbxassetid://83122184778831",
+	FxBurstRim = "rbxassetid://127434322632767",
+	FxBurstMid = "rbxassetid://72507407972998",
+	FxBurstCore = "rbxassetid://91228423601129",
 	FxGlow = "rbxassetid://103844906730878",
 	FxSparkle = "rbxassetid://138922153683020",
 	-- Particules des biomes (tools/fx/make_particles.py)
@@ -572,12 +573,15 @@ UIKit.centerOf = centerOf
 -- silhouette, milieu plus clair, cœur presque blanc) : des rayons larges et fins dessinés à la main, en deux
 -- tons, qui s'allongent et se rétractent en vague autour du centre, avec de petites étoiles qui scintillent.
 -- Rien ne pivote : on passe les 16 étapes de la planche en boucle (speed règle la cadence, comme avant).
+-- Retouche du même jour : les pointes nettes en deux tons faisaient « dessin », pas « lumière ». Les calques sont
+-- maintenant des faisceaux en dégradé (clairs sur leur axe, éteints sur les côtés et vers le bout) qui respirent
+-- chacun à son rythme, autour d'un halo : la couleur au large, puis plus clair, puis blanc au cœur.
 -- L'objet renvoyé est le calque de halo : changer sa couleur (ImageColor3) ou le cacher agit sur les 4 calques.
 local BURST_FRAME = Vector2.new(256, 256)
 function UIKit.rays(parent: GuiObject, props: { color: Color3?, size: number?, speed: number?, transparency: number?, position: UDim2?, z: number? }): ImageLabel
-	local size = props.size or 200
+	local size = (props.size or 200) * 1.35 -- les faisceaux s'éteignent avant le bord de l'image
 	local z = props.z or parent.ZIndex
-	local base = props.transparency or 0.3
+	local base = math.max(0, (props.transparency or 0.3) - 0.15) -- des dégradés : moins de matière qu'un aplat
 	local r = new("ImageLabel", {
 		Name = "Rays",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -624,10 +628,10 @@ function UIKit.rays(parent: GuiObject, props: { color: Color3?, size: number?, s
 		r.ImageTransparency = 1 - (1 - a) * 0.5
 		layers[1].ImageColor3 = c
 		layers[1].ImageTransparency = a
-		layers[2].ImageColor3 = c:Lerp(white, 0.5)
+		layers[2].ImageColor3 = c:Lerp(white, 0.55)
 		layers[2].ImageTransparency = a
-		layers[3].ImageColor3 = c:Lerp(white, 0.85)
-		layers[3].ImageTransparency = math.clamp(a + 0.08, 0, 1)
+		layers[3].ImageColor3 = c:Lerp(white, 0.92)
+		layers[3].ImageTransparency = a
 	end)
 	return r
 end

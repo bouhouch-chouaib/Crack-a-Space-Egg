@@ -754,13 +754,26 @@ local function decideTip(): Hint?
 		return nil
 	end
 	-- tips d'information : un à la fois, avec du calme entre eux. Un tip déjà affiché continue.
-	local running = tipStart.monsters and not tipSeen("monsters")
+	-- (30 nov. : la bulle du monstre s'affichait n'importe où, dès que la bulle était libre, même de retour à la
+	-- base ou en plein tutoriel. Elle ne se montre plus que dans le couloir, tutoriel fini, hors poursuite ;
+	-- si le joueur en sort, elle s'efface et reviendra entière à son prochain passage.)
+	local here = rootPos()
+	local monsterNow = not tipSeen("monsters")
+		and player:GetAttribute("MonsterSeen") == true
+		and attr("GuideStep") >= G.Steps
+		and here ~= nil
+		and here.Z >= Config.Map.FrontZ
+		and not player:GetAttribute("Chased")
+	if not monsterNow then
+		tipStart.monsters = nil
+	end
+	local running = monsterNow and tipStart.monsters ~= nil
 	if not running and os.clock() - lastTip < G.TipGap then
 		return nil
 	end
 	-- (26 nov. : plus de conseil « A gift for you! » : le bouton REWARDS a déjà sa pastille)
 	-- premier passage dans un anneau à monstres
-	if not tipSeen("monsters") and player:GetAttribute("MonsterSeen") then
+	if monsterNow then
 		return timedTip("monsters", G.TipShort, { icon = "Warning", text = "MONSTER HERE!" })
 	end
 	-- le tutoriel vient d'être fini : une main montre le bouton REWARDS qui vient d'apparaître (cadeaux du jour)
