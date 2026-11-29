@@ -48,6 +48,8 @@ LayeredFx.Sheets = {
 	Strike = { Glow = "rbxassetid://99153037994446", Rim = "rbxassetid://107842448073108", Mid = "rbxassetid://114748307130791", Core = "rbxassetid://127812846193501" },
 	-- Versions « lumière » (30 nov., tools/fx/layered_fx.py --soft) : le même dessin en dégradés doux, sans bord
 	-- net ni aplat, à jouer avec glow (mélange additif) : passage de la ligne avec un œuf, morsure du monstre
+	-- faisceaux de lumière en boucle (ceux de UIKit.rays), derrière la créature présentée (HatchCinema)
+	Burst = { Glow = "rbxassetid://83122184778831", Rim = "rbxassetid://127434322632767", Mid = "rbxassetid://72507407972998", Core = "rbxassetid://91228423601129" },
 	CelebrateSoft = { Glow = "rbxassetid://126148681843046", Rim = "rbxassetid://112217404682918", Mid = "rbxassetid://83308588486887", Core = "rbxassetid://96219378967022" },
 	PowerUpSoft = { Glow = "rbxassetid://75349121345506", Rim = "rbxassetid://110162767873158", Mid = "rbxassetid://106122612315630", Core = "rbxassetid://137487196470805" },
 	BiteSoft = { Glow = "rbxassetid://132881414647185", Rim = "rbxassetid://134853293523273", Mid = "rbxassetid://102557432985161", Core = "rbxassetid://91366746920170" },

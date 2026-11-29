@@ -1688,8 +1688,9 @@ Config.Hatch = {
 	BannerTime = 1.7,
 	-- Cinématique des œufs les plus rares (client/HatchCinema), pour leur propriétaire seulement : l'écran passe
 	-- au noir, puis on retrouve l'œuf seul dans une salle noire, sous une lampe. Il se charge et éclate là, la
-	-- créature apparaît sous la lumière, puis on revient à la base où elle attend. Les autres joueurs voient
-	-- l'éclosion normale dans la base. Elle dure le temps de la charge (Burst) + Reveal : rien n'est rallongé.
+	-- caméra plonge dans sa lumière, la créature est présentée (deux plans et son nom), puis on revient à la base
+	-- où elle attend. Les autres joueurs voient l'éclosion normale dans la base. Elle dure le temps de la charge
+	-- (Burst), puis environ 4,5 s de présentation.
 	Cinema = {
 		From = 6, -- rareté à partir de laquelle l'éclosion se joue dans la salle noire (Mythic et Cosmic)
 		At = { 0, 2400, -900 }, -- où la salle est construite chez le joueur (loin de tout, fermée)
@@ -1703,12 +1704,17 @@ Config.Hatch = {
 		Dist = { 3.7, 2.4 }, -- distance de la caméra (× hauteur finale de l'œuf) au début et à la fin de la charge
 		Arc = { -0.6, 0.15 }, -- angle de la caméra autour de l'œuf (radians) au début et à la fin de la charge
 		Tilt = 0.24, -- hauteur de la caméra au-dessus de ce qu'elle regarde (× sa distance)
-		Reveal = 2, -- secondes passées sur la créature avant de revenir à la base
-		Turn = 0.35, -- angle que la caméra parcourt encore pendant ce temps
+		-- Fin de la scène (1er déc.) : quand l'œuf éclate, la caméra plonge dans la lumière qui en sort (Flash s,
+		-- l'écran devient blanc), puis le blanc se dissipe (WhiteHold puis WhiteOut) sur la présentation de la
+		-- créature, Present secondes en deux plans : d'abord vue d'en bas, de près, qui remonte de ses pattes à sa
+		-- tête (part Low de la durée), puis coupe sur un grand tour autour d'elle avec son nom.
+		Flash = 0.45,
+		WhiteHold = 0.12,
+		WhiteOut = 0.55,
+		Present = 3.4,
+		Low = 0.4,
 		PetHeight = 13, -- hauteur de la créature montrée (studs), un peu plus pour une Big ou une Large
-		PetDist = 2.5, -- distance de la caméra (× cette hauteur)
-		Pop = 0.55, -- secondes pour que la créature jaillisse à sa taille
-		PopDelay = 0.12,
+		PetDist = 2.5, -- distance de la caméra pendant le grand tour (× cette hauteur)
 		Lamp = { Height = 40, Angle = 44, Brightness = 3.2, Reveal = 5.5 }, -- la lampe au-dessus de l'œuf
 		Ambient = Color3.fromRGB(12, 12, 20), -- lumière ambiante pendant la cinématique (remise ensuite)
 		Floor = Color3.fromRGB(34, 34, 46),

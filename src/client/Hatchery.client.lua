@@ -812,12 +812,26 @@ Remotes:WaitForChild("Hatched").OnClientEvent
 				break
 			end
 		end
+		-- (1er déc. : ce message peut arriver avant que la boucle d'affichage ait vu l'œuf disparaître ; la charge
+		-- est alors encore dans « charging ». Sans cette recherche, la cinématique des œufs rares ne recevait
+		-- jamais l'éclatement : la copie de l'œuf restait figée dans la salle noire jusqu'au garde-fou.)
+		if not fx then
+			for m, f in pairs(charging) do
+				if (f.origin - pos).Magnitude < 2 then
+					fx = f
+					f.stop()
+					charging[m] = nil
+					break
+				end
+			end
+		end
 		local look = if special == "wow" then math.max(rarity, 5) else rarity -- la créature rare : effets de Légendaire
 		if fx and fx.stage then
-			-- cinématique : l'œuf éclate dans la salle noire, la créature y apparaît, puis retour à la base
+			-- cinématique : l'œuf éclate dans la salle noire, la caméra plonge dans sa lumière, la créature est
+			-- présentée, puis retour à la base
 			fx.stage:Destroy()
 			HatchFx.Burst(fx.center, fx.size, fx.groundY, look, true)
-			HatchCinema.Reveal({ ring = ring, rarity = rarity, size = size, mutation = mutation }, function()
+			HatchCinema.Reveal({ ring = ring, rarity = rarity, size = size, mutation = mutation, name = name }, function()
 				hatchBanner(ring, rarity, name, income, size, special, mutation, odds)
 			end)
 			return

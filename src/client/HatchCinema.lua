@@ -2,8 +2,11 @@
 --   local stage = HatchCinema.Start(egg, secondes)   -- l'écran passe au noir, renvoie la copie de l'œuf à charger
 --   HatchCinema.Reveal({ ring, rarity, size, mutation }, done)   -- l'œuf a éclaté : la créature, puis le retour
 -- L'œuf du joueur reste dans la base (les autres le voient éclore normalement). Chez lui, une salle noire est
--- construite loin de tout : une copie de l'œuf y attend sous une lampe, HatchFx la charge et la fait éclater, la
--- créature jaillit dans la lumière, puis l'écran repasse au noir et on revient à la base où elle l'attend.
+-- construite loin de tout : une copie de l'œuf y attend sous une lampe, HatchFx la charge et la fait éclater.
+-- À l'éclatement (1er déc.) la caméra plonge dans la lumière qui sort de l'œuf jusqu'à l'écran blanc, puis le
+-- blanc se dissipe sur la présentation de la créature : un plan d'en bas, de près, qui remonte de ses pattes à
+-- sa tête, puis une coupe sur un grand tour autour d'elle, des faisceaux de lumière dans son dos, son nom en
+-- grand. Enfin l'écran repasse au noir et on revient à la base où elle l'attend.
 -- Pendant ce temps l'interface est cachée (bandes noires en haut et en bas) et la lumière ambiante est coupée.
 -- Purement visuel : rien n'est décidé ici, et un garde-fou ramène toujours le joueur à la base.
 
@@ -15,6 +18,10 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Mutation = require(ReplicatedStorage.Shared:WaitForChild("Mutation"))
+local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
+local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local HatchFx = require(script.Parent:WaitForChild("HatchFx"))
 
 local C = Config.Hatch.Cinema
 local player = Players.LocalPlayer
@@ -30,11 +37,15 @@ local KEEP = { HatchCinema = true, HatchLuck = true, TouchGui = true }
 local Cinema = {}
 
 type State = {
-	phase: string, -- « charge » puis « reveal »
+	phase: string, -- « charge », puis « flash » (plongée dans la lumière), puis « present » (la créature)
 	inside: boolean, -- la caméra est dans la salle
 	leaving: boolean,
 	t0: number,
 	t1: number,
+	t2: number,
+	dist1: number,
+	cutAt: number,
+	title: { Instance },
 	dur: number,
 	at: Vector3, -- centre du sol de la salle
 	focus: Vector3,
@@ -50,7 +61,6 @@ type State = {
 	pet: Model?,
 	petBase: Vector3,
 	petScale: number,
-	petDone: boolean,
 	hidden: { ScreenGui },
 	fov0: number,
 	ambient0: Color3,
@@ -285,28 +295,59 @@ local function step(dt: number)
 		s.dist = s.eggH * (C.Dist[1] + (C.Dist[2] - C.Dist[1]) * e)
 		local y = if s.egg.Parent then s.egg:GetPivot().Position.Y else s.focus.Y
 		s.focus = s.focus:Lerp(Vector3.new(s.at.X, y, s.at.Z), math.min(1, dt * 4))
+	elseif s.phase == "flash" then
+		-- l'œuf a éclaté : elle plonge droit dans la lumière qui en sort, le champ de vision se resserre
+		local k = math.clamp((now - s.t1) / C.Flash, 0, 1)
+		local e = k * k
+		s.dist = s.dist1 + (s.eggH * 0.28 - s.dist1) * e
+		cam.FieldOfView = C.Fov + (30 - C.Fov) * e
 	else
-		-- l'éclatement la repousse, puis elle continue de tourner autour de la créature
-		local k = math.clamp((now - s.t1) / 0.7, 0, 1)
-		local goal = s.petH * C.PetDist
-		s.dist += (goal - s.dist) * math.min(1, dt * (2 + 8 * k))
-		s.ang = C.Arc[2] + C.Turn * math.clamp((now - s.t1) / C.Reveal, 0, 1)
-		s.focus = s.focus:Lerp(s.at + Vector3.new(0, s.petH * 0.5, 0), math.min(1, dt * 5))
+		-- présentation de la créature
+		local u = math.clamp((now - s.t2) / C.Present, 0, 1)
+		local eye: Vector3, look: Vector3, fov: number
+		if u < C.Low then
+			-- plan 1 : d'en bas, de près ; la caméra s'élève un peu et le regard remonte des pattes à la tête
+			local e = smooth(u / C.Low)
+			local d = s.petH * 1.15
+			eye = s.at + Vector3.new(s.petH * 0.2, s.petH * (0.08 + 0.2 * e), -d * (1 - 0.12 * e))
+			look = s.at + Vector3.new(0, s.petH * (0.28 + 0.44 * e), 0)
+			fov = 42
+		else
+			-- plan 2 : coupe sur un grand tour autour d'elle, qui s'ouvre en reculant
+			if s.cutAt == 0 then
+				s.cutAt = now
+				HatchFx.Shake(1.2, 0.4)
+				Sfx.Play("LevelUp", { pitch = 0.7, volume = 0.9 })
+				for _, t in ipairs(s.title) do
+					if t:IsA("GuiObject") then
+						t.Visible = true
+						UIKit.popIn(t)
+					end
+				end
+			end
+			local v = (u - C.Low) / (1 - C.Low)
+			local e = 1 - (1 - v) ^ 3
+			local a = -1.05 + 1.5 * e
+			local d = s.petH * (C.PetDist + 0.35 * e)
+			eye = s.at + Vector3.new(math.sin(a) * d, s.petH * (0.64 - 0.12 * e), -math.cos(a) * d)
+			look = s.at + Vector3.new(0, s.petH * 0.5, 0)
+			fov = 48 + 8 * e
+		end
 		local pet = s.pet
 		if pet and pet.Parent then
-			-- la créature jaillit à sa taille, face à la caméra, et se balance un peu
-			local f = math.clamp((now - s.t1 - C.PopDelay) / C.Pop, 0, 1)
-			if f < 1 or not s.petDone then
-				local back = 1 + 2.2 * (f - 1) ^ 3 + 1.2 * (f - 1) ^ 2 -- dépasse sa taille puis revient
-				f = math.max(0.04, back)
+			-- elle se balance un peu ; à la coupe elle bondit d'un coup (sursaut de taille)
+			local punch = if s.cutAt > 0 then math.max(0, 1 - (now - s.cutAt) / 0.4) ^ 2 else 0
+			local f = 1 + 0.14 * punch
+			if punch > 0 or s.cutAt == 0 then
 				pet:ScaleTo(s.petScale * f)
-				s.petDone = f >= 1 and now - s.t1 - C.PopDelay >= C.Pop
-			else
-				f = 1
 			end
-			local yaw = -s.ang + math.sin((now - s.t1) * 1.5) * 0.18
+			local yaw = math.sin((now - s.t2) * 1.3) * 0.12
 			pet:PivotTo(CFrame.new(s.at) * CFrame.Angles(0, yaw, 0) * CFrame.new(-s.petBase * f))
 		end
+		cam.FieldOfView = fov
+		cam.CFrame = CFrame.lookAt(Vector3.new(eye.X, math.max(eye.Y, s.at.Y + 1), eye.Z), look)
+		cam.Focus = CFrame.new(look)
+		return
 	end
 	local eye = s.focus + Vector3.new(math.sin(s.ang) * s.dist, s.dist * C.Tilt, -math.cos(s.ang) * s.dist)
 	eye = Vector3.new(eye.X, math.max(eye.Y, s.at.Y + 1.5), eye.Z)
@@ -342,6 +383,10 @@ local function leave(s: State, done: (() -> ())?)
 		return
 	end
 	s.leaving = true
+	shade.BackgroundColor3 = BLACK
+	for _, t in ipairs(s.title) do
+		t:Destroy()
+	end
 	if s.inside then
 		tween(shade, C.FadeOut, { BackgroundTransparency = 0 })
 		task.wait(C.FadeOut + 0.03)
@@ -402,6 +447,10 @@ function Cinema.Start(egg: Model, dur: number): Model?
 		leaving = false,
 		t0 = os.clock(),
 		t1 = 0,
+		t2 = 0,
+		dist1 = 0,
+		cutAt = 0,
+		title = {},
 		dur = dur,
 		at = at,
 		focus = at + Vector3.new(0, h / 2 + 0.6, 0),
@@ -417,7 +466,6 @@ function Cinema.Start(egg: Model, dur: number): Model?
 		pet = nil,
 		petBase = Vector3.zero,
 		petScale = 1,
-		petDone = false,
 		hidden = {},
 		fov0 = cam.FieldOfView,
 		ambient0 = Lighting.Ambient,
@@ -443,23 +491,8 @@ function Cinema.Start(egg: Model, dur: number): Model?
 	return clone
 end
 
--- L'œuf vient d'éclater (HatchFx.Burst est lancé par l'appelant) : la créature jaillit sous la lampe, la
--- caméra recule, puis retour à la base ; done est appelé quand l'image revient (la bannière peut s'afficher).
-function Cinema.Reveal(info: { ring: number, rarity: number, size: number?, mutation: string? }, done: () -> ())
-	local s = state
-	if not s or s.phase ~= "charge" or s.leaving then
-		task.spawn(done)
-		return
-	end
-	s.phase = "reveal"
-	s.t1 = os.clock()
-	if s.egg.Parent then
-		s.egg:Destroy()
-	end
-	if s.pedestal then
-		s.pedestal:Destroy()
-		s.pedestal = nil
-	end
+-- Met la créature en scène pendant que l'écran est blanc : elle, sa lumière, ses faisceaux et son titre
+local function present(s: State, info: { ring: number, rarity: number, size: number?, mutation: string?, name: string? })
 	local rarity = Config.Rarities[info.rarity]
 	local mut = Config.Mutation(info.mutation)
 	local col: Color3 = if mut then mut.Color elseif rarity then rarity.Color else WHITE
@@ -489,13 +522,15 @@ function Cinema.Reveal(info: { ring: number, rarity: number, size: number?, muta
 		local cf, full = c:GetBoundingBox()
 		s.petBase = Vector3.new(cf.X, cf.Y - full.Y / 2, cf.Z)
 		s.petScale = c:GetScale()
-		c:ScaleTo(s.petScale * 0.04)
-		c:PivotTo(CFrame.new(s.at))
+		-- elle regarde vers -Z : c'est là que la caméra du premier plan se pose
+		c:PivotTo(CFrame.new(s.at) * CFrame.new(-s.petBase))
 		c.Parent = s.folder
 		s.pet = c
 	end
-	-- la lampe s'ouvre et prend un peu de la couleur de la créature ; une lumière derrière elle détache sa silhouette
-	tween(s.lamp, 0.5, { Brightness = C.Lamp.Reveal, Color = WARM:Lerp(col, 0.3), Angle = math.min(90, C.Lamp.Angle + 14) })
+	-- lumière : la lampe s'ouvre et prend un peu de sa couleur, une lumière dans son dos détache sa silhouette
+	s.lamp.Brightness = C.Lamp.Reveal
+	s.lamp.Color = WARM:Lerp(col, 0.3)
+	s.lamp.Angle = math.min(90, C.Lamp.Angle + 14)
 	s.shaft.Color = ColorSequence.new(WARM:Lerp(col, 0.4))
 	local rim = part({
 		Name = "Rim",
@@ -507,15 +542,129 @@ function Cinema.Reveal(info: { ring: number, rarity: number, size: number?, muta
 	})
 	local back = Instance.new("PointLight")
 	back.Color = col
-	back.Brightness = 0
+	back.Brightness = 3
 	back.Range = math.min(60, s.petH * 2.6)
 	back.Shadows = false
 	back.Parent = rim
-	tween(back, 0.6, { Brightness = 2.6 })
-	task.delay(C.Reveal, function()
-		if state == s then
-			leave(s, done)
+	-- faisceaux de lumière dans son dos (toujours derrière elle, quel que soit l'angle de la caméra)
+	local heart = Instance.new("Attachment")
+	heart.Parent = rim
+	heart.WorldPosition = s.at + Vector3.new(0, s.petH * 0.55, 0)
+	LayeredFx.new(heart, {
+		kind = "Burst",
+		size = s.petH * 4.2,
+		colors = { col, col:Lerp(WHITE, 0.5) },
+		lifetime = C.Present + C.WhiteOut + 1,
+		loop = 1.8,
+		fade = 0.5,
+		locked = true,
+		glow = 1.3,
+		zOffset = -s.petH * 0.9,
+	}):Emit()
+	-- titre : sa rareté (et sa mutation, sa taille) puis son nom en grand, juste au-dessus de la bande du bas.
+	-- Il n'apparaît qu'à la coupe sur le deuxième plan.
+	local g = ensureGui()
+	local tier = Config.PetSize(info.size)
+	local tags = { if rarity then rarity.Name:upper() else "" }
+	if mut then
+		table.insert(tags, mut.Name:upper())
+	end
+	if tier.Name ~= "" then
+		table.insert(tags, tier.Name:upper())
+	end
+	local tagLine = UIKit.text({
+		Name = "Rarity",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.79),
+		Size = UDim2.fromScale(0.5, 0.05),
+		Text = table.concat(tags, "  ·  "),
+		TextColor3 = col:Lerp(WHITE, 0.25),
+		Stroke = 3,
+		Visible = false,
+		ZIndex = 3,
+		Parent = g,
+	})
+	local name = UIKit.text({
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.885),
+		Size = UDim2.fromScale(0.8, 0.09),
+		Text = (info.name or ""):upper(),
+		Stroke = 5,
+		Visible = false,
+		ZIndex = 3,
+		Parent = g,
+	})
+	UIKit.shinyText(name, col)
+	s.title = { tagLine, name }
+	s.phase = "present"
+	s.t2 = os.clock()
+end
+
+-- L'œuf vient d'éclater (HatchFx.Burst est lancé par l'appelant) : la caméra plonge dans la lumière qui en
+-- sort, l'écran devient blanc, puis le blanc se dissipe sur la présentation de la créature ; done est appelé
+-- au retour à la base (la bannière peut s'afficher).
+function Cinema.Reveal(info: { ring: number, rarity: number, size: number?, mutation: string?, name: string? }, done: () -> ())
+	local s = state
+	if not s or s.phase ~= "charge" or s.leaving then
+		task.spawn(done)
+		return
+	end
+	s.phase = "flash"
+	s.t1 = os.clock()
+	s.dist1 = s.dist
+	if s.egg.Parent then
+		s.egg:Destroy()
+	end
+	if s.pedestal then
+		s.pedestal:Destroy()
+		s.pedestal = nil
+	end
+	-- la lumière qui sort de l'œuf : un halo qui enfle droit vers la caméra, en mélange additif
+	local rarity = Config.Rarities[info.rarity]
+	local mut = Config.Mutation(info.mutation)
+	local col: Color3 = if mut then mut.Color elseif rarity then rarity.Color else WHITE
+	local head = s.lamp.Parent :: BasePart
+	local core = Instance.new("Attachment")
+	core.Parent = head
+	core.WorldPosition = s.focus
+	local bloom = Instance.new("ParticleEmitter")
+	bloom.Texture = GLOW
+	bloom.Color = ColorSequence.new(WHITE, col:Lerp(WHITE, 0.4))
+	bloom.LightEmission = 1
+	bloom.LightInfluence = 0
+	bloom.Brightness = 3
+	bloom.Size = NumberSequence.new(s.eggH * 0.8, s.eggH * 8)
+	bloom.Transparency = NumberSequence.new(0.1, 0.5)
+	bloom.Lifetime = NumberRange.new(C.Flash + 0.3)
+	bloom.Speed = NumberRange.new(0)
+	bloom.Rate = 0
+	bloom.Enabled = false
+	bloom.ZOffset = 1
+	bloom.Parent = core
+	bloom:Emit(2)
+	shade.BackgroundColor3 = WHITE
+	shade.BackgroundTransparency = 1
+	TweenService:Create(shade, TweenInfo.new(C.Flash, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 0 }):Play()
+	task.delay(C.Flash + C.WhiteHold, function()
+		if state ~= s or s.leaving then
+			return
 		end
+		core:Destroy()
+		-- une erreur ici ne doit pas laisser le joueur dans le blanc : on rentre à la base
+		local ok, err = pcall(present, s, info)
+		if not ok then
+			warn("[HatchCinema]", err)
+			shade.BackgroundTransparency = 1
+			leave(s, done)
+			return
+		end
+		tween(shade, C.WhiteOut, { BackgroundTransparency = 1 })
+		task.delay(C.Present, function()
+			if state == s then
+				leave(s, done)
+			end
+		end)
 	end)
 end
 
