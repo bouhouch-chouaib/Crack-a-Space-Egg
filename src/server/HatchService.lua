@@ -812,6 +812,36 @@ function HatchService.Start()
 			end
 			build(player, item)
 		end
+		-- Studio seulement : œufs de test. S'il existe un StringValue « TestEggs » dans ServerStorage (texte
+		-- « anneau:rareté », plusieurs séparés par des virgules, ex. « 1:6, 5:7 »), ils sont posés dans la base,
+		-- prêts à éclore, à chaque partie de test (pour voir la cinématique des œufs rares sans forer). Rien de
+		-- tel dans le jeu publié ; supprimer la valeur pour retrouver une partie de test normale.
+		if RunService:IsStudio() then
+			local test = game:GetService("ServerStorage"):FindFirstChild("TestEggs")
+			if test and test:IsA("StringValue") then
+				local spots = { { 8, 5 }, { -8, 5 }, { 0, -7 }, { 8, -7 }, { -8, -7 } }
+				local n = 0
+				for ring, rarity in string.gmatch(test.Value, "(%d+):(%d+)") do
+					n += 1
+					local spot = spots[n]
+					if not spot then
+						break
+					end
+					local r, t = tonumber(ring) or 1, tonumber(rarity) or 1
+					table.insert(d.ready, { ring = r, rarity = t, rock = 3 })
+					placeEgg(player, r, t, spot[1], spot[2])
+				end
+				for _, item in ipairs(d.base) do
+					if item.kind == "egg" then
+						item.hatchAt = os.time()
+						local m = models[player] and models[player][item.id]
+						if m then
+							m:SetAttribute("HatchAt", item.hatchAt)
+						end
+					end
+				end
+			end
+		end
 		syncBase(player)
 		readyCount[player] = #d.ready
 		HatchService.UpdateHeld(player)

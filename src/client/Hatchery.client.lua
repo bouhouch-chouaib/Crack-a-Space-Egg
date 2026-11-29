@@ -831,9 +831,8 @@ Remotes:WaitForChild("Hatched").OnClientEvent
 			-- présentée, puis retour à la base
 			fx.stage:Destroy()
 			HatchFx.Burst(fx.center, fx.size, fx.groundY, look, true)
-			HatchCinema.Reveal({ ring = ring, rarity = rarity, size = size, mutation = mutation, name = name }, function()
-				hatchBanner(ring, rarity, name, income, size, special, mutation, odds)
-			end)
+			-- pas de bannière au retour (1er déc.) : la cinématique a déjà présenté la créature et son nom
+			HatchCinema.Reveal({ ring = ring, rarity = rarity, size = size, mutation = mutation, name = name }, function() end)
 			return
 		end
 		if (pos - camera.CFrame.Position).Magnitude < 220 then
