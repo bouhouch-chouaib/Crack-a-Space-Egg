@@ -59,6 +59,7 @@ type State = {
 	lamp: SpotLight,
 	shaft: Beam,
 	pet: Model?,
+	choir: Sound?,
 	petBase: Vector3,
 	petScale: number,
 	hidden: { ScreenGui },
@@ -384,6 +385,10 @@ local function leave(s: State, done: (() -> ())?)
 	end
 	s.leaving = true
 	shade.BackgroundColor3 = BLACK
+	local choir = s.choir
+	if choir and choir.Parent then
+		tween(choir, C.FadeOut + C.Open, { Volume = 0 })
+	end
 	for _, t in ipairs(s.title) do
 		t:Destroy()
 	end
@@ -464,6 +469,7 @@ function Cinema.Start(egg: Model, dur: number): Model?
 		lamp = lamp,
 		shaft = shaft,
 		pet = nil,
+		choir = nil,
 		petBase = Vector3.zero,
 		petScale = 1,
 		hidden = {},
@@ -597,6 +603,8 @@ local function present(s: State, info: { ring: number, rarity: number, size: num
 	})
 	UIKit.shinyText(name, col)
 	s.title = { tagLine, name }
+	-- la chorale (« Ahhhh... ») s'élève pendant que le blanc se dissipe sur la créature
+	s.choir = Sfx.Play("Choir")
 	s.phase = "present"
 	s.t2 = os.clock()
 end

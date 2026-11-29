@@ -957,6 +957,13 @@ Config.Sounds = {
 		-- rareté de l'œuf : voir HatchBoom plus bas
 		Boom = { Id = 9114224354, Volume = 0.55 }, -- explosion sourde qui gronde 7 s (niveau efficace 0,24 au début)
 		Blast = { Id = 9126102254, Volume = 0.28 }, -- déflagration avec une traîne qui chante 5,7 s (niveau 0,5)
+		-- chorale d'église tenue (« Ahhhh... »), jouée quand la créature apparaît dans la cinématique des œufs
+		-- rares (HatchCinema). « Esurientes (sting a) », APM Music : un accord de chœur de 3,3 s qui démarre tout
+		-- de suite puis s'éteint (mesuré à l'AudioAnalyzer, niveau efficace 0,2 : choisi sur ces mesures, pas à
+		-- l'oreille). Autres chorales APM mesurées, à essayer en changeant seulement Id : 1846546954 (« Aurata
+		-- Clavis F », plus claire et plus forte, 4,5 s, baisser Volume à 0,5) et 96465539192553 (« Peaceful
+		-- Respite Sting », nappe douce de 7 s, monter Volume à 1,6).
+		Choir = { Id = 1841796698, Volume = 0.8 },
 		-- nouveau modèle de jetpack, mutation : petit air montant de 0,7 s (les niveaux ne sonnent plus)
 		LevelUp = { Id = 105193542038988, Volume = 0.3 },
 		-- cadeau, quête ou achat réclamé : un petit « réussi » de 0,7 s (15 nov. : avant, la même fanfare de
