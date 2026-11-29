@@ -2215,11 +2215,17 @@ end
 -- la vraie probabilité (qui reste dans l'Index). Il part de la vraie chance (odds = 1 sur N, sinon
 -- 2^rareté), donc une créature plus rare, plus grande ou mutée affiche toujours plus ; il est gonflé
 -- par Base et par PerRing à chaque anneau pour qu'on ait toujours l'impression de sortir quelque chose
--- d'énorme. Exemples : Commun de l'anneau 1 ≈ x500 ; Cosmique de l'anneau 9 ≈ x1.4Qa.
-Config.LuckShow = { Base = 250, PerRing = 12 }
+-- d'énorme.
+-- 1er déc. : nettement gonflé à la demande de Chouaib (Base 250 -> 10 000, « mets-le à 10k », PerRing 12 -> 20),
+-- et chaque cran de rareté multiplie encore par PerRarity : le chiffre grimpe franchement d'une rareté à l'autre.
+-- Exemples (sans mutation, taille normale) : Common de l'anneau 1 ≈ x20 000 (x500 avant) ; le premier œuf
+-- Epic du tutoriel ≈ x20 000 000 ; Mythic de l'anneau 1 ≈ x2B (x1 500 avant) ; Cosmic de l'anneau 5 ≈ x2.5Qa ;
+-- Cosmic de l'anneau 14 ≈ x1.2Oc. Une mutation ou une grande taille multiplient encore.
+Config.LuckShow = { Base = 10000, PerRing = 20, PerRarity = 8 }
 function Config.LuckShown(ring: number, rarity: number, odds: number?): number
+	local L = Config.LuckShow
 	local o = math.max(2, odds or 2 ^ rarity)
-	return math.floor(o * Config.LuckShow.Base * Config.LuckShow.PerRing ^ (math.max(1, ring) - 1))
+	return math.floor(o * L.Base * L.PerRing ^ (math.max(1, ring) - 1) * L.PerRarity ^ (math.max(1, rarity) - 1))
 end
 
 -- GUIDE DES PREMIÈRES MINUTES (Guide.client) ------------------------------------------
