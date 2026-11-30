@@ -705,7 +705,7 @@ Config.Jetpack = {
 	TunnelHeight = 20,
 	-- dans le repère du sol de la base : devant l'enclos, à gauche de l'entrée (1er déc. : enclos en rang, la
 	-- soufflerie est sur le parvis) ; le signe de x vient de l'attribut TunnelSide de la base
-	TunnelOffset = Vector3.new(-13, 0, 26),
+	TunnelOffset = Vector3.new(-13, 0, 24),
 	Tunnels = {
 		{ Name = "Breeze Tunnel", Cost = 5000, XP = 2, Color = Color3.fromRGB(150, 235, 255) },
 		{ Name = "Gale Tunnel", Cost = 150000, XP = 8, Color = Color3.fromRGB(90, 200, 255) },
@@ -2289,13 +2289,14 @@ Config.Guide = {
 -- (près de 18 heures de cette créature) : bien au-dessus de ce qu'elle rapporte, quelques heures de jeu.
 -- Levels[n] : Size = sol (largeur, profondeur) ; Slots = places en plus pour les œufs et les créatures (en plus
 -- de Config.Hatch.Slots et du passe +5).
--- 1er déc. : les 6 enclos sont collés l'un à l'autre et adossés au mur du fond (tools/build-yard.lua) ; ils
--- grandissent seulement en longueur, vers l'avant (le portail, les boutons et la soufflerie avancent avec eux) :
--- 46 x 36 au départ, 46 x 72 au dernier niveau (avant 36 x 36 à 48 x 60).
+-- 1er déc. : les 6 enclos sont côte à côte au fond de la cour, avec un petit espace entre eux et la place de
+-- grandir derrière eux (tools/build-yard.lua) ; ils grandissent seulement en longueur, vers le mur du fond, et
+-- touchent les gradins au dernier niveau : 46 x 36 au départ, 46 x 60 au dernier (avant 36 x 36 à 48 x 60,
+-- presque la même surface).
 Config.Pen = {
 	Upgrades = 10,
 	First = Vector2.new(46, 36),
-	Last = Vector2.new(46, 72),
+	Last = Vector2.new(46, 60),
 	CostBase = 3000,
 	CostGrowth = 2,
 	Levels = {},

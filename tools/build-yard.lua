@@ -2,12 +2,12 @@
 -- lancé avec require(...).Build(). Relançable.
 -- 1er déc. (sur une image de référence de Chouaib) : une arène en contrebas, bordée de gradins d'herbe sur
 -- terre (plus de hauts murs de brique) ; les 6 enclos côte à côte au fond, tous tournés vers la sortie, qui
--- grandissent en longueur vers l'avant (Config.Pen) ; devant chaque enclos, un parvis avec la
+-- grandissent en longueur vers le fond (Config.Pen) ; devant chaque enclos, un parvis avec la
 -- soufflerie, son bouton rouge et un portail en bois au nom du propriétaire ; au milieu, une place libre ;
 -- stands, machine à fusion et classements le long du mur de devant, de part et d'autre de la sortie (sans arche)
--- vers le couloir d'astéroïdes. Retouches du même jour : tout est resserré comme sur la référence, les enclos
--- collés l'un à l'autre et adossés aux gradins du fond (ils grandissent donc vers l'avant : PenBuilder), et les
--- machines à dérocher sont retirées (la roche forée se dépose directement dans la base, MachineService).
+-- vers le couloir d'astéroïdes. Retouches du même jour : tout est resserré comme sur la référence (4 studs entre
+-- deux enclos ; derrière eux, juste la place de grandir jusqu'aux gradins), et les machines à dérocher sont
+-- retirées (la roche forée se dépose directement dans la base, MachineService).
 -- Ce qui ne change pas : le conteneur s'appelle toujours Workspace.Ship (tout le code s'en sert), les 6 bases
 -- gardent leur contenu (Bases.BaseN : Floor, Walls, boutons, Spawn), le bout du quai (DockEnd)
 -- reste en z = 64 et la sortie fait la largeur du couloir (120). L'ancien atelier (Annex) est retiré.
@@ -27,18 +27,18 @@ local WOOD_DARK = Color3.fromRGB(122, 74, 46)
 local WOOD_LIGHT = Color3.fromRGB(226, 188, 134)
 local RED = Color3.fromRGB(232, 44, 52)
 
-local X_IN = 142 -- demi-largeur intérieure de la cour
+local X_IN = 150 -- demi-largeur intérieure de la cour
 local Z_BACK = -56 -- pied des gradins du fond
 -- les 6 enclos, de gauche à droite (vus depuis la sortie) : centre du sol au niveau 1, tous tournés vers la sortie,
--- adossés aux gradins du fond et collés l'un à l'autre (46 de large, 1 stud entre deux barrières)
-local LOT_Z = Z_BACK + 1 + 18 -- fond de l'enclos à 1 stud des gradins ; avant en z = -19 au niveau 1, z = 17 au dernier
+-- 46 de large et 4 studs entre deux enclos ; au dernier niveau (60 de long) leur fond arrive à 1 stud des gradins
+local LOT_Z = Z_BACK + 1 + 60 - 18 -- avant des enclos en z = 5 ; fond en z = -31 au niveau 1, z = -55 au dernier
 local LOTS = {
-	Base1 = Vector3.new(-117.5, 0, LOT_Z),
-	Base2 = Vector3.new(-70.5, 0, LOT_Z),
-	Base3 = Vector3.new(-23.5, 0, LOT_Z),
-	Base4 = Vector3.new(23.5, 0, LOT_Z),
-	Base5 = Vector3.new(70.5, 0, LOT_Z),
-	Base6 = Vector3.new(117.5, 0, LOT_Z),
+	Base1 = Vector3.new(-125, 0, LOT_Z),
+	Base2 = Vector3.new(-75, 0, LOT_Z),
+	Base3 = Vector3.new(-25, 0, LOT_Z),
+	Base4 = Vector3.new(25, 0, LOT_Z),
+	Base5 = Vector3.new(75, 0, LOT_Z),
+	Base6 = Vector3.new(125, 0, LOT_Z),
 }
 -- gradins : trois marches d'herbe de STEP studs de large, de plus en plus hautes en s'éloignant de la cour
 local STEP, RISE = 10, 9
@@ -270,7 +270,7 @@ function Build.Build(): string
 			if not floor:FindFirstChild("Checker") then
 				texture(floor, CHECKER, Enum.NormalId.Top, 12, "Checker")
 			end
-			-- (les places au niveau 1 sont notées plus bas, une fois tout posé)
+			-- (le 1er déc., les enclos ont grandi vers l'avant pendant quelques heures : on efface leurs anciens repères)
 			for _, n in ipairs({ "Gateway", "Spawn", "PenButton", "TunnelButton" }) do
 				local o = base:FindFirstChild(n)
 				if o then
@@ -298,7 +298,7 @@ function Build.Build(): string
 			end
 			-- boutons rouges : agrandir (dans l'enclos, coin avant gauche) et soufflerie (devant elle, sur le parvis)
 			redButton(base, "PenButton", "PenUp", "rbxassetid://112808991360692", spot(-PEN.Button.X, PEN.Button.Z), 0.2)
-			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 36), 0)
+			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 33), 0)
 			for _, n in ipairs({ "MachineSign", "TunnelSign", "PenSign" }) do
 				local o = base:FindFirstChild(n)
 				if o then
@@ -341,8 +341,6 @@ function Build.Build(): string
 				t.Parent = sg
 			end
 			gate.Parent = base
-			-- ce qui avance avec l'avant de l'enclos quand il grandit : sa place au niveau 1
-			PenBuilder.MarkHome(base)
 			pens += 1
 		end
 	end

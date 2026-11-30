@@ -1,8 +1,7 @@
 -- Construit l'enclos d'une base à un niveau donné (Config.Pen) : taille du sol et barrière de bois.
 -- Sert à l'outil de Studio (tools/build-yard.lua, niveau 1) et au serveur (PenService, agrandissements).
--- L'enclos grandit seulement en longueur, vers l'avant (1er déc. : les enclos sont collés et adossés au mur du
--- fond) : le fond et la largeur ne bougent pas ; l'entrée et tout ce qui est devant (portail, apparition, boutons,
--- et la soufflerie, que WindTunnelService place avec PenBuilder.Shift) avancent avec lui.
+-- L'enclos grandit seulement en longueur, vers le fond de la cour (1er déc.) : l'entrée, le parvis (portail,
+-- soufflerie, boutons) et la largeur ne bougent pas.
 -- Le repère de départ (centre du sol au niveau 1) est gardé dans l'attribut Origin de la base : le sol
 -- se déplace quand il grandit, tout ce qui doit rester en place (soufflerie, boutons) part de Origin.
 
@@ -15,8 +14,6 @@ local STUDS = "rbxassetid://99589690361139"
 local WOOD = Color3.fromRGB(166, 102, 60)
 local WOOD_DARK = Color3.fromRGB(122, 74, 46)
 local GATE = 9 -- demi-largeur de l'entrée
--- ce qui avance avec l'avant de l'enclos ; sa place au niveau 1 est gardée dans l'attribut HomePivot
-local MOVERS = { "Gateway", "Spawn", "PenButton", "TunnelButton" }
 
 local function wood(props: { [string]: any }, role: string, studs: boolean): Part
 	local p = Instance.new("Part")
@@ -91,23 +88,7 @@ end
 function PenBuilder.Center(_base: Instance, level: number): Vector3
 	local def = Config.PenLevel(level)
 	local first = Config.Pen.Levels[1].Size
-	return Vector3.new(0, 0, (def.Size.Y - first.Y) / 2)
-end
-
--- De combien l'avant de l'enclos a avancé à ce niveau (studs, dans le repère de départ)
-function PenBuilder.Shift(base: Instance, level: number?): number
-	local def = Config.PenLevel(level or (base:GetAttribute("PenLevel") :: number?) or 1)
-	return def.Size.Y - Config.Pen.Levels[1].Size.Y
-end
-
--- Note la place au niveau 1 de ce qui avance avec l'avant de l'enclos (tools/build-yard.lua, après l'avoir posé)
-function PenBuilder.MarkHome(base: Instance)
-	for _, name in ipairs(MOVERS) do
-		local m = base:FindFirstChild(name)
-		if m and (m:IsA("Model") or m:IsA("BasePart")) then
-			m:SetAttribute("HomePivot", m:GetPivot())
-		end
-	end
+	return Vector3.new(0, 0, -(def.Size.Y - first.Y) / 2)
 end
 
 -- Met le sol à la taille du niveau et refait la barrière (entrée au même endroit qu'au niveau 1)
@@ -132,19 +113,6 @@ function PenBuilder.Build(base: Instance, level: number)
 	PenBuilder.Fence(walls, F, Vector3.new(-hx, 0, hz), Vector3.new(gate - GATE, 0, hz)) -- devant, de part et d'autre de l'entrée
 	PenBuilder.Fence(walls, F, Vector3.new(gate + GATE, 0, hz), Vector3.new(hx, 0, hz))
 	base:SetAttribute("PenLevel", level)
-	-- l'entrée a avancé : portail, apparition et boutons la suivent
-	local shift = origin:VectorToWorldSpace(Vector3.new(0, 0, PenBuilder.Shift(base, level)))
-	for _, name in ipairs(MOVERS) do
-		local m = base:FindFirstChild(name)
-		if m and (m:IsA("Model") or m:IsA("BasePart")) then
-			local home = m:GetAttribute("HomePivot")
-			if typeof(home) ~= "CFrame" then
-				home = m:GetPivot()
-				m:SetAttribute("HomePivot", home)
-			end
-			m:PivotTo((home :: CFrame) + shift)
-		end
-	end
 	-- la barrière neuve prend le thème de la base
 	local skin = base:GetAttribute("Skin")
 	if type(skin) == "string" then

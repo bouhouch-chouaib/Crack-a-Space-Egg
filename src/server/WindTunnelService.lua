@@ -112,8 +112,7 @@ local function spot(base: Model): Vector3
 	-- repère de départ de la base : le sol se déplace quand l'enclos grandit, pas la soufflerie
 	local cf = PenBuilder.Origin(base) or base:GetPivot()
 	local side = (base:GetAttribute("TunnelSide") or 1) :: number -- côté opposé à la machine
-	-- devant l'entrée, qui avance quand l'enclos grandit (PenBuilder.Shift)
-	local p = cf:PointToWorldSpace(Vector3.new(side * J.TunnelOffset.X, J.TunnelOffset.Y, J.TunnelOffset.Z + PenBuilder.Shift(base)))
+	local p = cf:PointToWorldSpace(Vector3.new(side * J.TunnelOffset.X, J.TunnelOffset.Y, J.TunnelOffset.Z))
 	return Vector3.new(p.X, deckY(p.X, p.Z), p.Z)
 end
 
@@ -267,8 +266,7 @@ local function refresh(index: number, leaving: Player?)
 	end
 	local tier = if d then math.clamp(d.tunnel or 0, 0, #J.Tunnels) else 0
 	local old = tunnels[index]
-	local level = base:GetAttribute("PenLevel")
-	if old and old.tier == tier and old.owner == owner and old.level == level then
+	if old and old.tier == tier and old.owner == owner then
 		return
 	end
 	if old then
@@ -276,7 +274,7 @@ local function refresh(index: number, leaving: Player?)
 	end
 	local pos = spot(base)
 	local model = build(index, pos, tier, owner)
-	tunnels[index] = { model = model, base = Vector3.new(pos.X, pos.Y + 0.8, pos.Z), tier = tier, owner = owner, level = level }
+	tunnels[index] = { model = model, base = Vector3.new(pos.X, pos.Y + 0.8, pos.Z), tier = tier, owner = owner }
 end
 
 buy = function(player: Player, index: number)
@@ -373,12 +371,8 @@ function WindTunnelService.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "WindTunnels"
 	folder.Parent = ship
-	for i, base in ipairs(WorldBuilder.Bases) do
+	for i in ipairs(WorldBuilder.Bases) do
 		refresh(i)
-		-- l'enclos a grandi : la soufflerie avance avec son entrée
-		base:GetAttributeChangedSignal("PenLevel"):Connect(function()
-			refresh(i)
-		end)
 	end
 	-- la base change de propriétaire : à l'arrivée (une fois la partie chargée) et au départ
 	DataService.Loaded:Connect(function(player: Player)
