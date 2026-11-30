@@ -519,7 +519,7 @@ local function carryHint(_machine: Model?, rare: boolean): Hint
 		icon = "Home",
 		text = if rare then "RARE EGG! RUN!" else "RUN HOME!",
 		chip = if type(air) == "number" then ("%d s"):format(math.ceil(air)) else nil,
-		target = base and (base:FindFirstChild("Gateway") or base:FindFirstChild("Floor")),
+		target = base and base:FindFirstChild("Floor"),
 	}
 end
 

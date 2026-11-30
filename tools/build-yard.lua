@@ -3,7 +3,8 @@
 -- 1er déc. (sur une image de référence de Chouaib) : une arène en contrebas, bordée de gradins d'herbe sur
 -- terre (plus de hauts murs de brique) ; les 6 enclos côte à côte au fond, tous tournés vers la sortie, qui
 -- grandissent en longueur vers le fond (Config.Pen) ; devant chaque enclos, un parvis avec la
--- soufflerie, son bouton rouge et un portail en bois au nom du propriétaire ; au milieu, une place libre ;
+-- soufflerie et son bouton rouge (le portail au nom du propriétaire, essayé le même jour, est retiré) ; au milieu,
+-- une place libre ;
 -- stands, machine à fusion et classements le long du mur de devant, de part et d'autre de la sortie (sans arche)
 -- vers le couloir d'astéroïdes. Retouches du même jour : tout est resserré comme sur la référence (4 studs entre
 -- deux enclos ; derrière eux, juste la place de grandir jusqu'aux gradins), et les machines à dérocher sont
@@ -231,13 +232,12 @@ function Build.Build(): string
 	-- ligne rouge : au-delà, c'est l'espace et le couloir d'astéroïdes
 	part({ Name = "SafeLine", Color = RED, Size = Vector3.new(GATE * 2, 0.3, 1.6), Position = Vector3.new(0, 0.1, LINE_Z), CanCollide = false, Parent = yard }, false)
 	part({ Name = "DockEnd", Size = Vector3.one, Position = Vector3.new(0, 0, LINE_Z), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = yard }, false)
-	-- décor : arbres en cubes sur les gradins et dans les coins de devant
+	-- décor : arbres en cubes sur les gradins seulement (aucun là où l'on marche)
 	for _, t in ipairs({
 		{ -xo + 5, 3 * RISE, -70, 1 }, { -xo + 5, 3 * RISE, -20, 0.8 }, { -xo + 5, 3 * RISE, 34, 1 },
 		{ xo - 5, 3 * RISE, -60, 0.8 }, { xo - 5, 3 * RISE, -4, 1 }, { xo - 5, 3 * RISE, 46, 0.8 },
 		{ -120, 3 * RISE, zo + 5, 1 }, { -40, 3 * RISE, zo + 5, 0.8 }, { 40, 3 * RISE, zo + 5, 1 }, { 116, 3 * RISE, zo + 5, 0.8 },
 		{ -X_IN - 5, RISE, -40, 0.6 }, { X_IN + 5, RISE, 20, 0.6 }, { 0, RISE, Z_BACK - 5, 0.6 },
-		{ -132, 0, 32, 0.7 }, { 132, 0, 26, 0.6 },
 	}) do
 		tree(yard, t[1], t[2], t[3], t[4])
 	end
@@ -305,42 +305,11 @@ function Build.Build(): string
 					o:Destroy()
 				end
 			end
-			-- portail en bois au-dessus de l'entrée, avec le nom du propriétaire (Bases.lua écrit dans OwnerName)
+			-- plus de portail au-dessus de l'entrée (retiré le 1er déc. à la demande de Chouaib)
 			local gate = base:FindFirstChild("Gateway")
 			if gate then
 				gate:Destroy()
 			end
-			gate = Instance.new("Model")
-			gate.Name = "Gateway"
-			local hz = Config.Pen.First.Y / 2
-			for _, x in ipairs({ -9.6, 9.6 }) do
-				part({ Name = "GatePost", Color = WOOD_DARK, Size = Vector3.new(1.4, 11, 1.4), CFrame = F * CFrame.new(x, 5.5, hz), Parent = gate }).Parent = gate
-			end
-			local board = part({ Name = "GateBoard", Color = WOOD, Size = Vector3.new(21, 3.4, 0.8), CFrame = F * CFrame.new(0, 9.6, hz + 0.2), Parent = gate })
-			board:SetAttribute("SkinRole", "Main")
-			for _, n in ipairs({ "OwnerName" }) do
-				local sg = Instance.new("SurfaceGui")
-				sg.Name = "Sign"
-				sg.Face = Enum.NormalId.Back
-				sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-				sg.PixelsPerStud = 40
-				sg.LightInfluence = 0
-				sg.Parent = board
-				local t = Instance.new("TextLabel")
-				t.Name = n
-				t.BackgroundTransparency = 1
-				t.Size = UDim2.fromScale(1, 1)
-				t.Text = ""
-				t.TextScaled = true
-				t.Font = Enum.Font.FredokaOne
-				t.TextColor3 = Color3.new(1, 1, 1)
-				local stroke = Instance.new("UIStroke")
-				stroke.Thickness = 4
-				stroke.Color = Color3.fromRGB(40, 24, 14)
-				stroke.Parent = t
-				t.Parent = sg
-			end
-			gate.Parent = base
 			pens += 1
 		end
 	end
