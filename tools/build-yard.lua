@@ -304,8 +304,9 @@ function Build.Build(): string
 				oldButton:Destroy()
 			end
 			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 33), 0)
-			-- panneau de la base, à droite de l'entrée : nom du propriétaire (Bases.lua écrit dans OwnerName) ; devant
-			-- lui, le bouton UPGRADE de l'écran ouvre l'agrandissement (ShipShops.client, zone « Pad »)
+			-- panneau de la base, à droite de l'entrée : un gros bouton vert UPGRADE (2 déc. : plus de nom du
+			-- propriétaire). Le joueur clique dessus (ShipShops.client pose un bouton cliquable par-dessus celui de sa
+			-- base) ou s'avance devant (zone « Pad ») et appuie : la fenêtre d'agrandissement s'ouvre.
 			local oldSign = base:FindFirstChild("PenSign")
 			if oldSign then
 				oldSign:Destroy()
@@ -333,20 +334,66 @@ function Build.Build(): string
 			sg.PixelsPerStud = 40
 			sg.LightInfluence = 0
 			sg.Parent = board
+			local button = Instance.new("Frame")
+			button.Name = "UpgradeButton"
+			button.AnchorPoint = Vector2.new(0.5, 0.5)
+			button.Position = UDim2.fromScale(0.5, 0.5)
+			button.Size = UDim2.fromScale(0.68, 0.8) -- entre les deux poteaux, qui cachent les bords de la planche
+			button.BackgroundColor3 = Color3.new(1, 1, 1)
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.28, 0)
+			corner.Parent = button
+			local stroke = Instance.new("UIStroke")
+			stroke.Thickness = 6
+			stroke.Color = Color3.fromRGB(24, 60, 30)
+			stroke.Parent = button
+			local gradient = Instance.new("UIGradient")
+			gradient.Rotation = 90
+			gradient.Color = ColorSequence.new(Color3.fromRGB(140, 240, 100), Color3.fromRGB(40, 170, 70))
+			gradient.Parent = button
+			-- picots en relief, comme les boutons de l'écran (UIKit.Art.Studs)
+			local studsImage = Instance.new("ImageLabel")
+			studsImage.Name = "Studs"
+			studsImage.BackgroundTransparency = 1
+			studsImage.Size = UDim2.fromScale(1, 1)
+			studsImage.Image = "rbxassetid://99589690361139"
+			studsImage.ImageTransparency = 0.5
+			studsImage.ScaleType = Enum.ScaleType.Tile
+			studsImage.TileSize = UDim2.fromOffset(26, 26)
+			local studsCorner = Instance.new("UICorner")
+			studsCorner.CornerRadius = UDim.new(0.28, 0)
+			studsCorner.Parent = studsImage
+			studsImage.Parent = button
+			local arrow = Instance.new("ImageLabel")
+			arrow.Name = "Arrow"
+			arrow.BackgroundTransparency = 1
+			arrow.AnchorPoint = Vector2.new(0, 0.5)
+			arrow.Position = UDim2.fromScale(0.04, 0.5)
+			arrow.Size = UDim2.fromScale(0.22, 0.76)
+			arrow.ScaleType = Enum.ScaleType.Fit
+			arrow.Image = "rbxassetid://89393697221320" -- Icons.Ids.ArrowUp
+			arrow.ZIndex = 2
+			arrow.Parent = button
 			local label = Instance.new("TextLabel")
-			label.Name = "OwnerName"
+			label.Name = "Label"
 			label.BackgroundTransparency = 1
-			label.Position = UDim2.fromScale(0.04, 0.08)
-			label.Size = UDim2.fromScale(0.92, 0.84)
-			label.Text = ""
+			label.Position = UDim2.fromScale(0.27, 0.12)
+			label.Size = UDim2.fromScale(0.69, 0.76)
+			label.Text = "UPGRADE"
 			label.TextScaled = true
 			label.Font = Enum.Font.FredokaOne
 			label.TextColor3 = Color3.new(1, 1, 1)
-			local stroke = Instance.new("UIStroke")
-			stroke.Thickness = 4
-			stroke.Color = Color3.fromRGB(40, 24, 14)
-			stroke.Parent = label
-			label.Parent = sg
+			label.ZIndex = 2
+			local labelStroke = Instance.new("UIStroke")
+			labelStroke.Thickness = 4
+			labelStroke.Color = Color3.fromRGB(24, 60, 30)
+			labelStroke.Parent = label
+			label.Parent = button
+			-- le bouton de sa propre base bat doucement (ShipShops.client)
+			local pulse = Instance.new("UIScale")
+			pulse.Name = "Pulse"
+			pulse.Parent = button
+			button.Parent = sg
 			part({ Name = "Pad", Size = Vector3.new(6, 0.2, 4), CFrame = signAt * CFrame.new(0, 0.1, 3.6), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = sign }, false)
 			sign.PrimaryPart = board
 			sign.Parent = base

@@ -586,10 +586,10 @@ function HatchService.Hatch(player: Player, id: string)
 	end
 	-- La créature est décidée tout de suite (pas de double éclosion possible)
 	local c = Config.CreatureFor(item.ring, item.rarity)
-	-- tutoriel : la toute première est la créature rare imposée (moment « wow ») ; ensuite, normale à Giant
-	local special = if next(d.index) ~= nil then nil
-		elseif (d.guide or 0) < Config.Guide.Steps and item.rarity == Config.Guide.FirstRarity then "wow"
-		else "first"
+	-- la toute première créature (dans le tutoriel : Orbitoad) sort toute simple, taille normale et sans mutation ;
+	-- la suivante du tutoriel sort avec une mutation imposée (Config.Guide.SecondMutation), une seule fois
+	local special = if next(d.index) ~= nil then nil else "first"
+	local tutorialMut = special == nil and (d.guide or 0) < Config.Guide.Steps and not d.guideMut
 	-- mutations (de matière et de taille) : la chance du joueur (scanner, potion, Index, groupe) et le rayon de
 	-- la machine les favorisent ; jamais sur la toute première créature (le tutoriel reste simple)
 	local luck = Config.Luck(d.levels.Scanner) * BoostService.LuckMult(d) * Config.MachineMutation((d.machine or {}).Mutation or 0)
@@ -598,7 +598,10 @@ function HatchService.Hatch(player: Player, id: string)
 	item.name = c.Name
 	item.size = math.floor(size * 100 + 0.5) / 100
 	item.weight = math.floor(rng:NextNumber(c.Weight[1], c.Weight[2]) * 10 + 0.5) / 10
-	item.mut = if special then nil else Config.RollMutation(rng, luck)
+	item.mut = if special then nil elseif tutorialMut then Config.Guide.SecondMutation else Config.RollMutation(rng, luck)
+	if tutorialMut then
+		d.guideMut = true
+	end
 	item.income = Config.PetIncome(item)
 	-- « 1 in N » montré pendant l'éclosion : la vraie chance d'obtenir exactement cette créature
 	local p = Config.HatchOdds(item.ring, item.rarity, item.rock, item.size, item.mut, luck)

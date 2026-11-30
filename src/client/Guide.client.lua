@@ -1,11 +1,10 @@
--- Guide des premières minutes (docs/Mecaniques.md §16, Config.Guide), refait le 30 nov. en trois actes.
---   Acte 1, le premier œuf : guidé de bout en bout, une consigne à la fois (voler, forer, rentrer, machine,
---           poser, faire éclore). Le premier œuf est rare ; le monstre poursuit mais ne rattrape pas (serveur).
---   Acte 2, tout seul : le joueur refait la boucle jusqu'à avoir Config.Guide.Pets créatures. Il ne reste à
---           l'écran qu'une petite pastille « PETS 1/3 » ; la consigne et la flèche ne reviennent que s'il
---           n'avance plus (Config.Guide.Patience). À la fin : un cadeau (potion de chance, de quoi payer la soufflerie).
---   Acte 3, plus fort : acheter sa soufflerie, y passer quelques secondes, puis le coffre de fin et le bouton
---           REWARDS qu'une main vient montrer.
+-- Guide des premières minutes (docs/Mecaniques.md §00, Config.Guide), refait le 2 déc. : une seule suite d'étapes,
+-- guidée de bout en bout, une consigne à la fois :
+--   aller chercher un œuf -> fuir le monstre -> le ramener à sa base -> l'ouvrir (poser la roche, la faire
+--   éclore) -> débloquer sa soufflerie -> monter le jetpack au niveau 10 -> aller chercher un autre œuf -> le
+--   faire éclore -> acheter une nouvelle foreuse -> « YOU DID IT! », le coffre de fin et le bouton REWARDS.
+-- Le premier œuf donne Orbitoad, le deuxième une créature courante mutée (serveur) ; le monstre poursuit mais ne
+-- rattrape pas tant que la première créature n'est pas née ; le serveur complète l'argent de la soufflerie.
 -- Règles : 2 ou 3 mots en gros avec une grosse icône, jamais de phrase ; au plus un chiffre dans la pastille de
 -- droite (secondes d'air, compte à rebours, argent). Une flèche au sol file vers le but, une flèche rebondit
 -- au-dessus, un contour le fait briller, une main montre le geste, et une petite fête salue chaque réussite.
@@ -367,11 +366,6 @@ local function myBase(): Model?
 	return bases and type(index) == "number" and bases:FindFirstChild("Base" .. index) :: Model? or nil
 end
 
-local function myMachine(): Model?
-	local base = myBase()
-	return base and base:FindFirstChild("DerockMachine") :: Model?
-end
-
 local function myTunnel(): Model?
 	local index = player:GetAttribute("Base")
 	local ship = workspace:FindFirstChild("Ship")
@@ -454,10 +448,10 @@ local function attr(name: string): number
 	return if type(v) == "number" then v else 0
 end
 
--- Tapis du stand SELL : y marcher ouvre le comptoir
-local function sellMat(): Instance?
+-- Tapis d'un stand (SellStand, ItemsStand) : y marcher ouvre son comptoir
+local function standMat(name: string): Instance?
 	local shops = workspace:FindFirstChild("Ship") and workspace.Ship:FindFirstChild("Shops")
-	local stand = shops and shops:FindFirstChild("SellStand")
+	local stand = shops and shops:FindFirstChild(name)
 	return stand and stand:FindFirstChild("Mat")
 end
 
@@ -510,47 +504,25 @@ local function rockHint(): Hint
 	return { icon = "Jetpack", text = "FLY TO ROCK!", target = rock }
 end
 
--- Rapporter la roche dans son enclos (1er déc. : plus de machine, elle s'y dépose toute seule) ; l'air qui reste
--- à l'œuf (ColdService) s'affiche en secondes, sans phrase
-local function carryHint(_machine: Model?, rare: boolean): Hint
+-- Rapporter la roche dans son enclos (elle s'y dépose toute seule) ; tant qu'un monstre le poursuit, la consigne
+-- est de fuir. L'air qui reste à l'œuf (ColdService) s'affiche en secondes, sans phrase
+local function carryHint(chased: boolean): Hint
 	local base = myBase()
 	local air = player:GetAttribute("O2Left")
 	return {
-		icon = "Home",
-		text = if rare then "RARE EGG! RUN!" else "RUN HOME!",
+		icon = if chased then "Warning" else "Home",
+		text = if chased then "MONSTER! RUN!" else "RUN HOME!",
 		chip = if type(air) == "number" then ("%d s"):format(math.ceil(air)) else nil,
 		target = base and base:FindFirstChild("Floor"),
 	}
 end
 
--- Acte 2 : le joueur a-t-il cessé d'avancer ? On regarde ce qu'il a à faire (state) et s'il s'en rapproche
--- (distance au but, ou vie de la roche qui baisse) ; tant qu'il avance, on se tait.
-local watch = { state = "", since = 0, best = math.huge }
-local function stuck(state: string, patience: number, measure: number?): boolean
-	local now = os.clock()
-	local m = measure or math.huge
-	if watch.state ~= state then
-		watch.state, watch.since, watch.best = state, now, m
-	elseif m < watch.best - 3 then
-		watch.best, watch.since = m, now
-	end
-	return now - watch.since >= patience
-end
-
-local function distanceTo(x: Instance?): number?
-	local here = rootPos()
-	local there = posOf(x)
-	return if here and there then (here - there).Magnitude else nil
-end
-
-local tunnelTime = 0 -- secondes passées dans sa soufflerie pendant l'acte 3
-local lastDecide = os.clock()
+local chaseSeen = false -- un monstre l'a poursuivi pendant l'étape « fuir le monstre »
+local fleeSince: number? = nil -- début de cette étape
 
 local function decideStep(step: number): Hint?
 	local cargo = attr("Cargo")
 	local held = player:GetAttribute("HeldEgg")
-	local machine = myMachine()
-	local job = machine and machine:GetAttribute("Owner") == player.UserId and machine:GetAttribute("JobEnd") ~= nil
 	local eggs, readyEgg, anyEgg = myEggs()
 	local pets = myPets()
 	local base = myBase()
@@ -558,104 +530,84 @@ local function decideStep(step: number): Hint?
 	local tunnel = myTunnel()
 	local hasTunnel = tunnel ~= nil and tunnel:GetAttribute("OwnerId") == player.UserId and ((tunnel:GetAttribute("Tier") or 0) :: number) >= 1
 	local tunnelCost = Config.Jetpack.Tunnels[1].Cost
-	local now = os.clock()
-	local dt = math.min(now - lastDecide, 1)
-	lastDecide = now
+	local chased = player:GetAttribute("Chased") ~= nil
+	local drillDef = Config.Drills[G.Drill]
+	local drillCost = if drillDef then drillDef.Cost else 0
+	-- le niveau à atteindre, dans l'unité que l'écran montre : la « Speed » (XP totale du jetpack)
+	local speedGoal = Config.JetpackXPTotal(G.JetLevel)
 
 	-- étapes franchies (dans l'ordre ; un joueur qui saute des étapes les franchit toutes d'un coup)
-	local later = eggs > 0 or pets > 0 or held ~= nil or attr("ReadyEggs") > 0
-	if step < 1 and (cargo > 0 or job or later) then
+	local home = held ~= nil or attr("ReadyEggs") > 0 or eggs > 0 or pets > 0 -- une roche est arrivée à la base
+	if step < 1 and (cargo > 0 or home) then
 		advance(1)
 		step = 1
 	end
-	if step < 2 and (job or later) then
-		advance(2)
-		step = 2
+	if step == 1 then
+		-- fuir le monstre : jusqu'à la fin de la poursuite, l'arrivée à la base, ou FleeWait s sans monstre
+		chaseSeen = chaseSeen or chased
+		local since = fleeSince or os.clock()
+		fleeSince = since
+		if home or (chaseSeen and not chased) or (not chaseSeen and os.clock() - since > G.FleeWait) then
+			advance(2, home or not chaseSeen, "ESCAPED!")
+			step = 2
+		end
 	end
-	if step < 3 and (eggs > 0 or pets > 0) then
+	if step < 3 and home then
 		advance(3)
 		step = 3
 	end
 	if step < 4 and pets > 0 then
-		advance(4, true) -- la bannière de la créature rare fait la fête
+		advance(4, true) -- la bannière de la créature fait la fête
 		step = 4
 		petCheerAt = os.clock()
 	end
-	-- acte 2 fini : il a ses créatures (ou déjà de quoi acheter la soufflerie) ; le serveur donne le cadeau
-	if step == 4 and (pets >= G.Pets or hasTunnel or attr("Credits") >= tunnelCost) then
-		advance(5, false, "GIFT!")
-		Sfx.Play("Coin")
+	if step == 4 and hasTunnel then
+		advance(5)
 		step = 5
 	end
-	if step == 5 and hasTunnel then
+	if step == 5 and attr("JetLevel") >= G.JetLevel then
 		advance(6)
 		step = 6
 	end
-	if step == 6 then
-		if player:GetAttribute("InTunnel") then
-			tunnelTime += dt
-		end
-		if tunnelTime >= G.TunnelTime then
-			advance(G.Steps)
-			step = G.Steps
-		end
+	-- la deuxième roche est posée (à cette étape, un œuf dans la base est forcément le deuxième)
+	if step == 6 and (eggs > 0 or pets >= 2) then
+		advance(7)
+		step = 7
+	end
+	if step == 7 and pets >= 2 then
+		advance(8, true)
+		step = 8
+	end
+	if step == 8 and attr("Drill") >= G.Drill then
+		advance(G.Steps)
+		step = G.Steps
 	end
 	if step >= G.Steps then
 		return nil
 	end
 
-	-- ce que la boucle de l'œuf demande maintenant
-	local rare = false -- (1er déc. : la rareté d'une roche reste secrète jusqu'à la fin de l'incubation)
-	local state, hint, patience, measure
+	-- les mains pleines ou un œuf prêt : la boucle de l'œuf passe d'abord, à toutes les étapes
 	if readyEgg then
-		state, patience, measure = "hatch", G.Patience.Hatch, distanceTo(readyEgg)
-		hint = { icon = "Hatch", text = pressText("hatch", "TAP HATCH!"), target = readyEgg }
+		return { icon = "Hatch", text = pressText("hatch", "TAP HATCH!"), target = readyEgg }
 	elseif held then
-		state, patience, measure = "place", G.Patience.Place, distanceTo(floor)
-		hint = { icon = "Egg", text = "PLACE YOUR ROCK!", target = floor, hold = "tap" }
-	elseif job then
-		state, patience = "job", math.huge
-		hint = { icon = "Lightning", text = "ROCK BREAKING!", target = machine }
+		return { icon = "Egg", text = "PLACE YOUR ROCK!", target = floor, hold = "tap" }
 	elseif cargo > 0 then
-		state, patience, measure = "carry", G.Patience.Carry, distanceTo(machine)
-		hint = carryHint(machine, rare)
-	else
-		local rock = nearestRock(1)
-		state, patience = "rock", G.Patience.Rock
-		-- sur la roche : c'est sa vie qui montre qu'il avance ; sinon la distance qui reste
-		measure = if player:GetAttribute("RockNear") and rock then ((rock:GetAttribute("HP") or 0) :: number) / math.max(1, (rock:GetAttribute("MaxHP") or 1) :: number) * 30 else distanceTo(rock)
-		hint = rockHint()
+		return carryHint(chased)
+	end
+	-- la roche est posée : il n'y a qu'à attendre quelques secondes
+	if anyEgg and (step == 3 or step == 7) then
+		local at = anyEgg:GetAttribute("HatchAt") :: number?
+		local left = if at then math.max(0, math.ceil(at - workspace:GetServerTimeNow())) else nil
+		return { icon = "Hatch", text = "ALMOST READY!", chip = if left then ("%d s"):format(left) else nil, target = anyEgg }
 	end
 
-	-- ACTE 1 : tout est guidé
-	if step <= 3 then
-		if state == "rock" and step == 3 and anyEgg then
-			-- l'œuf est posé : il n'y a qu'à attendre quelques secondes
-			local at = anyEgg:GetAttribute("HatchAt") :: number?
-			local left = if at then math.max(0, math.ceil(at - workspace:GetServerTimeNow())) else nil
-			return { icon = "Hatch", text = "ALMOST READY!", chip = if left then ("%d s"):format(left) else nil, target = anyEgg }
-		end
-		return hint
-	end
-
-	-- ACTE 2 : il joue seul ; la consigne ne revient que s'il n'avance plus
+	-- la soufflerie : le serveur a complété son argent quand sa première créature est née
 	if step == 4 then
 		if petCheerAt > 0 and os.clock() - petCheerAt < G.PetCheer then
 			return { icon = "Cash", text = "IT EARNS MONEY!" }
 		end
-		if stuck(state, patience, measure) then
-			return hint
-		end
-		return { icon = "Egg", text = ("PETS %d/%d"):format(math.min(pets, G.Pets), G.Pets), small = true }
-	end
-
-	-- ACTE 3 : la soufflerie
-	if step == 5 then
 		if attr("Credits") < tunnelCost then
-			-- ne devrait pas arriver (le cadeau complète son argent) : on montre ce qui manque, sans phrase
-			if stuck(state, patience, measure) then
-				return hint
-			end
+			-- ne devrait pas arriver : on montre ce qui manque, sans phrase
 			return { icon = "Cash", text = ("$%s / $%s"):format(Format.Short(attr("Credits")), Format.Short(tunnelCost)), small = true }
 		end
 		if windowOpen("TunnelUp") then
@@ -667,12 +619,29 @@ local function decideStep(step: number): Hint?
 		end
 		return { icon = "WindTunnel", text = "RED BUTTON!", target = base and base:FindFirstChild("TunnelButton") }
 	end
-	if player:GetAttribute("InTunnel") then
-		local offer = player:GetAttribute("TunnelBoostOffer")
-		local bonus = type(offer) == "number" and offer > workspace:GetServerTimeNow()
-		return { icon = "WindTunnel", text = if bonus then "TAP x2!" else "TRAINING!", chip = ("%d s"):format(math.max(0, math.ceil(G.TunnelTime - tunnelTime))) }
+	-- s'entraîner dans sa soufflerie jusqu'au niveau voulu : la pastille compte la Speed, comme l'écran
+	if step == 5 then
+		local progress = ("%d/%d"):format(math.min(attr("JetSpeed"), speedGoal), speedGoal)
+		if player:GetAttribute("InTunnel") then
+			local offer = player:GetAttribute("TunnelBoostOffer")
+			local bonus = type(offer) == "number" and offer > workspace:GetServerTimeNow()
+			return { icon = "WindTunnel", text = if bonus then "TAP x2!" else ("%d SPEED!"):format(speedGoal), chip = progress }
+		end
+		return { icon = "WindTunnel", text = "JUMP IN!", chip = progress, target = tunnel }
 	end
-	return { icon = "WindTunnel", text = "JUMP IN!", target = tunnel }
+	-- une nouvelle foreuse, au stand ITEMS ; s'il lui manque de l'argent, la pastille le compte (ses créatures en
+	-- rapportent chaque seconde)
+	if step == 8 then
+		if attr("Credits") < drillCost then
+			return { icon = "Cash", text = ("$%s / $%s"):format(Format.Short(attr("Credits")), Format.Short(drillCost)), small = true }
+		end
+		if windowOpen("DrillShop") then
+			return { icon = "UpDrill", text = "PRESS BUY!" }
+		end
+		return { icon = "UpDrill", text = "NEW DRILL!", target = standMat("ItemsStand") }
+	end
+	-- étapes 0, 6 (et 3 ou 7 si la roche a disparu) : aller chercher une roche
+	return rockHint()
 end
 
 local function decide(step: number): Hint?
@@ -723,11 +692,9 @@ local function decideTip(): Hint?
 		return { icon = "Creatures", text = if Device.IsTouch() then "TAP BUTTON!" else ("PRESS %s!"):format(if Device.IsGamepad() then Device.Key("machine") else "F"), target = fusion }
 	end
 	local cargo = attr("Cargo")
-	local machine = myMachine()
-	local job = machine and machine:GetAttribute("Owner") == player.UserId and machine:GetAttribute("JobEnd") ~= nil
 	-- la boucle en cours passe d'abord : on n'interrompt pas un joueur qui a les mains pleines
 	local _, readyEgg = myEggs()
-	if cargo > 0 or job or player:GetAttribute("HeldEgg") or readyEgg then
+	if cargo > 0 or player:GetAttribute("HeldEgg") or readyEgg then
 		return nil
 	end
 	-- un œuf attend et la base est pleine
@@ -735,7 +702,7 @@ local function decideTip(): Hint?
 		if windowOpen("CreaturesWindow") then
 			finishTip("basefull")
 		else
-			return timedTip("basefull", G.TipMax, { icon = "Home", text = "BASE FULL! SELL!", target = sellMat() })
+			return timedTip("basefull", G.TipMax, { icon = "Home", text = "BASE FULL! SELL!", target = standMat("SellStand") })
 		end
 	end
 	-- le grand panneau (récompense, retour de pause) est à l'écran : on ne parle pas en même temps

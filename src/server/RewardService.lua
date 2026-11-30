@@ -394,7 +394,7 @@ local function guideDone(player: Player)
 	end
 end
 
--- Fin de l'acte 2 du tutoriel : une potion de chance (les prochains œufs éclosent sous les éclairs), et son
+-- Première créature du tutoriel née : une potion de chance (les prochains œufs éclosent sous les éclairs), et son
 -- argent est complété jusqu'au prix de la première soufflerie pour qu'il l'achète sans attendre
 local function guideGift(player: Player)
 	local d = data(player)

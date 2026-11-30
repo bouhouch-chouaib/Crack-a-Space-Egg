@@ -8,6 +8,8 @@
 --   dessus). Le bouton rouge de la soufflerie s'enfonce sous le pied, et devant le panneau de la base (PenSign, qui
 --   remplace le bouton d'agrandissement le 1er déc.) on est aussi « dessus » ; la fenêtre ne s'ouvre que si on
 --   appuie (E, X à la manette, ou le bouton UPGRADE à l'écran) : marcher dessus ne suffit plus (26 nov.).
+--   2 déc. : le panneau porte un gros bouton vert UPGRADE (plus de nom) ; celui de sa base se clique aussi
+--   directement, et bat doucement pour qu'on le remarque.
 --   En quittant le tapis, ses fenêtres se ferment toutes seules (ITEMS : aussi BASE SKINS).
 
 local CollectionService = game:GetService("CollectionService")
@@ -91,6 +93,34 @@ task.spawn(function()
 	end
 end)
 
+local signPulse: UIScale? = nil -- bouton UPGRADE du panneau de sa base
+
+-- Le bouton dessiné sur le panneau de sa base devient cliquable : un bouton invisible posé par-dessus, dans
+-- PlayerGui (un bouton d'un SurfaceGui du monde ne reçoit pas les clics)
+local function signButton(sign: Instance)
+	local board = sign:FindFirstChild("SignBoard")
+	local drawn = board and board:FindFirstChild("UpgradeButton", true)
+	if not board or not board:IsA("BasePart") or not drawn then
+		return
+	end
+	signPulse = drawn:FindFirstChild("Pulse") :: UIScale?
+	local sg = UIKit.new("SurfaceGui", {
+		Name = "PenSignClick",
+		Adornee = board,
+		Face = Enum.NormalId.Back,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 40,
+		MaxDistance = 60,
+		ResetOnSpawn = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	local click = UIKit.new("TextButton", { Name = "Upgrade", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Parent = sg })
+	click.MouseButton1Click:Connect(function()
+		Sfx.Play("Open")
+		UIKit.Open:Fire("PenUp")
+	end)
+end
+
 -- boutons rouges de sa propre base
 task.spawn(function()
 	while not player:GetAttribute("Base") do
@@ -106,6 +136,7 @@ task.spawn(function()
 		elseif button and pad and pad:IsA("BasePart") then
 			-- devant le panneau : rien ne s'enfonce
 			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = 4.5, press = true })
+			signButton(button)
 		end
 	end
 end)
@@ -120,7 +151,6 @@ hintText.TextSize = 27
 UIKit.autoScale(hint)
 local pressMat: Mat? = nil
 local mutedPrompt: ProximityPrompt? = nil
-
 local function hintLabel(): string
 	local kind = Device.Kind()
 	return if kind == "Touch" then "UPGRADE" elseif kind == "Gamepad" then Device.PadName(Enum.KeyCode.ButtonX) .. "  UPGRADE" else "[E]  UPGRADE"
@@ -210,6 +240,9 @@ RunService.RenderStepped:Connect(function()
 				img.Rotation = math.sin(t * 1.2 + h.phase) * 8
 			end
 		end
+	end
+	if signPulse then
+		signPulse.Scale = 1 + 0.04 * math.sin(t * 4)
 	end
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?

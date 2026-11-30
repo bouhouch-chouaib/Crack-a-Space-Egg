@@ -92,7 +92,7 @@ GameService.Notice = notice
 GameService.Quest = function(_player: Player, _kind: string, _amount: number?) end
 -- Fin du tutoriel : RewardService remplace cette fonction
 GameService.GuideDone = function(_player: Player) end
--- Fin de l'acte 2 du tutoriel (RewardService) : potion de chance et de quoi payer la soufflerie
+-- Première créature du tutoriel née (RewardService) : potion de chance et de quoi payer la soufflerie
 GameService.GuideGift = function(_player: Player) end
 -- Appelé à chaque coup de foreuse (posé par MonsterService) : (player, roche, anneau)
 -- Œuf sorti d'un astéroïde : (joueur, roche, anneau). MonsterService y lance le monstre de l'anneau.
@@ -126,19 +126,34 @@ local function rollRarity(ringIndex: number, rockType: number?): number
 	return pick(Config.RockChances(ringIndex, rockType))
 end
 
--- Rareté que le tutoriel impose au prochain forage (ou nil) : le tout premier œuf du joueur est
--- toujours de rareté Config.Guide.FirstRarity (un vrai « wow », et de quoi payer la suite du tutoriel)
-local function tutorialDrop(d, ringIndex: number): number?
+-- Rang que le tutoriel impose au prochain œuf foré (ou nil), dans l'anneau 1 :
+--   le tout premier œuf du joueur est toujours Config.Guide.FirstRarity (Orbitoad, une Uncommon) ;
+--   ensuite, tant que sa créature mutée du tutoriel n'est pas née (d.guideMut, HatchService), les œufs sont des
+--   créatures courantes (rareté affichée au plus SecondMaxRarity) : la première à éclore sortira mutée.
+local function tutorialDrop(d, ringIndex: number, rockType: number?): number?
 	local G = Config.Guide
-	if (d.guide or 0) >= G.Steps or ringIndex ~= 1 or next(d.index) ~= nil or #d.ready > 0 or d.derocking then
+	if (d.guide or 0) >= G.Steps or ringIndex ~= 1 then
 		return nil
 	end
+	local first = next(d.index) == nil and #d.ready == 0 and #d.cargo == 0
 	for _, item in ipairs(d.base) do
 		if item.kind == "egg" then
-			return nil
+			first = false
 		end
 	end
-	return G.FirstRarity
+	if first then
+		return G.FirstRarity
+	end
+	if not d.guideMut then
+		for _ = 1, 20 do
+			local rarity = rollRarity(ringIndex, rockType)
+			if Config.RarityOf(ringIndex, rarity) <= G.SecondMaxRarity then
+				return rarity
+			end
+		end
+		return 1
+	end
+	return nil
 end
 
 -- FORAGE ------------------------------------------------------------------
@@ -198,9 +213,8 @@ local function onDrill(player: Player, target: any, at: any)
 	end
 	local rarities = {}
 	if eggs > 0 then
-		local forced = tutorialDrop(d, a.ring)
 		for _ = 1, eggs do
-			local rarity = forced or rollRarity(a.ring, a.type)
+			local rarity = tutorialDrop(d, a.ring, a.type) or rollRarity(a.ring, a.type)
 			-- rock : type de l'astéroïde d'origine, gardé jusqu'à l'éclosion (chance affichée, HatchService)
 			table.insert(d.cargo, { ring = a.ring, rarity = rarity, rock = a.type })
 			table.insert(rarities, 0) -- (les clients ne voient qu'une roche : rareté secrète)
@@ -496,13 +510,13 @@ function GameService.Start()
 			end
 			d.guide = step
 			player:SetAttribute("GuideStep", step)
-			-- acte 2 fini (il a refait la boucle tout seul) : le cadeau, une seule fois
-			if step >= 5 and not d.guideGift and ((d.stats.hatched or 0) >= 2 or (d.tunnel or 0) >= 1) then
+			-- première créature née : le cadeau (de quoi payer la soufflerie tout de suite), une seule fois
+			if step >= 4 and not d.guideGift and ((d.stats.hatched or 0) >= 1 or (d.tunnel or 0) >= 1) then
 				d.guideGift = true
 				GameService.GuideGift(player)
 			end
 			-- tutoriel fini pour de bon (pas passé) : la récompense
-			if step >= Config.Guide.Steps and not d.guideRewarded and (d.tunnel or 0) >= 1 then
+			if step >= Config.Guide.Steps and not d.guideRewarded and (d.tunnel or 0) >= 1 and (d.drill or 1) >= Config.Guide.Drill then
 				d.guideRewarded = true
 				GameService.GuideDone(player)
 			end

@@ -1,5 +1,5 @@
 -- Attribution des bases du vaisseau (7) : une par joueur, libérée quand il part.
--- Le joueur réapparaît dans sa base ; son nom s'affiche au-dessus.
+-- Le joueur réapparaît dans sa base (2 déc. : plus de nom du propriétaire sur le panneau, qui porte un bouton UPGRADE).
 
 local Players = game:GetService("Players")
 
@@ -8,11 +8,6 @@ local WorldBuilder = require(script.Parent.WorldBuilder)
 local Bases = {}
 
 local owners: { [number]: Player } = {}
-
--- Panneau au nom du propriétaire (TextLabel « OwnerName » à l'arrière de la base)
-local function label(base: Model): TextLabel?
-	return base:FindFirstChild("OwnerName", true) :: TextLabel?
-end
 
 function Bases.Get(player: Player): Model?
 	local index = player:GetAttribute("Base")
@@ -40,10 +35,6 @@ local function assign(player: Player)
 			owners[i] = player
 			player:SetAttribute("Base", i)
 			player.RespawnLocation = base:FindFirstChild("Spawn") :: SpawnLocation
-			local l = label(base)
-			if l then
-				l.Text = player.DisplayName .. "'s Base"
-			end
 			return
 		end
 	end
@@ -54,11 +45,6 @@ local function release(player: Player)
 	for i, p in pairs(owners) do
 		if p == player then
 			owners[i] = nil
-			-- Plus de panneau « FREE BASE » : une base libre n'affiche rien
-			local l = label(WorldBuilder.Bases[i])
-			if l then
-				l.Text = ""
-			end
 		end
 	end
 end

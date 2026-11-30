@@ -77,6 +77,7 @@ local function default()
 		derocking = nil, -- l'œuf dans la machine (rendu à la soute si le joueur part avant la fin)
 		machine = { Speed = 0, Luck = 0, Mutation = 0 }, -- niveaux de la machine à dérocher (MachineService)
 		guideRewarded = false, -- récompense de fin de tutoriel déjà donnée
+		guideMut = false, -- tutoriel : la deuxième créature, mutée d'office, est déjà née (HatchService)
 		tips = {}, -- ["clé"] = true : tutoriels au bon moment déjà montrés (Config.Guide.Tips)
 		feedback = { day = 0, count = 0 }, -- retours envoyés aujourd'hui (FeedbackService)
 		pen = 1, -- niveau de l'enclos (Config.Pen, PenService) : taille de la base et places en plus

@@ -2280,50 +2280,45 @@ function Config.LuckShown(ring: number, rarity: number, odds: number?): number
 end
 
 -- GUIDE DES PREMIÈRES MINUTES (Guide.client) ------------------------------------------
--- Refait le 30 nov. en trois actes, 4 à 5 minutes en tout (avant : 7 étapes d'affilée avec deux murs d'argent,
--- 8 à 10 minutes, une bulle qui ne partait jamais et des phrases en sous-titre).
---   Acte 1, le premier œuf (guidé de bout en bout, une consigne à la fois) : voler, forer, fuir le monstre,
---           machine, poser, faire éclore. Une créature Épique en 1 min 30.
---   Acte 2, tout seul : il refait la boucle jusqu'à avoir Pets créatures. Seule une petite pastille « PETS 1/3 »
---           reste à l'écran ; la flèche et la consigne ne reviennent que s'il reste bloqué (Patience).
---           À la fin : une potion de chance et de quoi payer la soufflerie tout de suite (Gift).
---   Acte 3, plus fort : acheter sa soufflerie, y passer TunnelTime secondes, puis le coffre (Reward) et le
---           bouton REWARDS qui apparaît.
+-- Refait le 2 déc. (Chouaib) : une seule suite d'étapes, guidée de bout en bout, jusqu'à la boucle complète :
+--   aller chercher un œuf -> fuir le monstre -> le ramener à sa base -> l'ouvrir (poser la roche, la faire
+--   éclore) -> débloquer sa soufflerie -> monter le jetpack au niveau JetLevel -> aller chercher un autre œuf
+--   -> le faire éclore -> acheter une nouvelle foreuse -> terminé (coffre Reward, bouton REWARDS).
+-- Le premier œuf donne toujours la créature de rang FirstRarity de l'anneau 1 (Orbitoad, une Uncommon : pas la
+-- plus rare de l'anneau) ; le deuxième, une créature au plus SecondMaxRarity, qui sort avec la mutation
+-- SecondMutation (GameService, HatchService).
 -- Règles : 2 ou 3 mots en gros avec une icône, jamais de phrase (au plus un chiffre de progression) ; pendant
 -- le tutoriel les œufs incubent en EggTime s au plus et, tant que la première créature n'est pas née, le
 -- monstre poursuit mais ne rattrape pas (SafeGap) ; l'écran se dévoile au fur et à mesure (Reveal).
--- Sortis du tutoriel : acheter une foreuse et monter le jetpack au niveau 5 (ils viennent d'eux-mêmes).
 -- Étapes enregistrées (d.guide) = nombre d'étapes franchies :
---   0 voler jusqu'à une roche et forer   1 rapporter la roche à la machine   2 poser l'œuf dans sa base
---   3 le faire éclore   4 avoir Pets créatures (tout seul)   5 acheter sa soufflerie
---   6 s'y entraîner TunnelTime secondes   7 (= Steps) terminé
+--   0 voler jusqu'à une roche et forer   1 fuir le monstre   2 rapporter la roche dans sa base
+--   3 l'ouvrir (la poser, la faire éclore)   4 acheter sa soufflerie   5 jetpack au niveau JetLevel
+--   6 rapporter et poser une autre roche   7 la faire éclore   8 acheter la foreuse Drill   9 (= Steps) terminé
 Config.Guide = {
-	Steps = 7,
-	Drill = 2, -- foreuse qu'un joueur achète peu après le tutoriel (tools/eco-sim : moment de la récompense)
-	Pets = 3, -- acte 2 : créatures à avoir dans sa base pour passer à la soufflerie
-	TunnelTime = 10, -- acte 3 : secondes à passer dans le courant d'air de sa soufflerie
-	FirstRarity = 6, -- rang (T) du tout premier œuf : la meilleure créature de l'anneau 1, une Rare (1er déc.) : un vrai « wow »
+	Steps = 9,
+	Drill = 2, -- foreuse à acheter à la dernière étape (tools/eco-sim : moment de la récompense)
+	JetLevel = 10, -- niveau du jetpack à atteindre dans sa soufflerie (l'écran montre la « Speed » qui lui correspond)
+	FleeWait = 4, -- secondes : si aucun monstre ne le poursuit après le premier œuf, l'étape « fuir » passe seule
+	FirstRarity = 4, -- rang (T) du tout premier œuf dans l'anneau 1 : Orbitoad, une Uncommon (2 déc. ; avant : la plus rare)
+	SecondMaxRarity = 2, -- rareté affichée la plus haute du deuxième œuf (Common ou Uncommon)
+	SecondMutation = "Gold", -- mutation de la deuxième créature (Config.Mutations) : on la remarque tout de suite
 	EggTime = 12, -- pendant le tutoriel, un œuf incube au plus ce temps (le tout premier : Config.Hatch.FirstTime)
 	-- première poursuite sans risque : tant que le joueur n'a pas franchi l'étape SafeUntil (sa première créature
 	-- est née), le monstre le poursuit, rugit et le talonne, mais s'arrête à SafeGap studs de lui
 	SafeUntil = 4,
 	SafeGap = 14,
-	-- acte 2 : secondes sans avancer avant que la consigne et la flèche reviennent, selon ce qu'il a à faire
-	Patience = { Rock = 10, Carry = 18, Place = 6, Hatch = 5 },
-	-- fin de l'acte 2 : potion de chance (minutes), et son argent est complété jusqu'au prix de la soufflerie
-	-- (au moins MinMoney $ de plus) : pas d'attente devant le bouton rouge
+	-- première créature née : potion de chance (minutes), et son argent est complété jusqu'au prix de la
+	-- soufflerie (au moins MinMoney $ de plus) : pas d'attente devant le bouton rouge
 	Gift = { Luck = 5, MinMoney = 500 },
 	Reward = { Money = 1000, Luck = 15, MoneyBoost = 15 }, -- fin du tutoriel : $ (× revenu de base de l'anneau 1) et potions x2 de 15 min
 	-- étape à partir de laquelle chaque gros bouton de gauche apparaît (REWARDS : à la fin, Hud.client)
-	Reveal = { Index = 4, Store = 7 },
+	Reveal = { Index = 4, Store = 9 },
 	Arrow = "rbxassetid://111578532993258", -- chevrons blancs à contour sombre (poutre au sol)
-	-- (Tips : « machine » = panneau de première fois des améliorations)
-	MachineNear = 18, -- studs : assez près de la machine pour appuyer sur E
 	PetCheer = 4, -- secondes de « IT EARNS MONEY! » après la première créature
 	-- Nom de chaque étape dans l'entonnoir Onboarding (Tracking) ; l'étape 1 de l'entonnoir est « Join »
 	Names = {
-		"Egg drilled", "Machine used", "Egg placed", "Pet hatched",
-		"Three pets", "Wind tunnel bought", "Jetpack trained",
+		"Egg drilled", "Monster escaped", "Rock brought home", "Pet hatched",
+		"Wind tunnel bought", "Jetpack level 10", "Second rock placed", "Second pet hatched", "Drill bought",
 	},
 	-- Tutoriels au bon moment : une seule fois par joueur, quand il en a besoin (Guide.client)
 	Tips = { basefull = true, rewards = true, fuse = true, monsters = true, scanner = true, starter = true, machine = true },
@@ -2355,8 +2350,9 @@ Config.Pen = {
 	CostBase = 3000,
 	CostGrowth = 2,
 	Levels = {},
-	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base) : il porte le nom du
-	-- propriétaire ; en se plaçant devant, le bouton UPGRADE de l'écran ouvre l'agrandissement (ShipShops.client)
+	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base) : il porte un gros
+	-- bouton UPGRADE (2 déc. : plus de nom du propriétaire) ; un clic dessus, ou le bouton UPGRADE de l'écran quand
+	-- on est devant, ouvre l'agrandissement (ShipShops.client)
 	Sign = Vector3.new(12.5, 0, 21.5),
 	-- décor du skin de la base (shared/BaseSkin) : un modèle à chaque coin de l'entrée, devant la barrière
 	Decor = Vector3.new(21.5, 0, 2.5), -- x : de part et d'autre du centre ; z : devant l'avant de l'enclos
