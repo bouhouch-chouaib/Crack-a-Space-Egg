@@ -705,7 +705,7 @@ Config.Jetpack = {
 	TunnelHeight = 20,
 	-- dans le repère du sol de la base : devant l'enclos, à gauche de l'entrée (1er déc. : enclos en rang, la
 	-- soufflerie est sur le parvis) ; le signe de x vient de l'attribut TunnelSide de la base
-	TunnelOffset = Vector3.new(-13, 0, 31),
+	TunnelOffset = Vector3.new(-13, 0, 26),
 	Tunnels = {
 		{ Name = "Breeze Tunnel", Cost = 5000, XP = 2, Color = Color3.fromRGB(150, 235, 255) },
 		{ Name = "Gale Tunnel", Cost = 150000, XP = 8, Color = Color3.fromRGB(90, 200, 255) },

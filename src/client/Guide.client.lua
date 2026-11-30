@@ -510,20 +510,16 @@ local function rockHint(): Hint
 	return { icon = "Jetpack", text = "FLY TO ROCK!", target = rock }
 end
 
--- Rapporter la roche à la machine ; l'air qui reste à l'œuf (ColdService) s'affiche en secondes, sans phrase
-local function carryHint(machine: Model?, rare: boolean): Hint
-	local here = rootPos()
-	local console = machine and machine:FindFirstChild("PromptPoint", true)
-	local mp = posOf(console or machine)
-	if here and mp and (here - mp).Magnitude < G.MachineNear then
-		return { icon = "Lightning", text = pressText("machine", "TAP BUTTON!"), target = machine }
-	end
+-- Rapporter la roche dans son enclos (1er déc. : plus de machine, elle s'y dépose toute seule) ; l'air qui reste
+-- à l'œuf (ColdService) s'affiche en secondes, sans phrase
+local function carryHint(_machine: Model?, rare: boolean): Hint
+	local base = myBase()
 	local air = player:GetAttribute("O2Left")
 	return {
 		icon = "Home",
 		text = if rare then "RARE EGG! RUN!" else "RUN HOME!",
 		chip = if type(air) == "number" then ("%d s"):format(math.ceil(air)) else nil,
-		target = machine,
+		target = base and (base:FindFirstChild("Gateway") or base:FindFirstChild("Floor")),
 	}
 end
 

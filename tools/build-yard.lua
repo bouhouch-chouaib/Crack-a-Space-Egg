@@ -3,11 +3,13 @@
 -- 1er déc. (sur une image de référence de Chouaib) : une arène en contrebas, bordée de gradins d'herbe sur
 -- terre (plus de hauts murs de brique) ; les 6 enclos côte à côte au fond, tous tournés vers la sortie, qui
 -- grandissent en longueur vers le mur du fond (Config.Pen) ; devant chaque enclos, un parvis avec la
--- soufflerie à gauche, la machine à droite, leurs boutons rouges et un portail en bois au nom du propriétaire ;
--- au milieu, une grande place libre ; stands, machine à fusion et classements le long du mur de devant, de part
--- et d'autre de la sortie (sans arche) vers le couloir d'astéroïdes.
+-- soufflerie, son bouton rouge et un portail en bois au nom du propriétaire ; au milieu, une place libre ;
+-- stands, machine à fusion et classements le long du mur de devant, de part et d'autre de la sortie (sans arche)
+-- vers le couloir d'astéroïdes. Retouche du même jour : tout est resserré comme sur la référence (enclos
+-- presque collés, cour moins large et moins profonde) et les machines à dérocher sont retirées (la roche forée
+-- se dépose directement dans la base, MachineService).
 -- Ce qui ne change pas : le conteneur s'appelle toujours Workspace.Ship (tout le code s'en sert), les 6 bases
--- gardent leur contenu (Bases.BaseN : Floor, Walls, DerockMachine, boutons, Spawn), le bout du quai (DockEnd)
+-- gardent leur contenu (Bases.BaseN : Floor, Walls, boutons, Spawn), le bout du quai (DockEnd)
 -- reste en z = 64 et la sortie fait la largeur du couloir (120). L'ancien atelier (Annex) est retiré.
 local Build = {}
 
@@ -25,17 +27,18 @@ local WOOD_DARK = Color3.fromRGB(122, 74, 46)
 local WOOD_LIGHT = Color3.fromRGB(226, 188, 134)
 local RED = Color3.fromRGB(232, 44, 52)
 
-local X_IN = 160 -- demi-largeur intérieure de la cour
-local Z_BACK = -112 -- pied des gradins du fond
--- les 6 enclos, de gauche à droite (vus depuis la sortie) : centre du sol au niveau 1, tous tournés vers la sortie
-local LOT_Z = -52 -- l'avant des enclos est en z = -34 ; au dernier niveau leur fond arrive en z = -106
+local X_IN = 146 -- demi-largeur intérieure de la cour
+local Z_BACK = -82 -- pied des gradins du fond
+-- les 6 enclos, de gauche à droite (vus depuis la sortie) : centre du sol au niveau 1, tous tournés vers la sortie,
+-- 2 studs entre deux enclos (46 de large, Config.Pen)
+local LOT_Z = -26 -- l'avant des enclos est en z = -8 ; au dernier niveau leur fond arrive en z = -80
 local LOTS = {
-	Base1 = Vector3.new(-125, 0, LOT_Z),
-	Base2 = Vector3.new(-75, 0, LOT_Z),
-	Base3 = Vector3.new(-25, 0, LOT_Z),
-	Base4 = Vector3.new(25, 0, LOT_Z),
-	Base5 = Vector3.new(75, 0, LOT_Z),
-	Base6 = Vector3.new(125, 0, LOT_Z),
+	Base1 = Vector3.new(-120, 0, LOT_Z),
+	Base2 = Vector3.new(-72, 0, LOT_Z),
+	Base3 = Vector3.new(-24, 0, LOT_Z),
+	Base4 = Vector3.new(24, 0, LOT_Z),
+	Base5 = Vector3.new(72, 0, LOT_Z),
+	Base6 = Vector3.new(120, 0, LOT_Z),
 }
 -- gradins : trois marches d'herbe de STEP studs de large, de plus en plus hautes en s'éloignant de la cour
 local STEP, RISE = 10, 9
@@ -224,11 +227,11 @@ function Build.Build(): string
 	part({ Name = "DockEnd", Size = Vector3.one, Position = Vector3.new(0, 0, LINE_Z), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = yard }, false)
 	-- décor : arbres en cubes sur les gradins et dans les coins de devant
 	for _, t in ipairs({
-		{ -xo + 5, 3 * RISE, -100, 1 }, { -xo + 5, 3 * RISE, -40, 0.8 }, { -xo + 5, 3 * RISE, 24, 1 },
-		{ xo - 5, 3 * RISE, -80, 0.8 }, { xo - 5, 3 * RISE, -14, 1 }, { xo - 5, 3 * RISE, 44, 0.8 },
-		{ -130, 3 * RISE, zo + 5, 1 }, { -50, 3 * RISE, zo + 5, 0.8 }, { 40, 3 * RISE, zo + 5, 1 }, { 120, 3 * RISE, zo + 5, 0.8 },
-		{ -X_IN - 5, RISE, -60, 0.6 }, { X_IN + 5, RISE, 10, 0.6 }, { 10, RISE, Z_BACK - 5, 0.6 },
-		{ -150, 0, 52, 0.8 }, { 152, 0, 34, 0.7 },
+		{ -xo + 5, 3 * RISE, -90, 1 }, { -xo + 5, 3 * RISE, -30, 0.8 }, { -xo + 5, 3 * RISE, 30, 1 },
+		{ xo - 5, 3 * RISE, -70, 0.8 }, { xo - 5, 3 * RISE, -10, 1 }, { xo - 5, 3 * RISE, 46, 0.8 },
+		{ -120, 3 * RISE, zo + 5, 1 }, { -40, 3 * RISE, zo + 5, 0.8 }, { 40, 3 * RISE, zo + 5, 1 }, { 116, 3 * RISE, zo + 5, 0.8 },
+		{ -X_IN - 5, RISE, -50, 0.6 }, { X_IN + 5, RISE, 20, 0.6 }, { 0, RISE, Z_BACK - 5, 0.6 },
+		{ -136, 0, 30, 0.7 }, { 136, 0, 22, 0.6 },
 	}) do
 		tree(yard, t[1], t[2], t[3], t[4])
 	end
@@ -273,18 +276,16 @@ function Build.Build(): string
 				local at = F:PointToWorldSpace(Vector3.new(0, 0, 12))
 				spawn.CFrame = CFrame.lookAt(Vector3.new(at.X, spawn.Position.Y, at.Z), Vector3.new(at.X, spawn.Position.Y, at.Z + 10))
 			end
-			-- la machine à dérocher sur le parvis, à droite de l'entrée
-			local machine = base:FindFirstChild("DerockMachine")
-			if machine and machine:IsA("Model") then
-				local cf = machine:GetBoundingBox()
-				local here = F:PointToObjectSpace(cf.Position)
-				local goal = Vector3.new(14, here.Y, 31)
-				machine:PivotTo((F * CFrame.new(goal - here) * F:Inverse()) * machine:GetPivot())
+			-- plus de machine à dérocher (1er déc.) : la roche forée se dépose directement dans la base
+			for _, n in ipairs({ "DerockMachine", "MachineButton" }) do
+				local o = base:FindFirstChild(n)
+				if o then
+					o:Destroy()
+				end
 			end
-			-- boutons rouges : agrandir (dans l'enclos, coin avant gauche), machine et soufflerie (au bord du parvis)
+			-- boutons rouges : agrandir (dans l'enclos, coin avant gauche) et soufflerie (devant elle, sur le parvis)
 			redButton(base, "PenButton", "PenUp", "rbxassetid://112808991360692", spot(-PEN.Button.X, PEN.Button.Z), 0.2)
-			redButton(base, "MachineButton", "MachineUp", "rbxassetid://124846923096618", spot(14, 42.5), 0)
-			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 42.5), 0)
+			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 36), 0)
 			for _, n in ipairs({ "MachineSign", "TunnelSign", "PenSign" }) do
 				local o = base:FindFirstChild(n)
 				if o then
@@ -367,7 +368,7 @@ function Build.Build(): string
 		if b and b:IsA("Model") and screen and screen:IsA("BasePart") then
 			local gui = screen:FindFirstChildOfClass("SurfaceGui")
 			local normal = Vector3.FromNormalId(if gui then gui.Face else Enum.NormalId.Front)
-			face(b, flat(screen.CFrame:VectorToWorldSpace(normal)), toYard, 106 + i * 14, Z_FRONT - 1.6)
+			face(b, flat(screen.CFrame:VectorToWorldSpace(normal)), toYard, 108 + i * 11, Z_FRONT - 1.6)
 		end
 	end
 

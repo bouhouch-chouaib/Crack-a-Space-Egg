@@ -1,5 +1,5 @@
 -- Ambiance sonore (Config.Sounds) : musique selon le lieu, boucles (jetpack, foreuse, soufflerie,
--- vent glacé ; les machines à dérocher sont dans Derock.client) et sons des moments clés, lus dans les attributs et les remotes
+-- vent glacé) et sons des moments clés, lus dans les attributs et les remotes
 -- déjà publiés par le serveur.
 --   Musique : Base dans la cour (piano calme), Belt dans les anneaux, Chase pendant une poursuite de monstre ;
 --   hors du couloir elle s'efface sous le vent glacé.

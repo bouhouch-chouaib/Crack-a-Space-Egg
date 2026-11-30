@@ -1,15 +1,12 @@
--- Machine à dérocher de chaque base (docs/Mecaniques.md §7) et ses améliorations (Config.Machine).
--- Remotes.Machine (RemoteFunction) : ("buy", clé) -> { ok, error? }. Niveaux publiés en attributs Mach_<clé>.
--- Le propriétaire déclenche la machine à la console : elle prend les œufs de sa soute un par un,
--- retire la roche (durée selon la rareté), puis range l'œuf dégagé dans « ready » (à couver ensuite).
--- Le serveur pose l'état du travail en cours en attributs sur le modèle de la machine ;
--- chaque client anime la machine à partir de ces attributs (Derock.client).
---   JobStart / JobEnd : temps serveur du travail en cours (absents = machine au repos)
---   EggRing / EggRarity : l'œuf en cours ; Queue : œufs restants après lui ; Owner : UserId
--- (15 nov. : plus de géodes ni de minerais, la machine ne dégage que des œufs)
+-- Dépôt des roches dans la base, et améliorations de l'ancienne machine (Config.Machine).
+-- 1er déc. : la machine à dérocher est retirée de la cour. Le joueur qui entre dans son enclos avec des roches
+-- forées les y dépose aussitôt : chacune passe dans « ready » (à poser puis à couver, HatchService), avec le
+-- tirage du Cœur chanceux (une créature de plus haut rang, parfois) qui se faisait à la machine.
+-- Remotes.Machine (RemoteFunction) : ("buy", clé) -> { ok, error? } ; niveaux publiés en attributs Mach_<clé>.
+-- (Les améliorations restent enregistrées ; elles changeront de place avec le nouveau cycle.)
 
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -18,50 +15,19 @@ local DataService = require(script.Parent.DataService)
 local Tracking = require(script.Parent.Tracking)
 local GameService = require(script.Parent.GameService)
 local Bases = require(script.Parent.Bases)
-local WorldBuilder = require(script.Parent.WorldBuilder)
 
 local Remotes = ReplicatedStorage.Remotes
 
 local MachineService = {}
 
-local busy: { [Model]: boolean } = {}
-local skipped: { [Model]: boolean } = {} -- « Finish now » payé : le travail en cours se termine tout de suite
 local rng = Random.new()
+local ENTRANCE = 4 -- studs devant l'enclos qui comptent déjà comme « dedans » (le portail)
 
--- APPARENCE : les pièces orange et jaunes prennent la couleur du palier, chez tous les joueurs
-local ACCENTS = { Static_Orange = "Accent", Static_Yellow = "Accent", ClampL_Orange = "Accent", ClampR_Orange = "Accent", Static_Glow = "Glow", Drill_Glow = "Glow" }
-
-local function machineOf(player: Player): Model?
-	local base = Bases.Get(player)
-	return base and base:FindFirstChild("DerockMachine") :: Model?
-end
-
-local function paint(machine: Model, tier: any)
-	for _, d in ipairs(machine:GetDescendants()) do
-		local role = d:IsA("BasePart") and ACCENTS[d.Name]
-		if role then
-			(d :: BasePart).Color = tier[role]
-		end
-	end
-end
-
-local function totalLevels(d): number
-	local n = 0
-	for _, level in pairs(d.machine or {}) do
-		n += level
-	end
-	return n
-end
-
--- Remet la machine du joueur à la couleur de ses niveaux, et publie ces niveaux
+-- Publie les niveaux des améliorations (attributs Mach_<clé>, GameService.Sync)
 function MachineService.Refresh(player: Player)
-	local d = DataService.Get(player)
-	local machine = machineOf(player)
-	if not d or not machine then
-		return
+	if DataService.Get(player) then
+		GameService.Sync(player)
 	end
-	paint(machine, (Config.MachineTier(totalLevels(d))))
-	GameService.Sync(player)
 end
 
 local function buy(player: Player, key: any)
@@ -89,140 +55,56 @@ local function buy(player: Player, key: any)
 	return { ok = true }
 end
 
-local function clearJob(machine: Model)
-	for _, k in ipairs({ "JobStart", "JobEnd", "EggRing", "EggRarity", "Owner" }) do
-		machine:SetAttribute(k, nil)
-	end
-	machine:SetAttribute("Queue", 0)
-end
-
--- Dégage l'œuf de la soute. Il quitte la soute dès le début : le joueur peut repartir forer pendant ce temps
-local function run(player: Player, base: Model, machine: Model)
-	busy[machine] = true
-	while player.Parent and Bases.OwnerOf(base) == player do
-		local d = DataService.Get(player)
-		if not d or #d.cargo == 0 then
-			break
-		end
-		-- s'il quitte le jeu avant la fin, d.derocking est rendu à la soute à son retour (rien n'est perdu)
-		local egg = table.remove(d.cargo, 1)
-		d.derocking = egg
-		GameService.Sync(player)
-		local ring = if type(egg) == "table" then egg.ring or 1 else egg
-		local rarity = if type(egg) == "table" and egg.rarity then egg.rarity else GameService.RollRarity(d, ring)
-		if type(egg) == "table" then
-			egg.rarity = rarity
-		end
-		-- Cœur chanceux : parfois une rareté de plus (si l'anneau en a une au-dessus)
-		local levels = d.machine or {}
-		if type(egg) == "table" and Config.Eggs[ring][rarity + 1] and rng:NextNumber() < Config.MachineLuck(levels.Luck or 0) then
-			rarity += 1
-			egg.rarity = rarity
-			GameService.Sync(player)
-		end
-		local duration = if (d.guide or 0) < Config.Guide.Steps then Config.Derock.Tutorial else Config.MachineTime(rarity, levels.Speed or 0)
-		local now = workspace:GetServerTimeNow()
-		machine:SetAttribute("EggRing", ring)
-		machine:SetAttribute("EggRarity", rarity)
-		machine:SetAttribute("Queue", 0)
-		machine:SetAttribute("Owner", player.UserId)
-		machine:SetAttribute("JobStart", now)
-		machine:SetAttribute("JobEnd", now + duration)
-		local derock = machine:FindFirstChild("DerockPrompt", true) :: ProximityPrompt?
-		if derock and Config.Derock.Skip[rarity] and duration > 2 then
-			derock.ActionText = "Finish now"
-			derock.ObjectText = "R$ " .. Config.Derock.Skip[rarity].Price
-		end
-		local ends = now + duration
-		while workspace:GetServerTimeNow() < ends and player.Parent do
-			if skipped[machine] then
-				skipped[machine] = nil
-				ends = workspace:GetServerTimeNow() + 1
-				machine:SetAttribute("JobEnd", ends)
-			end
-			task.wait(0.1)
-		end
-		if derock then
-			derock.ActionText = "Derock"
-			derock.ObjectText = "Derock Machine"
-		end
-		if not player.Parent then
-			break
-		end
-		d = DataService.Get(player)
-		if not d or d.derocking ~= egg then
-			break
-		end
-		d.derocking = nil
-		table.insert(d.ready, { ring = ring, rarity = rarity, rock = if type(egg) == "table" then egg.rock else nil })
-		GameService.Sync(player)
-		Remotes.EggRevealed:FireClient(player, ring, rarity)
-		task.wait(Config.Derock.Gap)
-		break
-	end
-	clearJob(machine)
-	busy[machine] = nil
-end
-
-local function bind(base: Model)
-	local machine = base:FindFirstChild("DerockMachine") :: Model?
-	local primary = machine and machine.PrimaryPart
-	local point = primary and primary:FindFirstChild("PromptPoint")
-	if not machine or not point then
-		return
-	end
-	clearJob(machine)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "DerockPrompt"
-	prompt.ActionText = "Derock"
-	prompt.ObjectText = "Derock Machine"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 18 -- on l'active depuis la place, sans monter sur l'annexe
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = point
-	prompt.Triggered:Connect(function(player)
-		if Bases.OwnerOf(base) ~= player then
-			GameService.Notice(player, "Not your base", "warn")
-			return
-		end
-		-- la machine travaille : ce même bouton sert à la finir tout de suite
-		if busy[machine] then
-			local job = machine:GetAttribute("JobEnd") :: number?
-			local skip = Config.Derock.Skip[(machine:GetAttribute("EggRarity") or 1) :: number]
-			if job and skip and job - workspace:GetServerTimeNow() > 2 then
-				if skip.ProductId == 0 then
-					GameService.Notice(player, "Coming soon!", "info")
-				else
-					MarketplaceService:PromptProductPurchase(player, skip.ProductId)
-				end
-			end
-			return
-		end
-		local d = DataService.Get(player)
-		if not d or #d.cargo == 0 then
-			GameService.Notice(player, "No rock yet!", "warn")
-			return
-		end
-		task.spawn(run, player, base, machine)
-	end)
-end
-
--- « Finish now » payé (MonetizationService) ; false si la machine ne travaille pas (Roblox redemandera plus tard)
-function MachineService.FinishNow(player: Player): boolean
-	local machine = machineOf(player)
-	if not machine or machine:GetAttribute("Owner") ~= player.UserId or not machine:GetAttribute("JobEnd") then
+-- Vrai si le joueur se tient dans son propre enclos
+local function atHome(player: Player): boolean
+	local base = Bases.Get(player)
+	local floor = base and base:FindFirstChild("Floor")
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not floor or not floor:IsA("BasePart") or not hrp then
 		return false
 	end
-	skipped[machine] = true
-	return true
+	local p = floor.CFrame:PointToObjectSpace(hrp.Position)
+	return math.abs(p.X) <= floor.Size.X / 2 and p.Z <= floor.Size.Z / 2 + ENTRANCE and p.Z >= -floor.Size.Z / 2 and p.Y < 14
+end
+
+-- Les roches de la soute passent dans « ready » (prêtes à poser dans la base)
+local function deposit(player: Player, d)
+	local levels = d.machine or {}
+	for _, egg in ipairs(d.cargo) do
+		local ring = if type(egg) == "table" then egg.ring or 1 else egg
+		local rarity = if type(egg) == "table" and egg.rarity then egg.rarity else GameService.RollRarity(d, ring)
+		-- Cœur chanceux : parfois une rareté de plus (si l'anneau en a une au-dessus)
+		if Config.Eggs[ring][rarity + 1] and rng:NextNumber() < Config.MachineLuck(levels.Luck or 0) then
+			rarity += 1
+		end
+		table.insert(d.ready, { ring = ring, rarity = rarity, rock = if type(egg) == "table" then egg.rock else nil })
+	end
+	d.cargo = {}
+	GameService.Sync(player)
+end
+
+-- Ancien « Finish now » de la machine (produits Robux) : plus rien à finir, Roblox redemandera plus tard
+function MachineService.FinishNow(_player: Player): boolean
+	return false
 end
 
 function MachineService.Start()
-	-- La boucle run() s'arrête d'elle-même quand le joueur quitte le jeu
-	for _, base in ipairs(WorldBuilder.Bases) do
-		bind(base)
-	end
+	-- dépôt : plusieurs fois par seconde, les joueurs qui rapportent des roches et sont dans leur enclos
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.2 then
+			return
+		end
+		acc = 0
+		for _, player in ipairs(Players:GetPlayers()) do
+			local d = DataService.Get(player)
+			if d and #d.cargo > 0 and atHome(player) then
+				deposit(player, d)
+			end
+		end
+	end)
 	Remotes.Machine.OnServerInvoke = function(player: Player, action: any, key: any)
 		if action == "buy" then
 			return buy(player, key)
@@ -237,13 +119,6 @@ function MachineService.Start()
 		end
 		MachineService.Refresh(player)
 	end)
-	-- le joueur part : sa machine reprend la couleur de départ pour le suivant
-	Players.PlayerRemoving:Connect(function(player: Player)
-		local machine = machineOf(player)
-		if machine then
-			paint(machine, Config.Machine.Tiers[1])
-		end
-	end)
 	-- Studio seulement : ("set", clé, niveau) ; renvoie les niveaux
 	if game:GetService("RunService"):IsStudio() then
 		local bf = Instance.new("BindableFunction")
@@ -257,8 +132,6 @@ function MachineService.Start()
 			if cmd == "set" then
 				d.machine[key] = level
 				MachineService.Refresh(player)
-			elseif cmd == "finish" then
-				return tostring(MachineService.FinishNow(player))
 			elseif cmd == "cargo" then -- ("cargo", anneau, rareté) : un œuf dans la soute
 				table.insert(d.cargo, { ring = key, rarity = level })
 				GameService.Sync(player)
