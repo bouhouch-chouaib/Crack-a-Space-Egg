@@ -18,7 +18,6 @@ local STUDS = "rbxassetid://99589690361139"
 local CHECKER = "rbxassetid://136038449389796" -- damier noir transparent (tools/ui-icons/yard_checker.png)
 
 local GRASS = Color3.fromRGB(98, 212, 60)
-local GRASS_PEN = Color3.fromRGB(134, 228, 94) -- sol des enclos, un peu plus clair
 local GRASS_TOP = Color3.fromRGB(72, 186, 62) -- dessus des murs, feuillages
 local LEAF = Color3.fromRGB(58, 166, 66)
 local DIRT = Color3.fromRGB(146, 96, 62)
@@ -265,8 +264,10 @@ function Build.Build(): string
 			if annex then
 				annex:Destroy()
 			end
-			floor.Color = GRASS_PEN
+			-- le sol de l'enclos est l'herbe de la cour, quel que soit le skin (1er déc.)
+			floor.Color = GRASS
 			floor:SetAttribute("SkinRole", "Floor")
+			floor:SetAttribute("SkinDefault", GRASS)
 			if not floor:FindFirstChild("Checker") then
 				texture(floor, CHECKER, Enum.NormalId.Top, 12, "Checker")
 			end

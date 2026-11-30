@@ -601,7 +601,8 @@ end
 
 -- Skins de base (BaseSkinService, BaseSkinUI.client) : purement esthétiques.
 -- Ring = anneau le plus lointain à avoir atteint pour le débloquer (1 = dès le départ) ; Robux / PassId = vendu comme passe.
--- Floor, Main (barrière, panneau), Trim (poteaux), Glass : couleurs ; sans couleur = celles d'origine de la base.
+-- Main (barrière, panneau), Trim (poteaux), Glass : couleurs ; sans couleur = celles d'origine de la base. Floor
+-- n'est plus utilisé depuis le 1er déc. : le sol des enclos garde toujours l'herbe de la cour.
 -- 1er déc. : chaque skin a aussi son décor, posé aux deux coins de l'entrée (ReplicatedStorage.Assets.BaseSkinKit,
 -- un modèle low-poly par skin : tools/blender/base_skin_kit.py) : lanterne de ferme (Station), cristaux violets
 -- (Nebula), corail et coquillage (Ocean), palmier (Jungle), rocher de lave (Magma), pics de glace (Frost), planète à

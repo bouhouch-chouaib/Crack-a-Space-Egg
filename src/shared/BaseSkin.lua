@@ -79,7 +79,8 @@ function BaseSkin.Apply(base: Instance, key: string?)
 	local s = Config.BaseSkin(key)
 	for _, p in ipairs(parts(base)) do
 		local role = p:GetAttribute("SkinRole")
-		local color = role and s[role] or p:GetAttribute("SkinDefault")
+		-- le sol garde toujours l'herbe de la cour (1er déc., demande de Chouaib) : seuls barrière, panneau et décor changent
+		local color = if role == "Floor" then p:GetAttribute("SkinDefault") elseif role then s[role] or p:GetAttribute("SkinDefault") else p:GetAttribute("SkinDefault")
 		if color then
 			p.Color = color
 		end
@@ -97,7 +98,8 @@ local HUES = {
 function BaseSkin.Rainbow(base: Instance, t: number)
 	local h = t * Config.BaseSkinRainbowSpeed
 	for _, p in ipairs(parts(base)) do
-		local hue = HUES[p:GetAttribute("SkinRole")]
+		local role = p:GetAttribute("SkinRole")
+		local hue = role ~= "Floor" and HUES[role]
 		if hue then
 			p.Color = Color3.fromHSV((h + hue[1]) % 1, hue[2], hue[3])
 		end
