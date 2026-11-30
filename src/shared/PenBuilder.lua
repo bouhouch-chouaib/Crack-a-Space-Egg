@@ -1,7 +1,7 @@
 -- Construit l'enclos d'une base à un niveau donné (Config.Pen) : taille du sol et barrière de bois.
 -- Sert à l'outil de Studio (tools/build-yard.lua, niveau 1) et au serveur (PenService, agrandissements).
--- L'enclos grandit vers le fond et vers son côté libre (celui de la soufflerie, attribut TunnelSide) :
--- l'entrée, l'atelier de la machine, la soufflerie et les boutons ne bougent pas.
+-- L'enclos grandit seulement en longueur, vers le fond (1er déc. : les enclos sont côte à côte, au fond de la
+-- cour) : l'entrée, le parvis (soufflerie, machine, boutons) et la largeur ne bougent pas.
 -- Le repère de départ (centre du sol au niveau 1) est gardé dans l'attribut Origin de la base : le sol
 -- se déplace quand il grandit, tout ce qui doit rester en place (soufflerie, boutons) part de Origin.
 
@@ -85,11 +85,10 @@ function PenBuilder.Origin(base: Instance): CFrame?
 end
 
 -- Centre du sol au niveau donné, dans le repère de départ
-function PenBuilder.Center(base: Instance, level: number): Vector3
+function PenBuilder.Center(_base: Instance, level: number): Vector3
 	local def = Config.PenLevel(level)
-	local side = (base:GetAttribute("TunnelSide") or 1) :: number
 	local first = Config.Pen.Levels[1].Size
-	return Vector3.new(side * (def.Size.X - first.X) / 2, 0, -(def.Size.Y - first.Y) / 2)
+	return Vector3.new(0, 0, -(def.Size.Y - first.Y) / 2)
 end
 
 -- Met le sol à la taille du niveau et refait la barrière (entrée au même endroit qu'au niveau 1)

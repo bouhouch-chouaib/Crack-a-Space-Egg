@@ -703,7 +703,9 @@ Config.Jetpack = {
 	-- Speed = tour (radians/s : un tour en 26 s), Bob = léger va-et-vient vertical, ExitGap = studs devant le tube.
 	TunnelCam = { Delay = 0.5, Blend = 1.1, Dist = 13, Height = 3, Speed = 0.24, Bob = 0.5, ExitGap = 5 },
 	TunnelHeight = 20,
-	TunnelOffset = Vector3.new(12, 0, 26), -- dans le repère du sol de la base : devant l'entrée ; le signe de x vient de l'attribut TunnelSide de la base (côté opposé à la machine)
+	-- dans le repère du sol de la base : devant l'enclos, à gauche de l'entrée (1er déc. : enclos en rang, la
+	-- soufflerie est sur le parvis) ; le signe de x vient de l'attribut TunnelSide de la base
+	TunnelOffset = Vector3.new(-13, 0, 31),
 	Tunnels = {
 		{ Name = "Breeze Tunnel", Cost = 5000, XP = 2, Color = Color3.fromRGB(150, 235, 255) },
 		{ Name = "Gale Tunnel", Cost = 150000, XP = 8, Color = Color3.fromRGB(90, 200, 255) },
@@ -2285,18 +2287,19 @@ Config.Guide = {
 -- CostBase = 3 000 : la 1re amélioration vaut 125 s du revenu de la créature la plus rare de son anneau
 -- (24 × RingIncome par seconde), soit une à deux minutes avec une base pleine ; la 10e en vaut 64 000 s
 -- (près de 18 heures de cette créature) : bien au-dessus de ce qu'elle rapporte, quelques heures de jeu.
--- Levels[n] : Size = sol (largeur, profondeur), de 36 x 36 à 48 x 60 dans la place réservée par
--- tools/build-yard.lua (il grandit vers le fond et vers le côté libre) ; Slots = places en plus pour les
--- œufs et les créatures (en plus de Config.Hatch.Slots et du passe +5).
+-- Levels[n] : Size = sol (largeur, profondeur) ; Slots = places en plus pour les œufs et les créatures (en plus
+-- de Config.Hatch.Slots et du passe +5).
+-- 1er déc. : les 6 enclos sont côte à côte au fond de la cour (tools/build-yard.lua) et grandissent seulement
+-- en longueur, vers le mur du fond : 46 x 36 au départ, 46 x 72 au dernier niveau (avant 36 x 36 à 48 x 60).
 Config.Pen = {
 	Upgrades = 10,
-	First = Vector2.new(36, 36),
-	Last = Vector2.new(48, 60),
+	First = Vector2.new(46, 36),
+	Last = Vector2.new(46, 72),
 	CostBase = 3000,
 	CostGrowth = 2,
 	Levels = {},
-	-- bouton rouge dans l'enclos, repère de départ de la base : coin avant, côté atelier (x multiplié par -TunnelSide)
-	Button = Vector3.new(13, 0, 13),
+	-- bouton rouge dans l'enclos, repère de départ de la base : coin avant gauche (x multiplié par -TunnelSide)
+	Button = Vector3.new(17, 0, 13),
 }
 for n = 0, Config.Pen.Upgrades do
 	local k = n / Config.Pen.Upgrades
