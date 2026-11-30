@@ -124,7 +124,8 @@ end
 function BaseSkinService.Start()
 	for _, base in ipairs(WorldBuilder.Bases) do
 		BaseSkin.Prepare(base)
-		base:SetAttribute("Skin", DEFAULT)
+		-- même sans propriétaire, une base montre le décor du skin de départ
+		paint(base, DEFAULT)
 	end
 	Remotes.BaseSkin.OnServerInvoke = onInvoke
 	DataService.Loaded:Connect(function(player: Player)

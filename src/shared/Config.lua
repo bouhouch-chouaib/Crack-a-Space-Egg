@@ -601,7 +601,11 @@ end
 
 -- Skins de base (BaseSkinService, BaseSkinUI.client) : purement esthétiques.
 -- Ring = anneau le plus lointain à avoir atteint pour le débloquer (1 = dès le départ) ; Robux / PassId = vendu comme passe.
--- Floor, Main (murets et annexe), Trim, Glass : couleurs ; sans couleur = celles d'origine de la base.
+-- Floor, Main (barrière, panneau), Trim (poteaux), Glass : couleurs ; sans couleur = celles d'origine de la base.
+-- 1er déc. : chaque skin a aussi son décor, posé aux deux coins de l'entrée (ReplicatedStorage.Assets.BaseSkinKit,
+-- un modèle low-poly par skin : tools/blender/base_skin_kit.py) : lanterne de ferme (Station), cristaux violets
+-- (Nebula), corail et coquillage (Ocean), palmier (Jungle), rocher de lave (Magma), pics de glace (Frost), planète à
+-- anneau (Galaxy), colonne d'or à gemme (Gold), sucette arc-en-ciel (Rainbow).
 local function baseSkin(key, rarity, floor, main, trim, glass)
 	return { Key = key, Name = key, Rarity = rarity, Floor = floor, Main = main, Trim = trim, Glass = glass }
 end
@@ -1645,7 +1649,7 @@ Config.Hatch = {
 	Footprint = { 1.6, 1.7, 1.8, 2.0, 2.3, 2.6, 3.0 },
 	Margin = 2.0, -- marge le long des murs (en plus de la moitié de la place occupée)
 	-- Zone interdite autour du point d'apparition (rayon en studs) ; la machine est hors de la base
-	KeepOut = { Spawn = 4, PenButton = 3.5 }, -- PenButton : bouton d'agrandissement de l'enclos
+	KeepOut = { Spawn = 4 }, -- (le bouton d'agrandissement, dans l'enclos, est remplacé par le panneau PenSign, dehors)
 	-- Revenu d'une créature en $/s = SlotIncome[rang dans l'anneau] × RingIncome[anneau] × taille²
 	-- (Config.PetSizes : de ×1 pour une taille normale à ×9 pour la plus grosse Large) × mutation (Config.Mutations)
 	-- × stade de fusion. Les 6 créatures d'un anneau se tiennent (×12 entre la 1re et la 6e) : la 6e d'un
@@ -2300,8 +2304,12 @@ Config.Pen = {
 	CostBase = 3000,
 	CostGrowth = 2,
 	Levels = {},
-	-- bouton rouge dans l'enclos, repère de départ de la base : coin avant gauche (x multiplié par -TunnelSide)
-	Button = Vector3.new(17, 0, 13),
+	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base) : il porte le nom du
+	-- propriétaire ; en se plaçant devant, le bouton UPGRADE de l'écran ouvre l'agrandissement (ShipShops.client)
+	Sign = Vector3.new(12.5, 0, 21.5),
+	-- décor du skin de la base (shared/BaseSkin) : un modèle à chaque coin de l'entrée, devant la barrière
+	Decor = Vector3.new(21.5, 0, 2.5), -- x : de part et d'autre du centre ; z : devant l'avant de l'enclos
+	DecorScale = 1.25, -- taille du décor (les modèles font environ 7 studs de haut)
 }
 for n = 0, Config.Pen.Upgrades do
 	local k = n / Config.Pen.Upgrades

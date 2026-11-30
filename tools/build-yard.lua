@@ -296,10 +296,60 @@ function Build.Build(): string
 					o:Destroy()
 				end
 			end
-			-- boutons rouges : agrandir (dans l'enclos, coin avant gauche) et soufflerie (devant elle, sur le parvis)
-			redButton(base, "PenButton", "PenUp", "rbxassetid://112808991360692", spot(-PEN.Button.X, PEN.Button.Z), 0.2)
+			-- bouton rouge de la soufflerie (devant elle, sur le parvis) ; plus de bouton d'agrandissement dans l'enclos :
+			-- c'est le panneau de la base qui l'ouvre (1er déc.)
+			local oldButton = base:FindFirstChild("PenButton")
+			if oldButton then
+				oldButton:Destroy()
+			end
 			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 33), 0)
-			for _, n in ipairs({ "MachineSign", "TunnelSign", "PenSign" }) do
+			-- panneau de la base, à droite de l'entrée : nom du propriétaire (Bases.lua écrit dans OwnerName) ; devant
+			-- lui, le bouton UPGRADE de l'écran ouvre l'agrandissement (ShipShops.client, zone « Pad »)
+			local oldSign = base:FindFirstChild("PenSign")
+			if oldSign then
+				oldSign:Destroy()
+			end
+			local sign = Instance.new("Model")
+			sign.Name = "PenSign"
+			sign:SetAttribute("Window", "PenUp")
+			local S = PEN.Sign
+			local signAt = F * CFrame.new(S.X, 0, S.Z)
+			for _, x in ipairs({ -3.6, 3.6 }) do
+				local post = part({ Name = "SignPost", Color = WOOD_DARK, Size = Vector3.new(0.9, 6.4, 0.9), CFrame = signAt * CFrame.new(x, 3.2, 0), Parent = sign })
+				post:SetAttribute("SkinRole", "Trim")
+				post:SetAttribute("SkinDefault", post.Color)
+			end
+			local board = part({ Name = "SignBoard", Color = WOOD, Size = Vector3.new(8.6, 3.4, 0.6), CFrame = signAt * CFrame.new(0, 4.6, 0.1), Parent = sign })
+			board:SetAttribute("SkinRole", "Main")
+			board:SetAttribute("SkinDefault", board.Color)
+			local cap = part({ Name = "SignCap", Color = WOOD_DARK, Size = Vector3.new(9.2, 0.5, 0.9), CFrame = signAt * CFrame.new(0, 6.55, 0.1), Parent = sign })
+			cap:SetAttribute("SkinRole", "Trim")
+			cap:SetAttribute("SkinDefault", cap.Color)
+			local sg = Instance.new("SurfaceGui")
+			sg.Name = "Sign"
+			sg.Face = Enum.NormalId.Back -- vers la cour (+z)
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 40
+			sg.LightInfluence = 0
+			sg.Parent = board
+			local label = Instance.new("TextLabel")
+			label.Name = "OwnerName"
+			label.BackgroundTransparency = 1
+			label.Position = UDim2.fromScale(0.04, 0.08)
+			label.Size = UDim2.fromScale(0.92, 0.84)
+			label.Text = ""
+			label.TextScaled = true
+			label.Font = Enum.Font.FredokaOne
+			label.TextColor3 = Color3.new(1, 1, 1)
+			local stroke = Instance.new("UIStroke")
+			stroke.Thickness = 4
+			stroke.Color = Color3.fromRGB(40, 24, 14)
+			stroke.Parent = label
+			label.Parent = sg
+			part({ Name = "Pad", Size = Vector3.new(6, 0.2, 4), CFrame = signAt * CFrame.new(0, 0.1, 3.6), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = sign }, false)
+			sign.PrimaryPart = board
+			sign.Parent = base
+			for _, n in ipairs({ "MachineSign", "TunnelSign" }) do
 				local o = base:FindFirstChild(n)
 				if o then
 					o:Destroy()

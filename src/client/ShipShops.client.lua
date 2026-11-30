@@ -5,8 +5,9 @@
 -- - Marcher sur le tapis (« Mat ») devant un stand ouvre directement son menu, sans touche à appuyer :
 --   STORE = boutique Robux, ITEMS = atelier des foreuses, SELL = fenêtre des créatures en mode vente.
 --   Il faut quitter le tapis pour qu'il puisse se rouvrir (on peut donc fermer la fenêtre en restant
---   dessus). Les boutons rouges de sa base (machine, tube, enclos) s'enfoncent sous le pied ; la fenêtre ne s'ouvre
---   que si on appuie (E, X à la manette, ou le bouton UPGRADE à l'écran) : marcher dessus ne suffit plus (26 nov.).
+--   dessus). Le bouton rouge de la soufflerie s'enfonce sous le pied, et devant le panneau de la base (PenSign, qui
+--   remplace le bouton d'agrandissement le 1er déc.) on est aussi « dessus » ; la fenêtre ne s'ouvre que si on
+--   appuie (E, X à la manette, ou le bouton UPGRADE à l'écran) : marcher dessus ne suffit plus (26 nov.).
 --   En quittant le tapis, ses fenêtres se ferment toutes seules (ITEMS : aussi BASE SKINS).
 
 local CollectionService = game:GetService("CollectionService")
@@ -96,11 +97,15 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 	local base = workspace:WaitForChild("Ship"):WaitForChild("Bases"):WaitForChild("Base" .. tostring(player:GetAttribute("Base")))
-	for _, name in ipairs({ "MachineButton", "TunnelButton", "PenButton" }) do
+	for _, name in ipairs({ "TunnelButton", "PenSign" }) do
 		local button = base:WaitForChild(name, 30)
 		local top = button and button:FindFirstChild("RedTop")
+		local pad = button and button:FindFirstChild("Pad")
 		if button and top and top:IsA("BasePart") then
 			table.insert(mats, { part = top, window = button:GetAttribute("Window"), on = false, radius = 3.2, home = top.CFrame, press = true })
+		elseif button and pad and pad:IsA("BasePart") then
+			-- devant le panneau : rien ne s'enfonce
+			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = 4.5, press = true })
 		end
 	end
 end)
