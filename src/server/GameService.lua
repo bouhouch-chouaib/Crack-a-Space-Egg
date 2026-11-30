@@ -59,6 +59,7 @@ local function sync(player: Player)
 		player:SetAttribute("Tip_" .. key, true)
 	end
 	player:SetAttribute("Drill", d.drill)
+	player:SetAttribute("Trail", d.trail or 0) -- traînée portée (monde complété dans l'Index, Trails.client)
 	player:SetAttribute("TunnelTier", d.tunnel or 0)
 	player:SetAttribute("Suit", d.suit or 1)
 	player:SetAttribute("Bat", d.bat or 0)

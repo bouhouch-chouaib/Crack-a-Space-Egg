@@ -1,8 +1,9 @@
 -- Fenêtre REWARDS (docs/Interfaces.md §8) : bouton REWARDS du HUD (ou croix haut à la manette).
 -- Trois onglets :
---   DAILY    : 7 jours, le jour du jour en avant, CLAIM, puis le temps avant le suivant
+--   DAILY    : jours 1 à 6 sur deux lignes de trois et, à droite, le jour 7 en gros carré doré avec son œuf
+--              légendaire en 3D (2 déc.) ; le jour du jour en avant, CLAIM, puis le temps avant le suivant
 --   PLAYTIME : 4 cadeaux (5, 15, 30, 60 min de jeu dans la journée), minuteur, CLAIM quand ils brillent
---   QUESTS   : 3 quêtes du jour, barre de progression, récompense, bonus quand les 3 sont réclamées
+--   QUESTS   : 3 quêtes du jour, barre de progression, récompense, un œuf quand les 3 sont réclamées
 -- En bas : champ de code, « Join the group » (+10 % de chance), boost gratuit contre une pub.
 -- Le serveur décide de tout (RewardService, Remotes.Rewards) ; ici on affiche et on demande.
 
@@ -13,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Format = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Format"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local EggModel = require(script.Parent:WaitForChild("EggModel"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local new = UIKit.new
@@ -54,6 +56,10 @@ end
 -- Récompense -> (icône, texte court), dans l'ordre : $ puis potions
 local function rewardLines(r): { { art: string, text: string, color: Color3 } }
 	local out = {}
+	-- un œuf offert : « best » = l'œuf légendaire du jour 7
+	if r.egg then
+		table.insert(out, { art = "Egg", text = if r.egg == "best" then "LEGENDARY EGG" else "Egg", color = GOLD })
+	end
 	if r.money then
 		table.insert(out, { art = "Cash", text = "$" .. Format.Short(r.money), color = UIKit.Money })
 	end
@@ -166,30 +172,87 @@ local function now(): number
 end
 
 -- DAILY -------------------------------------------------------------------------------------------
-type DayCard = { frame: Frame, title: TextLabel, icon: ImageLabel, text: TextLabel, check: ImageLabel, fx: Frame }
+-- (2 déc.) jours 1 à 6 sur deux lignes de trois, à gauche ; à droite, le jour 7 : un gros carré doré avec son œuf
+-- légendaire en 3D (le vrai modèle de l'œuf qu'on recevra), qui tourne sous des rayons
+type DayCard = { frame: Frame, title: TextLabel, icon: ImageLabel, text: TextLabel, check: ImageLabel, fx: GuiObject }
 local days: { DayCard } = {}
+local BIG = 270 -- côté du carré du jour 7
+local eggView: ViewportFrame
+local eggModel: Model? = nil
+local eggKey = ""
 do
 	local page = pages.Daily
-	local w = (PAGE_W - 6 * 10) // 7
-	for i = 1, 7 do
-		local big = i == 7
-		local c = card(page, if big then "Gold" else "Purple", (i - 1) * (w + 10), 30, w, 220)
+	local w = (PAGE_W - BIG - GAP - 2 * 10) // 3
+	local h = (BIG - 10) // 2
+	for i = 1, 6 do
+		local c = card(page, "Purple", ((i - 1) % 3) * (w + 10), ((i - 1) // 3) * (h + 10), w, h)
 		local fx = UIKit.fxLayer(c)
-		UIKit.rays(fx, { color = GOLD, size = 200, transparency = 0.6, z = 3 })
+		UIKit.rays(fx, { color = GOLD, size = 220, transparency = 0.6, z = 3 })
 		fx.Visible = false
-		local title = label(c, "DAY " .. i, 4, 8, w - 8, 30, 26)
-		local icon = UIKit.icon(if big then "Rewards" else "Cash", { Size = UDim2.fromOffset(84, 84), Position = UDim2.new(0.5, -42, 0, 46), ZIndex = 5, Parent = c })
+		local title = label(c, "DAY " .. i, 4, 6, w - 8, 28, 24)
+		local icon = UIKit.icon("Cash", { Size = UDim2.fromOffset(72, 72), Position = UDim2.fromOffset(14, 44), ZIndex = 5, Parent = c })
 		UIKit.float(icon, 3, 4, 2.2, i * 0.4)
-		local text = label(c, "", 4, 138, w - 8, 70, 20)
+		local text = label(c, "", 92, 46, w - 102, 68, 22)
 		text.TextWrapped = true
-		local check = UIKit.icon("Star", { Size = UDim2.fromOffset(56, 56), Position = UDim2.new(1, -48, 0, -10), ZIndex = 7, Visible = false, Parent = c })
+		local check = UIKit.icon("Star", { Size = UDim2.fromOffset(52, 52), Position = UDim2.new(1, -44, 0, -10), ZIndex = 7, Visible = false, Parent = c })
 		days[i] = { frame = c, title = title, icon = icon, text = text, check = check, fx = fx }
 	end
+	-- jour 7 : le gros carré
+	local c = card(page, "Gold", PAGE_W - BIG, 0, BIG, BIG)
+	local layer = UIKit.fxLayer(c)
+	UIKit.rays(layer, { color = Color3.fromRGB(255, 244, 180), size = 340, transparency = 0.7, z = 3 })
+	UIKit.glow(layer, { color = Color3.fromRGB(255, 240, 170), size = 250, transparency = 0.5, z = 3, pulse = 0.08 })
+	UIKit.sparkles(layer, { count = 6, color = Color3.fromRGB(255, 250, 210), z = 4 })
+	-- aujourd'hui : des rayons plus forts par-dessus
+	local hot = UIKit.rays(layer, { color = GOLD, size = 400, speed = 40, transparency = 0.4, z = 3 })
+	hot.Visible = false
+	local title = label(c, "DAY 7", 6, 8, BIG - 12, 32, 30)
+	eggView = new("ViewportFrame", {
+		Name = "Egg",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 38),
+		Size = UDim2.fromOffset(172, 172),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(200, 200, 215),
+		LightColor = Color3.new(1, 1, 1),
+		LightDirection = Vector3.new(-1, -1.5, -1),
+		ZIndex = 5,
+		Parent = c,
+	})
+	-- image de secours tant que le modèle de l'œuf n'est pas là
+	local icon = UIKit.icon("Egg", { Size = UDim2.fromOffset(120, 120), Position = UDim2.new(0.5, -60, 0, 62), ZIndex = 5, Parent = c })
+	local text = label(c, "", 6, 212, BIG - 12, 46, 30, GOLD)
+	text.TextWrapped = true
+	local check = UIKit.icon("Star", { Size = UDim2.fromOffset(60, 60), Position = UDim2.new(1, -50, 0, -12), ZIndex = 7, Visible = false, Parent = c })
+	days[7] = { frame = c, title = title, icon = icon, text = text, check = check, fx = hot }
 end
-local dailyButton, dailyText, dailyGrad = UIKit.priceButton({ parent = pages.Daily, text = "", size = UDim2.fromOffset(360, 66), position = UDim2.new(0.5, -180, 0, 276) })
+
+-- Le vrai modèle de l'œuf du jour 7 (anneau et rang envoyés par le serveur), posé dans le carré
+local function showEgg(ring: any, tier: any)
+	if type(ring) ~= "number" or type(tier) ~= "number" then
+		return
+	end
+	local key = ring .. ":" .. tier
+	if key == eggKey then
+		return
+	end
+	eggKey = key
+	if eggModel then
+		eggModel:Destroy()
+	end
+	local m = EggModel.Make(ring, tier, 3)
+	m:PivotTo(CFrame.new())
+	m.Parent = eggView
+	eggModel = m
+	local cam = eggView.CurrentCamera or new("Camera", { FieldOfView = 30, Parent = eggView })
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.7, -8.4), Vector3.zero)
+	eggView.CurrentCamera = cam
+end
+
+local dailyButton, dailyText, dailyGrad = UIKit.priceButton({ parent = pages.Daily, text = "", size = UDim2.fromOffset(360, 64), position = UDim2.new(0.5, -180, 0, BIG + 12) })
 dailyButton.Name = "Claim"
 dailyButton:SetAttribute("PadFirst", true)
-local dailyNote = label(pages.Daily, "", 0, 350, PAGE_W, 30, 22, Color3.fromRGB(210, 215, 235))
+local dailyNote = label(pages.Daily, "", 0, BIG + 80, PAGE_W, 24, 20, Color3.fromRGB(210, 215, 235))
 dailyButton.MouseButton1Click:Connect(function()
 	if state and state.dailyReady and ask("daily") then
 		Sfx.Play("Reward")
@@ -373,7 +436,12 @@ refresh = function()
 	for i, dc in ipairs(days) do
 		local rw = state.daily[i]
 		local lines = rewardLines(rw)
-		dc.icon.Image = UIKit.Art[if i == 7 then "Rewards" else (lines[1] and lines[1].art or "Cash")]
+		if rw.egg == "best" then
+			showEgg(rw.eggRing, rw.eggTier)
+			dc.icon.Visible = eggModel == nil
+		else
+			dc.icon.Image = UIKit.Art[lines[1] and lines[1].art or "Cash"]
+		end
 		dc.text.Text = rewardText(rw)
 		dc.text.TextColor3 = if lines[1] then lines[1].color else Color3.new(1, 1, 1)
 		dc.check.Visible = i <= claimedUpTo
@@ -472,6 +540,10 @@ RunService.Heartbeat:Connect(function(dt)
 	if acc >= 0.5 then
 		acc = 0
 		refresh()
+	end
+	-- l'œuf du jour 7 tourne doucement sur lui-même
+	if eggModel and current == "Daily" then
+		eggModel:PivotTo(CFrame.Angles(0, os.clock() * 0.9, 0))
 	end
 end)
 task.spawn(function()

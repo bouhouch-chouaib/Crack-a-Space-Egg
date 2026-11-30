@@ -160,7 +160,7 @@ function ACTIONS.index(_player, d)
 	for ring in pairs(d.indexClaimed or {}) do
 		table.insert(claimed, tonumber(ring))
 	end
-	return true, nil, { seen = seen, claimed = claimed }
+	return true, nil, { seen = seen, claimed = claimed, trail = d.trail or 0 }
 end
 
 function ACTIONS.claim(player, d, ring)
@@ -176,8 +176,25 @@ function ACTIONS.claim(player, d, ring)
 		return false, "Find all 6!"
 	end
 	d.indexClaimed[tostring(ring)] = true -- clé texte : la sauvegarde refuse les tableaux à trous
-	local money = Config.IndexReward.Money * Config.Hatch.RingIncome[ring]
-	d.credits += money
+	-- (2 déc.) plus de $ : la traînée du monde, équipée tout de suite, et son bonus permanent (Config.IndexBonus,
+	-- compté par BoostService à partir de d.indexClaimed)
+	d.trail = ring
+	GameService.Sync(player)
+	return ACTIONS.index(player, d)
+end
+
+-- Choisir sa traînée parmi celles des mondes complétés ; 0 (ou celle déjà portée) = l'enlever
+function ACTIONS.trail(player, d, ring)
+	if type(ring) ~= "number" then
+		return false, "Unknown trail"
+	end
+	if ring == 0 or d.trail == ring then
+		d.trail = 0
+	elseif Config.Trails[ring] and (d.indexClaimed or {})[tostring(ring)] then
+		d.trail = ring
+	else
+		return false, "Find all 6!"
+	end
 	GameService.Sync(player)
 	return ACTIONS.index(player, d)
 end

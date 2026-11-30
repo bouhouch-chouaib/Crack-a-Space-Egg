@@ -197,6 +197,7 @@ UIKit.Colors = {
 	Teal = { Color3.fromRGB(120, 245, 240), Color3.fromRGB(30, 180, 200) },
 	Dark = { Color3.fromRGB(70, 74, 92), Color3.fromRGB(40, 42, 54) },
 	Grey = { Color3.fromRGB(165, 170, 186), Color3.fromRGB(104, 108, 126) },
+	White = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(212, 218, 236) }, -- bouton EQUIP de l'atelier (2 déc.)
 }
 UIKit.Money = Color3.fromRGB(120, 245, 80)
 

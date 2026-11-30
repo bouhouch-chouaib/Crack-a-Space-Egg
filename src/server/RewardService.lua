@@ -90,9 +90,27 @@ local function moneyOf(d, units: number): number
 	return math.floor(units * inc[math.clamp(d.ring or 1, 1, #inc)])
 end
 
+-- Œuf offert (reward.Egg) : anneau le plus lointain atteint ; "best" = sa créature la plus rare, "ring" = tirage
+-- normal. Renvoie (anneau, rang T).
+local function eggOf(d, kind: string): (number, number)
+	local ring = math.clamp(d.ring or 1, 1, #Config.Creatures)
+	if kind == "best" then
+		return ring, Config.CreatureRarity(ring, #Config.Creatures[ring])
+	end
+	return ring, GameService.RollRarity(d, ring)
+end
+
 -- Donne une récompense ; renvoie le texte « +$1K, x2 Luck 10m »
 local function give(player: Player, d, reward): string
 	local parts = {}
+	-- un œuf : une roche prête à poser, qui arrive dans ses mains à la base comme celles qu'il rapporte
+	-- (HatchService suit l'attribut ReadyList, publié par GameService.Sync plus bas)
+	if reward.Egg then
+		local ring, tier = eggOf(d, reward.Egg)
+		d.ready = d.ready or {}
+		table.insert(d.ready, { ring = ring, rarity = tier, rock = 1 })
+		table.insert(parts, "+1 Egg")
+	end
 	if reward.Money then
 		local m = moneyOf(d, reward.Money)
 		d.credits += m
@@ -116,6 +134,10 @@ local function describe(d, reward)
 		luck = reward.Luck,
 		moneyBoost = reward.MoneyBoost,
 		jetXP = reward.JetXP,
+		-- œuf offert : son type et, pour "best", le modèle à montrer (anneau, rang)
+		egg = reward.Egg,
+		eggRing = if reward.Egg then (eggOf(d, "best")) else nil,
+		eggTier = if reward.Egg == "best" then select(2, eggOf(d, "best")) else nil,
 	}
 end
 

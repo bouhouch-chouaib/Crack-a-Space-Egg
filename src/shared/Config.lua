@@ -460,7 +460,9 @@ end
 -- 7 vers 2 h 30, 9 vers 6 h, 11 vers 15 h.
 Config.Drills = {
 	drill("Starter Drill", 5, 0, 0, Color3.fromRGB(170, 176, 190)),
-	drill("Rusty Drill", 14, 12000, 25, Color3.fromRGB(196, 120, 70)), -- fin du tutoriel
+	-- (2 déc.) 3 500 $ au lieu de 12 000 : on peut la payer dès qu'on a monté son jetpack au niveau 10 dans la
+	-- soufflerie (tutoriel : environ 2 min d'entraînement pendant lesquelles Orbitoad rapporte 45 $/s, soit 4 à 6 K$)
+	drill("Rusty Drill", 14, 3500, 25, Color3.fromRGB(196, 120, 70)), -- fin du tutoriel
 	drill("Steel Drill", 40, 400000, 49, Color3.fromRGB(150, 170, 200)),
 	drill("Turbo Drill", 110, 4e6, 79, Color3.fromRGB(80, 170, 255)),
 	drill("Laser Drill", 320, 3e8, 129, Color3.fromRGB(90, 230, 120)),
@@ -1453,14 +1455,61 @@ function Config.CreatureSlot(ring: number, rarity: number): number
 	return if ring >= Config.CosmicMinRing then rarity - 1 else rarity
 end
 
--- Récompense quand on a trouvé les 6 espèces d'un anneau : chance permanente et $
+-- Récompense quand on a trouvé les 6 espèces d'un monde (2 déc. ; avant : +10 % de chance et des $) :
+--   sa traînée (Config.Trails), qui s'équipe toute seule et se choisit ensuite dans l'Index ;
+--   UN bonus permanent : chance, argent ou XP de jetpack, à tour de rôle d'un monde à l'autre (Bonus.Kinds) ;
+--   +2 % au premier monde, puis 1 % de plus à chaque monde (monde 14 : +15 %). Tout se cumule
+--   (Config.IndexBonus, BoostService).
 Config.IndexReward = {
-	Luck = 0.1, -- +10 % de chance par anneau complété (cumulable)
-	Money = 2500, -- × revenu de base de l'anneau (Config.Hatch.RingIncome) : 12,5 K$ (anneau 1) à 25 000 Md$ (anneau 7)
+	Bonus = { Start = 0.02, Step = 0.01, Kinds = { "Luck", "Money", "JetXP" } },
 	-- chaque NOUVELLE espèce (HatchService) : NewSeconds secondes de ses revenus, au moins NewMin $
 	NewSeconds = 60,
 	NewMin = 250,
 }
+-- Bonus permanent du monde complété : (type "Luck", "Money" ou "JetXP", part : 0.02 = +2 %)
+function Config.IndexBonus(ring: number): (string, number)
+	local b = Config.IndexReward.Bonus
+	return b.Kinds[(ring - 1) % #b.Kinds + 1], b.Start + b.Step * (ring - 1)
+end
+-- Somme des bonus d'un type pour les mondes réclamés (claimed = d.indexClaimed : ["anneau"] = true)
+function Config.IndexBonusTotal(claimed: { [any]: any }?, kind: string): number
+	local total = 0
+	for ring in pairs(claimed or {}) do
+		local n = tonumber(ring)
+		if n and Config.Creatures[n] then
+			local k, amount = Config.IndexBonus(n)
+			if k == kind then
+				total += amount
+			end
+		end
+	end
+	return total
+end
+
+-- TRAÎNÉES (2 déc., Trails.client) -----------------------------------------------------------------
+-- Une par monde, gagnée en trouvant ses 6 créatures : un ruban de lumière derrière le joueur, aux couleurs du
+-- monde (From près de lui, To au bout), visible par tous. Elle s'élargit et s'allonge d'un monde à l'autre
+-- (Config.Trail) ; à partir du monde CoreFrom, un filet blanc court au milieu.
+local function trail(name, from, to)
+	return { Name = name, From = from, To = to }
+end
+Config.Trails = {
+	trail("Dust Trail", Color3.fromRGB(255, 214, 150), Color3.fromRGB(190, 150, 110)),
+	trail("Ice Trail", Color3.fromRGB(170, 235, 255), Color3.fromRGB(90, 150, 255)),
+	trail("Magma Trail", Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 70, 30)),
+	trail("Nebula Trail", Color3.fromRGB(255, 130, 240), Color3.fromRGB(120, 80, 255)),
+	trail("Devourer Trail", Color3.fromRGB(190, 255, 90), Color3.fromRGB(60, 130, 50)),
+	trail("Rift Trail", Color3.fromRGB(120, 255, 240), Color3.fromRGB(60, 90, 255)),
+	trail("Nest Trail", Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 140, 60)),
+	trail("Reef Trail", Color3.fromRGB(100, 255, 220), Color3.fromRGB(40, 150, 255)),
+	trail("Storm Trail", Color3.fromRGB(250, 250, 140), Color3.fromRGB(130, 100, 255)),
+	trail("Clockwork Trail", Color3.fromRGB(255, 215, 110), Color3.fromRGB(200, 120, 50)),
+	trail("Candy Trail", Color3.fromRGB(255, 150, 210), Color3.fromRGB(130, 230, 255)),
+	trail("Mushroom Trail", Color3.fromRGB(200, 130, 255), Color3.fromRGB(120, 255, 170)),
+	trail("Jade Trail", Color3.fromRGB(150, 255, 170), Color3.fromRGB(40, 190, 120)),
+	trail("Phantom Trail", Color3.fromRGB(220, 255, 250), Color3.fromRGB(110, 120, 255)),
+}
+Config.Trail = { Width = 1.5, WidthPerRing = 0.1, Life = 0.6, LifePerRing = 0.07, CoreFrom = 5 }
 
 -- BOUTIQUE (docs/Interfaces.md §9) ---------------------------------------------
 -- Id = identifiant du passe ou du produit Robux sur Roblox : 0 tant qu'il n'est pas créé
@@ -2394,8 +2443,11 @@ Config.Mobile = {
 -- RÉCOMPENSES (RewardService, RewardsUI.client) ---------------------------------------
 -- Ce qui fait revenir : connexion quotidienne (7 jours qui reprennent au début ; un jour manqué =
 -- retour au jour 1), cadeaux de temps de jeu (cumulé sur la journée), 3 quêtes du jour, codes,
--- bonus du groupe Roblox, boost gratuit contre une pub. Jamais d'œufs ni de créatures.
--- Une récompense : { Money = unités, Luck / MoneyBoost / JetXP = minutes de potion }.
+-- bonus du groupe Roblox, boost gratuit contre une pub.
+-- Une récompense : { Money = unités, Luck / MoneyBoost / JetXP = minutes de potion, Egg = "best" ou "ring" }.
+-- Egg (2 déc.) : un œuf offert, de l'anneau le plus lointain atteint. Il arrive comme une roche à poser dans sa
+-- base (RewardService). "best" = la créature la plus rare de cet anneau (l'œuf « légendaire » du jour 7) ;
+-- "ring" = tirage normal de l'anneau. Toujours gratuit : jamais d'œuf ni de créature contre des Robux.
 -- Money est en « secondes de revenu de base » de l'anneau le plus lointain atteint
 -- (Config.Hatch.RingIncome) : 600 = 3K $ dans l'anneau 1, 107K $ dans l'anneau 2... Elle reste
 -- intéressante à toutes les étapes. Les journées changent à minuit UTC.
@@ -2407,7 +2459,7 @@ Config.Rewards = {
 		{ MoneyBoost = 10 },
 		{ Money = 2400 },
 		{ JetXP = 15 },
-		{ Money = 6000, Luck = 15, MoneyBoost = 15 }, -- jour 7 : le gros cadeau
+		{ Egg = "best" }, -- jour 7 : l'œuf légendaire (2 déc. ; avant : 6000 unités de $ et deux potions)
 	},
 	Playtime = {
 		{ Minutes = 5, Reward = { Money = 300 } },
@@ -2426,7 +2478,7 @@ Config.Rewards = {
 		{ Kind = "income", Text = "Earn %s from your pets", IncomeGoal = 600, Art = "Cash" },
 	},
 	QuestReward = { Money = 600 }, -- 3K $ dans l'anneau 1
-	AllQuestsReward = { Luck = 15 }, -- en plus, à la 3e quête réclamée
+	AllQuestsReward = { Egg = "ring" }, -- en plus, à la 3e quête réclamée : un œuf (2 déc. ; avant : x2 Luck 15 min)
 	-- Groupe Roblox : 0 = le groupe propriétaire du jeu (s'il appartient à un groupe)
 	GroupId = 0,
 	GroupLuck = 0.1, -- +10 % de chance tant qu'on est membre

@@ -56,6 +56,7 @@ local root = new("Frame", { Name = "Index", Size = UDim2.fromOffset(ROOT_W, ROOT
 
 local seen: { [string]: boolean } = {}
 local claimed: { [number]: boolean } = {}
+local trailOn = 0 -- traînée portée (numéro du monde, 0 = aucune)
 local selRing = 1 -- anneau de la créature choisie
 local selSlot = 1 -- son rang dans l'anneau (1 à 6)
 local relicMode = false
@@ -189,6 +190,7 @@ local function call(action: string, arg: any?)
 		for _, r in ipairs(res.extra.claimed or {}) do
 			claimed[r] = true
 		end
+		trailOn = if type(res.extra.trail) == "number" then res.extra.trail else trailOn
 	end
 	return ok and res
 end
@@ -529,7 +531,7 @@ end
 
 -- Ce qu'un bloc affiche : récompense prise ou non, puis vue ou non pour chaque espèce
 local function signature(r: number): string
-	local s = if claimed[r] then "C" else "-"
+	local s = if claimed[r] then (if trailOn == r then "T" else "C") else "-"
 	for slot = 1, #Config.Creatures[r] do
 		s ..= if seen[key(r, slot)] then "1" else "0"
 	end
@@ -635,8 +637,8 @@ local function buildBlock(r: number)
 	UIKit.tween(fill, 0.5, { Size = UDim2.fromScale(math.max(n / total, 0.02), 1) })
 	UIKit.text({ Size = UDim2.new(1, -8, 1, -4), Position = UDim2.fromOffset(4, 2), Text = ("%d/%d"):format(n, total), ZIndex = 4, Stroke = 2.5, Parent = back })
 
-	-- Récompense au bout de la barre : bouton CLAIM! quand l'anneau est complet, « CLAIMED » ensuite,
-	-- sinon ce qu'elle rapporte (chance pour toujours et argent)
+	-- Récompense au bout de la barre : bouton CLAIM! quand le monde est complet ; ensuite le bouton de sa traînée
+	-- (la porter, l'enlever) ; avant, ce qu'il rapporte : sa traînée et son bonus permanent (Config.IndexBonus)
 	if done and not isClaimed then
 		local claim = UIKit.priceButton({ parent = content, text = "CLAIM!", color = "Green", size = UDim2.fromOffset(REWARD_W, FOOT_H), position = UDim2.fromOffset(REWARD_X, FOOT_Y) })
 		claim.Name = "Claim"
@@ -658,19 +660,32 @@ local function buildBlock(r: number)
 			busy = false
 			refresh()
 		end)
+	elseif isClaimed then
+		local on = trailOn == r
+		local wear = UIKit.priceButton({ parent = content, text = if on then "{Star} TRAIL ON" else "USE TRAIL", color = if on then "Blue" else "Dark", size = UDim2.fromOffset(REWARD_W, FOOT_H), position = UDim2.fromOffset(REWARD_X, FOOT_Y) })
+		wear.Name = "Trail"
+		local busy = false
+		wear.MouseButton1Click:Connect(function()
+			if busy then
+				return
+			end
+			busy = true
+			call("trail", r)
+			busy = false
+			refresh()
+		end)
 	else
 		local gold = UIKit.Colors.Gold
 		local box = new("Frame", { Name = "Reward", Position = UDim2.fromOffset(REWARD_X, FOOT_Y), Size = UDim2.fromOffset(REWARD_W, FOOT_H), BackgroundColor3 = WHITE, ZIndex = 3, Parent = content }, {
 			UIKit.corner(10),
 			UIKit.stroke(3),
-			UIKit.gradient(if isClaimed then Color3.fromRGB(58, 60, 74) else gold[1]:Lerp(BLACK, 0.55), if isClaimed then Color3.fromRGB(38, 40, 52) else gold[2]:Lerp(BLACK, 0.65)),
+			UIKit.gradient(gold[1]:Lerp(BLACK, 0.55), gold[2]:Lerp(BLACK, 0.65)),
 		})
-		if isClaimed then
-			UIKit.text({ Size = UDim2.new(1, -30, 1, -14), Position = UDim2.fromOffset(22, 7), Text = "CLAIMED", TextColor3 = Color3.fromRGB(190, 255, 150), ZIndex = 5, Stroke = 3, Parent = box })
-		else
-			UIKit.text({ Size = UDim2.new(1, -28, 0, 19), Position = UDim2.fromOffset(22, 3), Text = ("{Sparkles} +%d%% luck forever"):format(math.floor(Config.IndexReward.Luck * 100 + 0.5)), ZIndex = 5, Stroke = 2.5, Parent = box })
-			UIKit.text({ Size = UDim2.new(1, -28, 0, 19), Position = UDim2.fromOffset(22, 22), Text = "{Cash} +" .. money(Config.IndexReward.Money * Config.Hatch.RingIncome[r]), TextColor3 = UIKit.Money, ZIndex = 5, Stroke = 2.5, Parent = box })
-		end
+		local kind, amount = Config.IndexBonus(r)
+		local bonus = if kind == "Luck" then "{Sparkles} +%d%% luck" elseif kind == "Money" then "{Cash} +%d%% money" else "{Jetpack} +%d%% jet XP"
+		local trailDef = Config.Trails[r]
+		UIKit.text({ Size = UDim2.new(1, -28, 0, 19), Position = UDim2.fromOffset(22, 3), Text = "{Star} " .. (if trailDef then trailDef.Name else "Trail"), TextColor3 = if trailDef then trailDef.From else WHITE, ZIndex = 5, Stroke = 2.5, Parent = box })
+		UIKit.text({ Size = UDim2.new(1, -28, 0, 19), Position = UDim2.fromOffset(22, 22), Text = bonus:format(math.floor(amount * 100 + 0.5)), ZIndex = 5, Stroke = 2.5, Parent = box })
 	end
 	-- Le cadeau entre la barre et la récompense (grisé une fois pris)
 	local gift = UIKit.icon("Rewards", { Name = "Gift", Position = UDim2.fromOffset(REWARD_X - 31, FOOT_Y - 1), Size = UDim2.fromOffset(46, 46), ZIndex = 6, Parent = content })

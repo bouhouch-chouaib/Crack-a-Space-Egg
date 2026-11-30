@@ -109,21 +109,19 @@ function BoostService.IncomeMult(player: Player, permanent: boolean?): number
 	end
 	-- reliques trouvées : +5 % chacune, pour toujours (Config.Relics)
 	local d = DataService.Get(player)
-	return m * Config.RelicMult(d and d.relicsFound, "Money")
+	-- mondes complétés dans l'Index : leurs bonus d'argent (Config.IndexBonus)
+	return m * Config.RelicMult(d and d.relicsFound, "Money") * (1 + Config.IndexBonusTotal(d and d.indexClaimed, "Money"))
 end
 
 -- Chance des œufs rares (multiplie celle du scanner), à partir de la sauvegarde du joueur
 function BoostService.LuckMult(d): number
 	local t = d and d.boosts and d.boosts.Luck
 	local m = if t and t > os.time() then 2 else 1
-	-- récompenses de l'Index : +10 % de chance par anneau complété
-	local claimed = 0
-	for _ in pairs(d and d.indexClaimed or {}) do
-		claimed += 1
-	end
+	-- mondes complétés dans l'Index : leurs bonus de chance (Config.IndexBonus)
+	local index = Config.IndexBonusTotal(d and d.indexClaimed, "Luck")
 	-- membre du groupe Roblox du jeu : +10 % (RewardService)
 	local group = if d and d.inGroup then Config.Rewards.GroupLuck else 0
-	return m * (1 + Config.IndexReward.Luck * claimed + group)
+	return m * (1 + index + group)
 end
 
 -- XP du jetpack (soufflerie et vol)
@@ -137,7 +135,7 @@ function BoostService.JetXPMult(player: Player): number
 	end
 	-- reliques trouvées : +5 % chacune, pour toujours (Config.Relics)
 	local d = DataService.Get(player)
-	return m * Config.RelicMult(d and d.relicsFound, "XP")
+	return m * Config.RelicMult(d and d.relicsFound, "XP") * (1 + Config.IndexBonusTotal(d and d.indexClaimed, "JetXP"))
 end
 
 -- Durée d'éclosion

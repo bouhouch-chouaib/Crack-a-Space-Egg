@@ -60,6 +60,7 @@ local function default()
 		inventory = {}, -- sac de créatures (CreatureService), 100 places
 		seen = {}, -- ["anneau:rareté"] = true : créature déjà eue dans la base (Index)
 		indexClaimed = {}, -- ["anneau"] = true : récompense d'anneau de l'Index réclamée
+		trail = 0, -- traînée portée : numéro du monde complété (Config.Trails), 0 = aucune
 		skins = {}, -- ["clé"] = true : skins de foreuse achetés en $ (SkinService)
 		skin = "Classic", -- skin de foreuse équipé
 		baseSkin = "Station", -- skin de base choisi (BaseSkinService)
