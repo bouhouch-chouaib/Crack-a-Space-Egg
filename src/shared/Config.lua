@@ -2289,8 +2289,9 @@ Config.Guide = {
 -- (près de 18 heures de cette créature) : bien au-dessus de ce qu'elle rapporte, quelques heures de jeu.
 -- Levels[n] : Size = sol (largeur, profondeur) ; Slots = places en plus pour les œufs et les créatures (en plus
 -- de Config.Hatch.Slots et du passe +5).
--- 1er déc. : les 6 enclos sont côte à côte au fond de la cour (tools/build-yard.lua) et grandissent seulement
--- en longueur, vers le mur du fond : 46 x 36 au départ, 46 x 72 au dernier niveau (avant 36 x 36 à 48 x 60).
+-- 1er déc. : les 6 enclos sont collés l'un à l'autre et adossés au mur du fond (tools/build-yard.lua) ; ils
+-- grandissent seulement en longueur, vers l'avant (le portail, les boutons et la soufflerie avancent avec eux) :
+-- 46 x 36 au départ, 46 x 72 au dernier niveau (avant 36 x 36 à 48 x 60).
 Config.Pen = {
 	Upgrades = 10,
 	First = Vector2.new(46, 36),

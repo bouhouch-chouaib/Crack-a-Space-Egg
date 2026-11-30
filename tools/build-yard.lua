@@ -2,12 +2,12 @@
 -- lancé avec require(...).Build(). Relançable.
 -- 1er déc. (sur une image de référence de Chouaib) : une arène en contrebas, bordée de gradins d'herbe sur
 -- terre (plus de hauts murs de brique) ; les 6 enclos côte à côte au fond, tous tournés vers la sortie, qui
--- grandissent en longueur vers le mur du fond (Config.Pen) ; devant chaque enclos, un parvis avec la
+-- grandissent en longueur vers l'avant (Config.Pen) ; devant chaque enclos, un parvis avec la
 -- soufflerie, son bouton rouge et un portail en bois au nom du propriétaire ; au milieu, une place libre ;
 -- stands, machine à fusion et classements le long du mur de devant, de part et d'autre de la sortie (sans arche)
--- vers le couloir d'astéroïdes. Retouche du même jour : tout est resserré comme sur la référence (enclos
--- presque collés, cour moins large et moins profonde) et les machines à dérocher sont retirées (la roche forée
--- se dépose directement dans la base, MachineService).
+-- vers le couloir d'astéroïdes. Retouches du même jour : tout est resserré comme sur la référence, les enclos
+-- collés l'un à l'autre et adossés aux gradins du fond (ils grandissent donc vers l'avant : PenBuilder), et les
+-- machines à dérocher sont retirées (la roche forée se dépose directement dans la base, MachineService).
 -- Ce qui ne change pas : le conteneur s'appelle toujours Workspace.Ship (tout le code s'en sert), les 6 bases
 -- gardent leur contenu (Bases.BaseN : Floor, Walls, boutons, Spawn), le bout du quai (DockEnd)
 -- reste en z = 64 et la sortie fait la largeur du couloir (120). L'ancien atelier (Annex) est retiré.
@@ -27,18 +27,18 @@ local WOOD_DARK = Color3.fromRGB(122, 74, 46)
 local WOOD_LIGHT = Color3.fromRGB(226, 188, 134)
 local RED = Color3.fromRGB(232, 44, 52)
 
-local X_IN = 146 -- demi-largeur intérieure de la cour
-local Z_BACK = -82 -- pied des gradins du fond
+local X_IN = 142 -- demi-largeur intérieure de la cour
+local Z_BACK = -56 -- pied des gradins du fond
 -- les 6 enclos, de gauche à droite (vus depuis la sortie) : centre du sol au niveau 1, tous tournés vers la sortie,
--- 2 studs entre deux enclos (46 de large, Config.Pen)
-local LOT_Z = -26 -- l'avant des enclos est en z = -8 ; au dernier niveau leur fond arrive en z = -80
+-- adossés aux gradins du fond et collés l'un à l'autre (46 de large, 1 stud entre deux barrières)
+local LOT_Z = Z_BACK + 1 + 18 -- fond de l'enclos à 1 stud des gradins ; avant en z = -19 au niveau 1, z = 17 au dernier
 local LOTS = {
-	Base1 = Vector3.new(-120, 0, LOT_Z),
-	Base2 = Vector3.new(-72, 0, LOT_Z),
-	Base3 = Vector3.new(-24, 0, LOT_Z),
-	Base4 = Vector3.new(24, 0, LOT_Z),
-	Base5 = Vector3.new(72, 0, LOT_Z),
-	Base6 = Vector3.new(120, 0, LOT_Z),
+	Base1 = Vector3.new(-117.5, 0, LOT_Z),
+	Base2 = Vector3.new(-70.5, 0, LOT_Z),
+	Base3 = Vector3.new(-23.5, 0, LOT_Z),
+	Base4 = Vector3.new(23.5, 0, LOT_Z),
+	Base5 = Vector3.new(70.5, 0, LOT_Z),
+	Base6 = Vector3.new(117.5, 0, LOT_Z),
 }
 -- gradins : trois marches d'herbe de STEP studs de large, de plus en plus hautes en s'éloignant de la cour
 local STEP, RISE = 10, 9
@@ -125,17 +125,24 @@ local function tree(parent: Instance, x: number, y: number, z: number, s: number
 	m.Parent = parent
 end
 
--- La barrière et la taille des enclos viennent du module du jeu (ReplicatedStorage.Shared.PenBuilder), le même
--- que le serveur utilise pour les agrandir : on en charge une copie fraîche (require garde l'ancienne en mémoire)
-local function loadPenBuilder()
+-- La barrière et la taille des enclos viennent des modules du jeu (ReplicatedStorage.Shared : PenBuilder, Config,
+-- BaseSkin), les mêmes que le serveur utilise pour les agrandir. On en charge des copies fraîches, ensemble dans un
+-- dossier à part : dans Studio, require garde en mémoire l'ancienne version d'un module même après sa mise à jour
+-- (le 1er déc., les enclos ont été construits une fois avec l'ancienne taille à cause de ça).
+local function loadShared()
 	local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-	local copy = shared:WaitForChild("PenBuilder"):Clone()
-	copy.Name = "PenBuilder_Tool"
-	copy.Parent = shared
-	local ok, m = pcall(require, copy)
-	copy:Destroy()
-	assert(ok, m)
-	return m
+	local tmp = Instance.new("Folder")
+	tmp.Name = "Shared_Tool"
+	for _, n in ipairs({ "Config", "BaseSkin", "PenBuilder" }) do
+		shared:WaitForChild(n):Clone().Parent = tmp
+	end
+	tmp.Parent = shared
+	local ok, pb = pcall(require, tmp.PenBuilder)
+	local okC, config = pcall(require, tmp.Config)
+	tmp:Destroy()
+	assert(ok, pb)
+	assert(okC, config)
+	return pb, config
 end
 
 -- Bouton rouge au sol : on monte dessus puis on appuie (E) pour ouvrir la fenêtre « window » (ShipShops.client).
@@ -181,8 +188,7 @@ function Build.Build(): string
 	local ship = workspace:FindFirstChild("Ship")
 	assert(ship, "Workspace.Ship introuvable")
 	local toYard = Vector3.new(0, 0, -1) -- les stands regardent vers la cour
-	local PenBuilder = loadPenBuilder()
-	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+	local PenBuilder, Config = loadShared()
 	local PEN = Config.Pen
 
 	-- 1. L'ancien vaisseau part à la réserve
@@ -227,11 +233,11 @@ function Build.Build(): string
 	part({ Name = "DockEnd", Size = Vector3.one, Position = Vector3.new(0, 0, LINE_Z), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Parent = yard }, false)
 	-- décor : arbres en cubes sur les gradins et dans les coins de devant
 	for _, t in ipairs({
-		{ -xo + 5, 3 * RISE, -90, 1 }, { -xo + 5, 3 * RISE, -30, 0.8 }, { -xo + 5, 3 * RISE, 30, 1 },
-		{ xo - 5, 3 * RISE, -70, 0.8 }, { xo - 5, 3 * RISE, -10, 1 }, { xo - 5, 3 * RISE, 46, 0.8 },
+		{ -xo + 5, 3 * RISE, -70, 1 }, { -xo + 5, 3 * RISE, -20, 0.8 }, { -xo + 5, 3 * RISE, 34, 1 },
+		{ xo - 5, 3 * RISE, -60, 0.8 }, { xo - 5, 3 * RISE, -4, 1 }, { xo - 5, 3 * RISE, 46, 0.8 },
 		{ -120, 3 * RISE, zo + 5, 1 }, { -40, 3 * RISE, zo + 5, 0.8 }, { 40, 3 * RISE, zo + 5, 1 }, { 116, 3 * RISE, zo + 5, 0.8 },
-		{ -X_IN - 5, RISE, -50, 0.6 }, { X_IN + 5, RISE, 20, 0.6 }, { 0, RISE, Z_BACK - 5, 0.6 },
-		{ -136, 0, 30, 0.7 }, { 136, 0, 22, 0.6 },
+		{ -X_IN - 5, RISE, -40, 0.6 }, { X_IN + 5, RISE, 20, 0.6 }, { 0, RISE, Z_BACK - 5, 0.6 },
+		{ -132, 0, 32, 0.7 }, { 132, 0, 26, 0.6 },
 	}) do
 		tree(yard, t[1], t[2], t[3], t[4])
 	end
@@ -263,6 +269,13 @@ function Build.Build(): string
 			floor:SetAttribute("SkinRole", "Floor")
 			if not floor:FindFirstChild("Checker") then
 				texture(floor, CHECKER, Enum.NormalId.Top, 12, "Checker")
+			end
+			-- (les places au niveau 1 sont notées plus bas, une fois tout posé)
+			for _, n in ipairs({ "Gateway", "Spawn", "PenButton", "TunnelButton" }) do
+				local o = base:FindFirstChild(n)
+				if o then
+					o:SetAttribute("HomePivot", nil)
+				end
 			end
 			PenBuilder.Build(base, 1)
 			local F = new
@@ -328,6 +341,8 @@ function Build.Build(): string
 				t.Parent = sg
 			end
 			gate.Parent = base
+			-- ce qui avance avec l'avant de l'enclos quand il grandit : sa place au niveau 1
+			PenBuilder.MarkHome(base)
 			pens += 1
 		end
 	end
