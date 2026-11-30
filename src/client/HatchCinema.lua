@@ -498,14 +498,14 @@ function Cinema.Start(egg: Model, dur: number): Model?
 end
 
 -- Met la créature en scène pendant que l'écran est blanc : elle, sa lumière, ses faisceaux et son titre
-local function present(s: State, info: { ring: number, rarity: number, size: number?, mutation: string?, name: string? })
+local function present(s: State, info: { ring: number, rarity: number, tier: number?, size: number?, mutation: string?, name: string? })
 	local rarity = Config.Rarities[info.rarity]
 	local mut = Config.Mutation(info.mutation)
 	local col: Color3 = if mut then mut.Color elseif rarity then rarity.Color else WHITE
 	-- une Big ou une Large se voit un peu : la créature montrée est plus haute
 	s.petH = C.PetHeight * (1 + math.clamp((info.size or 1) - 1, 0, 2) * 0.14)
 	local creatures = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("Creatures")
-	local template = creatures and creatures:FindFirstChild(("R%d_T%d"):format(info.ring, info.rarity))
+	local template = creatures and creatures:FindFirstChild(("R%d_T%d"):format(info.ring, info.tier or info.rarity))
 	if template and template:IsA("Model") then
 		local c = template:Clone()
 		for _, tag in ipairs(c:GetTags()) do
@@ -612,7 +612,7 @@ end
 -- L'œuf vient d'éclater (HatchFx.Burst est lancé par l'appelant) : la caméra plonge dans la lumière qui en
 -- sort, l'écran devient blanc, puis le blanc se dissipe sur la présentation de la créature ; done est appelé
 -- au retour à la base (la bannière peut s'afficher).
-function Cinema.Reveal(info: { ring: number, rarity: number, size: number?, mutation: string?, name: string? }, done: () -> ())
+function Cinema.Reveal(info: { ring: number, rarity: number, tier: number?, size: number?, mutation: string?, name: string? }, done: () -> ())
 	local s = state
 	if not s or s.phase ~= "charge" or s.leaving then
 		task.spawn(done)

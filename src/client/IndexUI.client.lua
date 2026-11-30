@@ -444,8 +444,8 @@ end
 local function buildDetail()
 	clear(detail)
 	local r, slot = selRing, selSlot
-	local rarity = Config.CreatureRarity(r, slot)
-	local rar = Config.Rarities[rarity]
+	local rarity = Config.CreatureRarity(r, slot) -- rang de l'espèce (modèle, revenu)
+	local rar = Config.RarityInfo(r, rarity) -- rareté affichée
 	local species = Config.Creatures[r][slot]
 	local known = seen[key(r, slot)] == true
 	-- rayons rognés par le panneau (le calque est décalé de 4 px)
@@ -455,7 +455,7 @@ local function buildDetail()
 		UIKit.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(DETAIL_CX, 132), Size = UDim2.fromOffset(100, 100), Text = "?", TextColor3 = Color3.fromRGB(230, 235, 255), ZIndex = 4, Stroke = 5, Parent = detail })
 	end
 	local name = UIKit.text({ Size = UDim2.new(1, -16, 0, 38), Position = UDim2.fromOffset(8, 258), Text = if known then species.Name else "???", ZIndex = 4, Stroke = 3.5, Parent = detail })
-	if known and rarity >= 5 then
+	if known and Config.RarityOf(r, rarity) >= 5 then
 		UIKit.shinyText(name, rar.Color)
 	end
 	UIKit.text({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 300), Text = rar.Name:upper(), TextColor3 = rar.Color:Lerp(WHITE, 0.3), ZIndex = 4, Stroke = 3, Parent = detail })
@@ -588,8 +588,8 @@ local function buildBlock(r: number)
 
 	-- Les créatures, de la moins rare à la plus rare, 3 par ligne : Common, Uncommon, Rare, puis les 3 suivantes
 	for slot, species in ipairs(Config.Creatures[r]) do
-		local rarity = Config.CreatureRarity(r, slot)
-		local rar = Config.Rarities[rarity]
+		local rarity = Config.CreatureRarity(r, slot) -- rang de l'espèce (modèle)
+		local rar = Config.RarityInfo(r, rarity) -- rareté affichée
 		local known = seen[key(r, slot)] == true
 		local x = CARD_X + ((slot - 1) % PER_ROW) * (CARD_W + CARD_GAP)
 		local y = ROW_Y + ((slot - 1) // PER_ROW) * (CARD_H + ROW_GAP)

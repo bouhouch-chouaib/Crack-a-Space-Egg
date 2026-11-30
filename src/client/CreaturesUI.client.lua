@@ -65,8 +65,9 @@ local function all(): { Pet }
 	end
 	-- les plus rares et les plus évoluées d'abord
 	table.sort(out, function(a, b)
-		if a.rarity ~= b.rarity then
-			return a.rarity > b.rarity
+		local ra, rb = Config.RarityOf(a.ring, a.rarity), Config.RarityOf(b.ring, b.rarity)
+		if ra ~= rb then
+			return ra > rb
 		elseif a.stage ~= b.stage then
 			return a.stage > b.stage
 		end
@@ -270,7 +271,7 @@ end
 -- CARTES --------------------------------------------------------------------------------------
 
 local function rarityOf(p: Pet)
-	return Config.Rarities[p.rarity] or Config.Rarities[1]
+	return Config.RarityInfo(p.ring, p.rarity) -- rareté affichée (p.rarity est le rang de l'espèce)
 end
 
 local function fuseGroupOk(): (boolean, Pet?)
@@ -360,7 +361,7 @@ local function sellIds(ids: { string })
 		local p = byId(id)
 		if p then
 			total += p.price
-			rare = rare or p.rarity >= C.ConfirmFrom or p.stage > 1
+			rare = rare or Config.RarityOf(p.ring, p.rarity) >= C.ConfirmFrom or p.stage > 1
 		end
 	end
 	local function go()

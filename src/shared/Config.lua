@@ -7,7 +7,7 @@ local Config = {}
 -- parties, plus lues). Ne changer qu'exprès pour tout remettre à zéro : le schéma est versionné dans DataService.
 -- 15 nov. 2026 : Player_v3, nouvelle économie (prix, niveaux sans plafond, plus de Supernova ni de géodes) :
 -- les parties Player_v2 restent stockées, plus lues.
-Config.SaveKey = "Player_v3"
+Config.SaveKey = "Player_v4" -- v4 (1er déc.) : nouveau cycle (roche posée, 10 raretés) ; Player_v3 reste lisible, plus lu
 
 -- MODE TESTEUR (server/Testers.lua) : chaque joueur reçoit tout au niveau maximum à son arrivée.
 -- Les parties vont alors dans une sauvegarde à part (SaveKey) et les classements ne sont pas écrits.
@@ -38,7 +38,30 @@ Config.Rarities = {
 	{ Id = "Legendary", Name = "Legendary", Value = 400, Color = Color3.fromRGB(255, 196, 40) },
 	{ Id = "Mythic", Name = "Mythic", Value = 5000, Color = Color3.fromRGB(255, 70, 160) },
 	{ Id = "Cosmic", Name = "Cosmic", Value = 150000, Color = Color3.fromRGB(120, 255, 240) },
+	-- (1er déc.) trois raretés au-dessus de Cosmic, pour les derniers anneaux
+	{ Id = "Secret", Name = "Secret", Value = 2e6, Color = Color3.fromRGB(150, 90, 255) },
+	{ Id = "Eternal", Name = "Eternal", Value = 3e7, Color = Color3.fromRGB(255, 232, 150) },
+	{ Id = "Ancient", Name = "Ancient", Value = 5e8, Color = Color3.fromRGB(255, 140, 40) },
 }
+
+-- RARETÉ AFFICHÉE (1er déc.) -------------------------------------------------------------------------------------
+-- Une créature est toujours repérée par (anneau, rang « T » de 1 à 7, la fenêtre glissante d'avant : modèles
+-- Assets.Creatures.R<anneau>_T<rang>, Index, sauvegarde, revenus). Sa RARETÉ AFFICHÉE (nom, couleur, durées,
+-- tailles, effets) vient de la table ci-dessous : chaque anneau décale d'une créature vers le haut, plusieurs
+-- créatures d'un anneau partagent une rareté, et la toute dernière (anneau 14) est Ancient.
+--   anneau 1 : C C U U R R   anneau 2 : C U U R R E   ...   anneau 8 : E L L M M Co   ...   anneau 14 : Co S S Et Et An
+-- Connaître la rareté ne dit donc plus quelle créature va sortir.
+function Config.RarityOf(ring: number, tier: number): number
+	local slot = Config.CreatureSlot(ring, tier)
+	if ring >= #Config.Rings and slot >= 6 then
+		return #Config.Rarities -- Ancient
+	end
+	return math.clamp(math.floor((slot + ring - 2) / 2) + 1, 1, #Config.Rarities - 1)
+end
+-- La définition (nom, couleur) de la rareté affichée
+function Config.RarityInfo(ring: number, tier: number)
+	return Config.Rarities[Config.RarityOf(ring, tier)] or Config.Rarities[1]
+end
 -- Messages serveur (AnnounceService) : niveau d'une trouvaille selon sa mutation et sa taille (nil = pas
 -- de message). Depuis le 15 nov., l'espèce dépend du type d'astéroïde foré : ce qui est rare, c'est la mutation.
 -- 1 Rare : Ruby, ou Emerald Large ; 2 Épique : Rainbow, ou Ruby Large ; 3 Légendaire (tous les serveurs) : Rainbow Large.
@@ -1032,6 +1055,24 @@ Config.Sounds = {
 			{ Sfx = "Boom", Delay = 0.4, Pitch = 0.55, Volume = 0.45, Cut = 2 },
 			{ Sfx = "Boom", Delay = 0.95, Pitch = 0.45, Volume = 0.3, Cut = 2.2 },
 		},
+		[8] = {
+			{ Sfx = "Boom", Pitch = 0.62, Volume = 0.9, Cut = 5 },
+			{ Sfx = "Blast", Pitch = 0.72, Volume = 0.9, Cut = 3.6 },
+			{ Sfx = "Boom", Delay = 0.4, Pitch = 0.5, Volume = 0.45, Cut = 2.4 },
+			{ Sfx = "Boom", Delay = 1.0, Pitch = 0.42, Volume = 0.32, Cut = 2.4 },
+		},
+		[9] = {
+			{ Sfx = "Boom", Pitch = 0.56, Volume = 0.9, Cut = 5.5 },
+			{ Sfx = "Blast", Pitch = 0.66, Volume = 0.95, Cut = 4 },
+			{ Sfx = "Blast", Delay = 0.5, Pitch = 0.5, Volume = 0.4, Cut = 2.5 },
+			{ Sfx = "Boom", Delay = 1.1, Pitch = 0.4, Volume = 0.35, Cut = 2.6 },
+		},
+		[10] = {
+			{ Sfx = "Boom", Pitch = 0.5, Volume = 0.95, Cut = 6 },
+			{ Sfx = "Blast", Pitch = 0.6, Volume = 1, Cut = 4.5 },
+			{ Sfx = "Blast", Delay = 0.5, Pitch = 0.45, Volume = 0.45, Cut = 3 },
+			{ Sfx = "Boom", Delay = 1.2, Pitch = 0.36, Volume = 0.4, Cut = 3 },
+		},
 	},
 	BoomFade = 0.5,
 }
@@ -1633,13 +1674,18 @@ end
 -- qui dépend de la rareté (le temps passe aussi hors ligne). La créature née reste dans la base
 -- et rapporte des $ chaque seconde, d'autant plus qu'elle est rare et grande.
 Config.Hatch = {
-	-- Secondes d'incubation par rareté (Common -> Cosmic)
+	-- Secondes d'incubation par rareté affichée (Common -> Ancient, Config.RarityOf)
 	-- (raccourcis le 15 nov. : les œufs des deux derniers rangs d'un anneau sont maintenant courants)
-	Time = { 20, 40, 75, 120, 200, 300, 480 },
+	Time = { 20, 40, 75, 120, 200, 300, 480, 720, 960, 1200 },
 	-- Œufs en incubation + créatures posées en même temps dans une base
 	Slots = 10,
 	-- Hauteur du corps de l'œuf posé (studs) selon la rareté : les rares sont plus gros
-	EggHeight = { 2.4, 2.7, 3.0, 3.4, 3.9, 4.5, 5.2 },
+	EggHeight = { 2.4, 2.7, 3.0, 3.4, 3.9, 4.5, 5.2, 5.8, 6.4, 7.0 },
+	-- Roche posée en incubation (1er déc.) : elle part de cette hauteur (la même pour toutes, rien ne trahit sa
+	-- rareté) et grossit jusqu'à la hauteur de son œuf ; Cracks fissures apparaissent en route, la lumière de sa
+	-- rareté filtre de plus en plus (Hatchery.client) ; à la fin elle éclate et montre l'œuf. Foot : place qu'on
+	-- montre en la posant (le serveur vérifie avec la vraie place de l'œuf).
+	Rock = { Start = 2.2, Cracks = 3, Foot = 2.6 },
 	-- Tutoriel : le premier œuf éclot en 6 s, créature de taille normale
 	FirstTime = 6,
 	FirstSize = 1,
@@ -1647,7 +1693,7 @@ Config.Hatch = {
 	-- deux objets posés ne se touchent pas, et les créatures rares, plus grandes, prennent plus de place
 	-- Depuis le 8 nov., seuls les œufs se gênent : les créatures, immenses, peuvent se chevaucher et
 	-- dépasser de la base (c'est le genre : petite base, créatures géantes). Rayon ≈ la largeur de l'œuf.
-	Footprint = { 1.6, 1.7, 1.8, 2.0, 2.3, 2.6, 3.0 },
+	Footprint = { 1.6, 1.7, 1.8, 2.0, 2.3, 2.6, 3.0, 3.3, 3.6, 3.9 },
 	Margin = 2.0, -- marge le long des murs (en plus de la moitié de la place occupée)
 	-- Zone interdite autour du point d'apparition (rayon en studs) ; la machine est hors de la base
 	KeepOut = { Spawn = 4 }, -- (le bouton d'agrandissement, dans l'enclos, est remplacé par le panneau PenSign, dehors)
@@ -1666,10 +1712,10 @@ Config.Hatch = {
 	-- taille rallonge encore l'attente (BurstMutation, BurstSize : secondes en plus, BurstMax au plus). Le
 	-- compteur de chance défile pendant 90 % de ce temps : plus la créature est rare, plus il monte longtemps.
 	-- Voir Config.HatchBurst.
-	Burst = { 1.6, 2.2, 3, 4.2, 5.8, 8, 10.5 },
+	Burst = { 1.6, 2.2, 3, 4.2, 5.8, 8, 10.5, 12, 13.5, 15 },
 	BurstMutation = { Silver = 0.5, Gold = 1, Emerald = 1.6, Ruby = 2.4, Rainbow = 3.2 },
 	BurstSize = { Big = 0.8, Large = 1.8 },
-	BurstMax = 14,
+	BurstMax = 18,
 	-- Pendant la charge, l'œuf grossit jusqu'à Grow × la hauteur de la créature à naître (au moins MinGrow ×
 	-- sa taille) : plus elle est immense, plus il gonfle
 	Grow = 0.85,
@@ -1735,12 +1781,13 @@ Config.Hatch = {
 	},
 	-- Œuf tenu dans les mains en sortant de la machine : hauteur selon la rareté (studs),
 	-- et délai avant qu'il apparaisse (le temps que l'œuf révélé vole jusqu'au joueur)
-	HeldHeight = { 1.7, 1.85, 2.0, 2.15, 2.35, 2.55, 2.8 },
+	HeldHeight = { 1.7, 1.85, 2.0, 2.15, 2.35, 2.55, 2.8, 3.0, 3.2, 3.4 },
 	HandDelay = 1.4,
 	-- Hauteur d'une créature dans la base (studs) selon la rareté, multipliée par sa taille tirée.
 	-- Les rares sont nettement plus grandes (et plus impressionnantes) : la récompense se voit.
 	-- (doublées le 8 nov. : 5,2 studs pour une Commune, 30 pour une Cosmique)
-	PetHeight = { 5.2, 6.0, 7.4, 9.6, 14.0, 21.0, 30.0 },
+	-- (1er déc. : selon la rareté affichée ; Secret 38, Eternal 46, Ancient 54)
+	PetHeight = { 5.2, 6.0, 7.4, 9.6, 14.0, 21.0, 30.0, 38.0, 46.0, 54.0 },
 	-- Promenade autour de son socle : rayon (studs) et durée d'un aller (secondes)
 	WanderRadius = 3,
 	-- Au-delà de cette hauteur (studs), une créature se promène moins loin (les géantes piétinent sur place)
@@ -1748,6 +1795,9 @@ Config.Hatch = {
 	WanderPeriod = 6,
 	-- Faire éclore tout de suite contre des Robux (du temps, jamais des œufs ni des créatures).
 	-- Un produit de développeur par rareté (créés le 7 nov. sur Roblox).
+	-- 1er déc. : un seul prix pour tous les œufs (la rareté ne se voit pas avant la fin) : le produit de l'ancien
+	-- « Rare », qui coûte déjà 25 R$. Les autres produits ne servent plus.
+	SkipAll = { Price = 25, ProductId = 3729247194 },
 	Skip = {
 		{ Price = 9, ProductId = 3729247130 }, -- Common
 		{ Price = 15, ProductId = 3729247160 }, -- Uncommon
@@ -2252,7 +2302,7 @@ Config.Guide = {
 	Drill = 2, -- foreuse qu'un joueur achète peu après le tutoriel (tools/eco-sim : moment de la récompense)
 	Pets = 3, -- acte 2 : créatures à avoir dans sa base pour passer à la soufflerie
 	TunnelTime = 10, -- acte 3 : secondes à passer dans le courant d'air de sa soufflerie
-	FirstRarity = 4, -- rareté du tout premier œuf (Épique, la plus haute qu'un astéroïde tendre peut donner) : un vrai « wow »
+	FirstRarity = 6, -- rang (T) du tout premier œuf : la meilleure créature de l'anneau 1, une Rare (1er déc.) : un vrai « wow »
 	EggTime = 12, -- pendant le tutoriel, un œuf incube au plus ce temps (le tout premier : Config.Hatch.FirstTime)
 	-- première poursuite sans risque : tant que le joueur n'a pas franchi l'étape SafeUntil (sa première créature
 	-- est née), le monstre le poursuit, rugit et le talonne, mais s'arrête à SafeGap studs de lui
@@ -2405,8 +2455,8 @@ Config.Machine = {
 	MinTime = 1.8, -- secondes : en dessous, l'animation de la machine n'a plus le temps de se jouer
 	Order = { "Speed", "Luck", "Mutation" },
 	Tracks = {
-		Speed = { Name = "Turbo Motor", Text = "Less waiting at the machine", Art = "MachineSpeed", Base = 7500, Growth = 3.3, Shift = 2, PerLevel = 0.93, Color = Color3.fromRGB(255, 165, 50) },
-		Luck = { Name = "Lucky Core", Text = "Chance of +1 rarity", Art = "MachineLuck", Base = 20000, Growth = 3.7, Shift = 4, PerLevel = 0.01, Color = Color3.fromRGB(110, 230, 80) },
+		Speed = { Name = "Turbo Motor", Text = "Rocks crack faster", Art = "MachineSpeed", Base = 7500, Growth = 3.3, Shift = 2, PerLevel = 0.93, Color = Color3.fromRGB(255, 165, 50) },
+		Luck = { Name = "Lucky Core", Text = "Chance of a better pet", Art = "MachineLuck", Base = 20000, Growth = 3.7, Shift = 4, PerLevel = 0.01, Color = Color3.fromRGB(110, 230, 80) },
 		Mutation = { Name = "Mutation Ray", Text = "More mutated pets", Art = "MachinePolish", Base = 30000, Growth = 3.4, Shift = 1, PerLevel = 0.05, Color = Color3.fromRGB(255, 120, 220) },
 	},
 	Tiers = {

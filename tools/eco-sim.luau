@@ -134,7 +134,6 @@ local function play(): Run
 	local pending: { { at: number, income: number } } = {} -- œufs en incubation
 	local seen: { [string]: boolean } = {}
 	local tunnelTime = 0
-	local machineFree = 0
 	local run: Run = { rings = {}, drills = { 0 }, tunnels = {}, marks = {} }
 	local nextMark = 1
 
@@ -264,10 +263,10 @@ local function play(): Run
 			seen[key] = true
 			credits += math.max(Config.IndexReward.NewMin, value * Config.IndexReward.NewSeconds)
 		end
-		-- la machine ne dégage qu'un œuf à la fois : un œuf très rare fait attendre les suivants
-		local start = math.max(t, machineFree)
-		machineFree = start + Config.MachineTime(rarity, mSpeed)
-		table.insert(pending, { at = machineFree + H.Time[rarity], income = value })
+		-- (1er déc.) plus de machine : la roche est posée dans la base et incube selon sa rareté affichée,
+		-- plus vite avec le Turbo Motor de l'incubateur
+		local incubation = H.Time[Config.RarityOf(best, rarity)] * Config.Machine.Tracks.Speed.PerLevel ^ mSpeed
+		table.insert(pending, { at = t + incubation, income = value })
 		shop()
 	end
 	return run

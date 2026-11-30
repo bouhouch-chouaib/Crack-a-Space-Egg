@@ -605,18 +605,14 @@ local function decideStep(step: number): Hint?
 	end
 
 	-- ce que la boucle de l'œuf demande maintenant
-	local rare = false
-	if step <= 2 and cargo > 0 then
-		local rarity = tonumber(string.split(player:GetAttribute("CargoRarities") or "", ",")[1] or "")
-		rare = rarity ~= nil and rarity >= G.FirstRarity
-	end
+	local rare = false -- (1er déc. : la rareté d'une roche reste secrète jusqu'à la fin de l'incubation)
 	local state, hint, patience, measure
 	if readyEgg then
 		state, patience, measure = "hatch", G.Patience.Hatch, distanceTo(readyEgg)
 		hint = { icon = "Hatch", text = pressText("hatch", "TAP HATCH!"), target = readyEgg }
 	elseif held then
 		state, patience, measure = "place", G.Patience.Place, distanceTo(floor)
-		hint = { icon = "Egg", text = "PLACE YOUR EGG!", target = floor, hold = "tap" }
+		hint = { icon = "Egg", text = "PLACE YOUR ROCK!", target = floor, hold = "tap" }
 	elseif job then
 		state, patience = "job", math.huge
 		hint = { icon = "Lightning", text = "ROCK BREAKING!", target = machine }

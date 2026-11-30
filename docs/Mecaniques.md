@@ -6,6 +6,19 @@ Légende : ✅ décidé · 💡 détail proposé, à ajuster en jeu · ❓ reste
 
 ---
 
+## 00. Nouveau cycle du 1er déc. 2026 (roche posée, 10 raretés)
+
+Ce bloc l'emporte sur tout le reste du document.
+
+- **Plus de machine à dérocher** : la roche forée se ramène à sa base, où elle passe dans les mains du joueur (`MachineService` ne fait plus que le dépôt). On la pose dans sa base, sans aucune indication de rareté.
+- **La roche couve** : posée, elle part petite (`Config.Hatch.Rock.Start`), grossit jusqu'à la taille de son œuf, se fend en 3 fissures d'où filtre de plus en plus la couleur de sa rareté, puis éclate et montre l'œuf (`HatchService`, `Hatchery.client`). Ensuite on fait éclore comme avant (F). Le temps d'incubation reste réel et dépend de la rareté (`Config.Hatch.Time`, 20 s à 20 min).
+- **« Hatch now » à prix unique** : 25 R$ pour toutes les roches (`Config.Hatch.SkipAll`, produit 3729247194, l'ancien « Rare »). Les autres produits Skip ne servent plus.
+- **10 raretés** : Common, Uncommon, Rare, Epic, Legendary, Mythic, Cosmic, Secret, Eternal, Ancient. Les 6 créatures d'un anneau gardent leur rang (T1 à T7, modèles, Index, revenus), mais leur **rareté affichée** vient de `Config.RarityOf` : l'anneau r, place s donne min(9, ⌊(s+r−2)/2⌋+1), donc anneau 1 = C C U U R R … anneau 14 = Co S S Et Et, et la toute dernière créature (anneau 14, place 6) est **Ancient**. Durées, tailles, effets et sons suivent la rareté affichée.
+- **Incubateur** : les améliorations de l'ancienne machine (Turbo Motor = incubation plus rapide, Lucky Core = chance d'une meilleure créature, Mutation Ray) s'ouvrent par le bouton INCUBATOR de la fenêtre BIGGER BASE, devant le panneau de sa base.
+- **Premier œuf** : la meilleure créature de l'anneau 1 (une Rare).
+- **Sauvegarde `Player_v4`** et classements neufs (`LB_Credits_v5`, `LB_Best_v4`, œufs +1) : tout le monde repart de zéro, rien n'est effacé.
+- Simulateur (`tools/eco-sim.luau`) : sans l'attente de la machine, le revenu des 2 premières heures double à peu près, puis les courbes rejoignent les anciennes.
+
 ## 0. Changements du 15 nov. 2026 (économie revue après l'audit du coéquipier)
 
 Ce bloc l'emporte sur les sections plus bas quand elles le contredisent.

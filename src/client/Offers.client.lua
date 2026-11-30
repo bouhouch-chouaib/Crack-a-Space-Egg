@@ -212,7 +212,7 @@ local function canFuse(): boolean
 	for _, m in ipairs(CollectionService:GetTagged("Creature")) do
 		local stage = (m:GetAttribute("Stage") or 1) :: number
 		if m:GetAttribute("Owner") == player.UserId and m.Parent and stage < #Config.PetRules.Stages then
-			local key = ("%s:%s:%d"):format(tostring(m:GetAttribute("Ring")), tostring(m:GetAttribute("Rarity")), stage)
+			local key = ("%s:%s:%d"):format(tostring(m:GetAttribute("Ring")), tostring(m:GetAttribute("Tier") or m:GetAttribute("Species")), stage)
 			count[key] = (count[key] or 0) + 1
 			if count[key] >= 3 then
 				return true

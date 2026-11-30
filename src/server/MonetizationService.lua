@@ -79,15 +79,21 @@ function MonetizationService.Start()
 	if Config.Gear.Shield.ProductId ~= 0 then
 		HANDLERS[Config.Gear.Shield.ProductId] = GearService.GrantShield
 	end
-	-- Faire éclore tout de suite : du temps gagné, pas un œuf ni une créature
-	for rarity, s in ipairs(Config.Hatch.Skip) do
+	-- Faire éclore tout de suite : du temps gagné, pas un œuf ni une créature. Un seul produit depuis le 1er déc.
+	-- (Config.Hatch.SkipAll) ; les anciens produits par rareté finissent aussi une roche s'ils arrivent encore.
+	for _, s in ipairs(Config.Hatch.Skip) do
 		if s.ProductId ~= 0 then
 			HANDLERS[s.ProductId] = function(player)
-				return HatchService.SkipEgg(player, rarity)
+				return HatchService.SkipEgg(player)
 			end
 		end
 	end
-	-- Finir le travail de la machine tout de suite (du temps gagné)
+	if Config.Hatch.SkipAll.ProductId ~= 0 then
+		HANDLERS[Config.Hatch.SkipAll.ProductId] = function(player)
+			return HatchService.SkipEgg(player)
+		end
+	end
+	-- (anciens « Finish now » de la machine à dérocher : plus rien à finir, Roblox redemandera plus tard)
 	for _, s in ipairs(Config.Derock.Skip) do
 		if s.ProductId ~= 0 then
 			HANDLERS[s.ProductId] = function(player)

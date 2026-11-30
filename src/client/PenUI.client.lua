@@ -1,4 +1,5 @@
--- Fenêtre BIGGER BASE : s'ouvre en marchant sur le bouton rouge dans son enclos (ShipShops.client).
+-- Fenêtre BIGGER BASE : s'ouvre devant le panneau de sa base (ShipShops.client). Un bouton INCUBATOR y ouvre les
+-- améliorations de l'incubateur (MachineUI.client : vitesse d'incubation, meilleure créature, mutations).
 -- Niveau de l'enclos, places actuelles -> places au niveau suivant, prix. Le serveur décide (PenService,
 -- Remotes.PenUp) ; à l'achat l'enclos s'agrandit sous les yeux du joueur.
 
@@ -58,6 +59,15 @@ local button, text, grad = UIKit.priceButton({ parent = win.frame, text = "", si
 button.Name = "Buy"
 button:SetAttribute("PadFirst", true)
 text.TextSize = 34
+
+-- les améliorations de l'incubateur (celles de l'ancienne machine à dérocher, 1er déc.)
+local incubator, incubatorText = UIKit.priceButton({ parent = win.frame, text = "INCUBATOR", color = "Orange", size = UDim2.fromOffset(196, 54), position = UDim2.fromOffset(22, 96) })
+incubator.Name = "Incubator"
+incubatorText.TextSize = 24
+incubator.MouseButton1Click:Connect(function()
+	win.close()
+	UIKit.Open:Fire("MachineUp")
+end)
 
 local function level(): number
 	return math.clamp((player:GetAttribute("PenLevel") or 1) :: number, 1, #LEVELS)

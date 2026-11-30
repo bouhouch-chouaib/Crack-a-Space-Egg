@@ -252,8 +252,8 @@ local function showCreatures(data: any)
 	end
 	for i = 1, math.min(#all, MAX_ROWS) do
 		local p = all[i]
-		local r = Config.Rarities[p.rarity] or Config.Rarities[1]
-		local row = makeRow(i, p.rarity, petModel(p.ring, p.rarity, p.mut), p.name, ("%s · %s/s"):format(r.Name, money(p.income or 0)))
+		local r = Config.RarityInfo(p.ring, p.rarity)
+		local row = makeRow(i, Config.RarityOf(p.ring, p.rarity), petModel(p.ring, p.rarity, p.mut), p.name, ("%s · %s/s"):format(r.Name, money(p.income or 0)))
 		local inBase = p.where == "base"
 		local equip = button(row, if inBase then "UNEQUIP" else "EQUIP", if inBase then "Blue" else "Green", 98, 58, 130)
 		equip.MouseButton1Click:Connect(function()

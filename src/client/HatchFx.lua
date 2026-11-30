@@ -155,7 +155,7 @@ end
 
 -- Couleur de la rareté ; Cosmic change de teinte en continu
 local function colorOf(rarity: number, t: number): Color3
-	if rarity >= 7 then
+	if rarity == 7 then
 		return Color3.fromHSV((t * 0.35) % 1, 0.6, 1)
 	end
 	return (Config.Rarities[rarity] or Config.Rarities[1]).Color

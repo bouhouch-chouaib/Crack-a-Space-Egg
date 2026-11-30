@@ -24,6 +24,7 @@ local EggModel = require(script.Parent:WaitForChild("EggModel"))
 local HatchFx = require(script.Parent:WaitForChild("HatchFx"))
 local HatchCinema = require(script.Parent:WaitForChild("HatchCinema"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
@@ -117,8 +118,9 @@ local function myBase(): Model?
 end
 
 -- Même règle que le serveur (HatchService.CanPlace), pour la couleur du cercle
-local function canPlace(base: Model, floor: BasePart, x: number, z: number, rarity: number): (boolean, string?)
-	local foot = H.Footprint[rarity] or 3
+-- (on pose une roche : sa rareté est secrète, on montre la place d'une roche ; le serveur vérifie la vraie)
+local function canPlace(base: Model, floor: BasePart, x: number, z: number, _rarity: number): (boolean, string?)
+	local foot = H.Rock.Foot
 	if
 		math.abs(x) > floor.Size.X / 2 - H.Margin - foot * 0.5
 		or math.abs(z) > floor.Size.Z / 2 - H.Margin - foot * 0.5
@@ -144,7 +146,8 @@ local function canPlace(base: Model, floor: BasePart, x: number, z: number, rari
 			-- La créature se promène : on mesure depuis son socle
 			local pad = m:FindFirstChild("Pad") :: BasePart?
 			local p = floor.CFrame:PointToObjectSpace(if pad then pad.Position else m:GetPivot().Position)
-			local other = H.Footprint[(m:GetAttribute("Rarity") or 1) :: number] or 3
+			-- (une roche ne dit pas sa rareté : on compte sa place de roche, le serveur vérifie la vraie)
+			local other = if m:GetAttribute("Rock") then H.Rock.Foot else H.Footprint[(m:GetAttribute("Rarity") or 1) :: number] or 3
 			if Vector2.new(p.X - x, p.Z - z).Magnitude < foot + other then
 				return false, "Too close to another egg"
 			end
@@ -171,7 +174,28 @@ local function startPlacing(ring: number, rarity: number)
 	stopPlacing()
 	placing = { ring = ring, rarity = rarity }
 	player:SetAttribute("PlacingEgg", true)
-	local g = EggModel.Make(ring, rarity, H.EggHeight[rarity] or 3)
+	-- fantôme : la roche de l'anneau (sa rareté est secrète jusqu'à la fin de l'incubation)
+	local g: Model
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local set = assets and assets:FindFirstChild("Asteroids") and assets.Asteroids:FindFirstChild("Ring" .. ring)
+	local template = set and (if set:IsA("Folder") then set:FindFirstChild("V1") else set)
+	if template and template:IsA("Model") then
+		g = template:Clone()
+		local size = g:GetExtentsSize()
+		g:ScaleTo(g:GetScale() * H.Rock.Start / math.max(0.1, size.Y))
+		for _, d in ipairs(g:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			elseif d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter") or d:IsA("BillboardGui") then
+				d:Destroy()
+			end
+		end
+	else
+		g = EggModel.Make(ring, 1, H.Rock.Start)
+	end
 	for _, d in ipairs(g:GetDescendants()) do
 		if d:IsA("BasePart") and d.Transparency < 1 then
 			d.Transparency = 0.45
@@ -183,7 +207,7 @@ local function startPlacing(ring: number, rarity: number)
 	ring3d = new("Part", {
 		Name = "PlaceRing",
 		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.15, (H.Footprint[rarity] or 3) * 2, (H.Footprint[rarity] or 3) * 2),
+		Size = Vector3.new(0.15, H.Rock.Foot * 2, H.Rock.Foot * 2),
 		Material = Enum.Material.Neon,
 		Transparency = 0.45,
 		Anchored = true,
@@ -226,7 +250,7 @@ RunService.RenderStepped:Connect(function()
 	end
 	local current = placing :: { ring: number, rarity: number }
 	local waiting = (player:GetAttribute("WaitingEggs") or 0) :: number
-	local name = Config.EggName(current.ring, current.rarity)
+	local name = "rock"
 	Icons.Apply(
 		bannerSub,
 		("{Home} Base %d/%d"):format(
@@ -264,7 +288,7 @@ RunService.RenderStepped:Connect(function()
 	if pad and hrp then
 		-- manette : l'œuf ira juste devant le joueur ; il marche pour choisir la place
 		local look = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local ahead = hrp.Position + (if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis) * (3 + (H.Footprint[current.rarity] or 3))
+		local ahead = hrp.Position + (if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis) * (3 + H.Rock.Foot)
 		hit = workspace:Raycast(ahead + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), floorParams)
 		if not hit then
 			return hide("{Home} Walk onto your base floor")
@@ -290,12 +314,13 @@ RunService.RenderStepped:Connect(function()
 	placeX, placeZ = p.X, p.Z
 	local ok, why = canPlace(base, floor, placeX, placeZ, current.rarity)
 	placeOk = ok
-	local h = H.EggHeight[current.rarity] or 3
+	local h = H.Rock.Start
 	local top = floor.CFrame * CFrame.new(placeX, floor.Size.Y / 2, placeZ)
+	-- (le fantôme est posé par son centre)
 	local t = os.clock()
-	ghost:PivotTo(
-		CFrame.new(top.Position + Vector3.new(0, h / 2 + 0.6 + math.sin(t * 4) * 0.15, 0)) * CFrame.Angles(0, t, 0)
-	)
+	local center = CFrame.new(top.Position + Vector3.new(0, h / 2 + 0.6 + math.sin(t * 4) * 0.15, 0)) * CFrame.Angles(0, t, 0)
+	local cf = ghost:GetBoundingBox()
+	ghost:PivotTo(center * cf:ToObjectSpace(ghost:GetPivot()))
 	ring3d.CFrame = CFrame.new(top.Position + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 	ring3d.Color = if ok then GOOD else BAD
 	Icons.Apply(
@@ -423,7 +448,13 @@ local function trackIncubating(m: Instance)
 	local h = (m:GetAttribute("BodyHeight") or 3) :: number
 	local name = (m:GetAttribute("EggName") or "Egg") :: string
 	local rarity = (m:GetAttribute("Rarity") or 1) :: number
-	local r = rarityOf(rarity)
+	-- une roche ne dit pas sa rareté : couleurs neutres (sa lumière, dans les fissures, la dévoile peu à peu)
+	local r = if m:GetAttribute("Rock") then { Color = Color3.fromRGB(205, 210, 225) } else rarityOf(rarity)
+	local isRock = m:GetAttribute("Rock") == true
+	if isRock then
+		-- elle grossit : le minuteur se place au-dessus de sa taille finale probable
+		h = math.max(h, 4)
+	end
 	local b = new("BillboardGui", {
 		Name = "HatchTimer",
 		Size = UDim2.fromOffset(170, 66),
@@ -471,6 +502,141 @@ local function untrackIncubating(m: Instance)
 		st.gui:Destroy()
 		incubating[m :: Model] = nil
 	end
+end
+
+-- ROCHES QUI SE FISSURENT ET ŒUF RÉVÉLÉ (nouveau cycle du 1er déc.) ---------------------------------
+-- La roche posée grossit (le serveur la redimensionne) et se fissure par étapes (attribut Crack) : des fissures
+-- s'ouvrent sur ses faces et une lumière de la couleur de sa rareté (attribut Glow, posé à la première fissure)
+-- filtre de plus en plus. Quand elle éclate, l'œuf révélé (attribut RevealedAt) apparaît dans un éclat.
+local CRACKS = { "rbxassetid://94972210493198", "rbxassetid://94296533181521", "rbxassetid://125866557757494" }
+local CRACK_FACES = { Enum.NormalId.Front, Enum.NormalId.Right, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Top }
+
+local function rockParts(m: Model): { BasePart }
+	local list = {}
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "Core" and d.Transparency < 1 then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+
+local function crackRock(m: Model)
+	local stage = (m:GetAttribute("Crack") or 0) :: number
+	local glow = m:GetAttribute("Glow") :: Color3?
+	local color = if glow then glow:Lerp(Color3.new(1, 1, 1), 0.25) else Color3.fromRGB(255, 240, 200)
+	local done = (m:GetAttribute("CracksShown") or 0) :: number
+	for _, p in ipairs(rockParts(m)) do
+		for k = done + 1, stage do
+			for j = 1, 2 do
+				local d = Instance.new("Decal")
+				d.Name = "Crack"
+				d.Texture = CRACKS[(k + j) % #CRACKS + 1]
+				d.Face = CRACK_FACES[((k - 1) * 2 + j - 1) % #CRACK_FACES + 1]
+				d.Color3 = color
+				d.ZIndex = k
+				d.Parent = p
+			end
+		end
+		for _, d in ipairs(p:GetChildren()) do
+			if d:IsA("Decal") and d.Name == "Crack" then
+				d.Color3 = color
+			end
+		end
+	end
+	m:SetAttribute("CracksShown", stage)
+	-- la lumière de la rareté, de plus en plus forte ; quelques éclats qui s'échappent des fissures
+	local core = m:FindFirstChild("Core") :: BasePart?
+	if core and glow and stage > 0 then
+		local light = core:FindFirstChild("RockGlow") :: PointLight?
+		if not light then
+			light = Instance.new("PointLight")
+			light.Name = "RockGlow"
+			light.Shadows = false
+			light.Parent = core
+		end
+		local l = light :: PointLight
+		l.Color = glow
+		l.Brightness = 0.6 + 0.9 * stage
+		l.Range = 6 + 3 * stage
+		local e = core:FindFirstChild("RockSparks") :: ParticleEmitter?
+		if not e then
+			e = Instance.new("ParticleEmitter")
+			e.Name = "RockSparks"
+			e.Texture = UIKit.Art.FxGlow
+			e.LightEmission = 1
+			e.LightInfluence = 0
+			e.Speed = NumberRange.new(1.5, 3.5)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Lifetime = NumberRange.new(0.6, 1.1)
+			e.Transparency = NumberSequence.new(0.2, 1)
+			e.Parent = core
+		end
+		local em = e :: ParticleEmitter
+		em.Color = ColorSequence.new(glow:Lerp(Color3.new(1, 1, 1), 0.4), glow)
+		em.Size = NumberSequence.new(0.5, 0.1)
+		em.Rate = 2 + 4 * stage
+		if stage > done then
+			Sfx.Play("Crack", { at = core.Position, volume = 0.45, pitch = 0.9 + 0.12 * stage })
+		end
+	end
+end
+
+local function watchRock(m: Instance)
+	if not m:IsA("Model") or not m:GetAttribute("Rock") then
+		return
+	end
+	m:WaitForChild("Core", 10)
+	crackRock(m)
+	m:GetAttributeChangedSignal("Crack"):Connect(function()
+		crackRock(m)
+	end)
+	m:GetAttributeChangedSignal("Glow"):Connect(function()
+		crackRock(m)
+	end)
+end
+
+-- l'œuf révélé (la roche vient d'éclater) : éclats de roche, éclair de sa couleur, son
+local function revealEgg(m: Instance)
+	if not m:IsA("Model") or m:GetAttribute("Rock") then
+		return
+	end
+	local at = m:GetAttribute("RevealedAt") :: number?
+	if not at then
+		m:GetAttributeChangedSignal("RevealedAt"):Wait()
+		at = m:GetAttribute("RevealedAt") :: number?
+	end
+	if not at or workspace:GetServerTimeNow() - at > 3 then
+		return
+	end
+	local core = m:WaitForChild("Core", 5) :: BasePart?
+	if not core then
+		return
+	end
+	local r = rarityOf((m:GetAttribute("Rarity") or 1) :: number)
+	local h = (m:GetAttribute("BodyHeight") or 3) :: number
+	local a = Instance.new("Attachment")
+	a.Parent = core
+	LayeredFx.new(a, { kind = "Shatter", size = h * 3.2, colors = { r.Color, r.Color:Lerp(Color3.new(1, 1, 1), 0.5) }, lifetime = 0.6, zOffset = h }):Emit()
+	LayeredFx.new(a, { kind = "EggPop", size = h * 2.6, colors = { r.Color, r.Color:Lerp(Color3.new(1, 1, 1), 0.55) }, lifetime = 0.7, upright = true }):Emit()
+	local light = Instance.new("PointLight")
+	light.Color = r.Color
+	light.Brightness = 6
+	light.Range = 18
+	light.Shadows = false
+	light.Parent = a
+	game:GetService("TweenService"):Create(light, TweenInfo.new(0.7), { Brightness = 0 }):Play()
+	game:GetService("Debris"):AddItem(a, 1.2)
+	Sfx.Play("RockBreak", { at = core.Position, volume = if m:GetAttribute("Owner") == player.UserId then 1 else 0.5 })
+	Sfx.Play("Pop", { at = core.Position, pitch = 1.2 })
+end
+
+CollectionService:GetInstanceAddedSignal("Incubating"):Connect(function(m)
+	task.spawn(watchRock, m)
+	task.spawn(revealEgg, m)
+end)
+for _, m in ipairs(CollectionService:GetTagged("Incubating")) do
+	task.spawn(watchRock, m)
 end
 
 CollectionService:GetInstanceAddedSignal("Incubating"):Connect(trackIncubating)
@@ -619,7 +785,8 @@ end)
 
 -- ÉCLATEMENT ET BANNIÈRE ------------------------------------------------------------------
 
-local function hatchBanner(ring: number, rarity: number, name: string, income: number, petSize: number?, special: string?, mutation: string?, odds: number?)
+-- rarity : rareté affichée ; species : rang de l'espèce dans l'anneau (son modèle)
+local function hatchBanner(ring: number, rarity: number, name: string, income: number, petSize: number?, special: string?, mutation: string?, odds: number?, species: number?)
 	local r = rarityOf(rarity)
 	local tier = Config.PetSize(petSize)
 	local mut = Config.Mutation(mutation)
@@ -655,7 +822,7 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 	end
 	-- La créature en 3D qui tourne (ou son image tant qu'elle n'a pas de modèle)
 	local folder = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("Creatures")
-	local template = folder and folder:FindFirstChild(("R%d_T%d"):format(ring, rarity)) :: Model?
+	local template = folder and folder:FindFirstChild(("R%d_T%d"):format(ring, species or rarity)) :: Model?
 	local img: GuiObject
 	if template then
 		local vp = new("ViewportFrame", {
@@ -799,7 +966,7 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 end
 
 Remotes:WaitForChild("Hatched").OnClientEvent
-	:Connect(function(owner: Player, pos: Vector3, ring: number, rarity: number, name: string, income: number, size: number?, special: string?, mutation: string?, odds: number?)
+	:Connect(function(owner: Player, pos: Vector3, ring: number, rarity: number, name: string, income: number, size: number?, special: string?, mutation: string?, odds: number?, tier: number?)
 		-- l'œuf qui a éclaté : la charge partie de ce point (il a grossi et s'est peut-être élevé)
 		local fx = nil
 		for i = #recent, 1, -1 do
@@ -832,7 +999,7 @@ Remotes:WaitForChild("Hatched").OnClientEvent
 			fx.stage:Destroy()
 			HatchFx.Burst(fx.center, fx.size, fx.groundY, look, true)
 			-- pas de bannière au retour (1er déc.) : la cinématique a déjà présenté la créature et son nom
-			HatchCinema.Reveal({ ring = ring, rarity = rarity, size = size, mutation = mutation, name = name }, function() end)
+			HatchCinema.Reveal({ ring = ring, rarity = rarity, tier = tier, size = size, mutation = mutation, name = name }, function() end)
 			return
 		end
 		if (pos - camera.CFrame.Position).Magnitude < 220 then
@@ -845,7 +1012,7 @@ Remotes:WaitForChild("Hatched").OnClientEvent
 		end
 		if owner == player then
 			-- la bannière attend que la créature soit sortie de l'œuf
-			task.delay(0.7 + 0.12 * rarity, hatchBanner, ring, rarity, name, income, size, special, mutation, odds)
+			task.delay(0.7 + 0.12 * rarity, hatchBanner, ring, rarity, name, income, size, special, mutation, odds, tier)
 		end
 	end)
 

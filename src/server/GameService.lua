@@ -39,17 +39,14 @@ local function sync(player: Player)
 	player:SetAttribute("Credits", d.credits)
 	player:SetAttribute("Cargo", #d.cargo)
 	player:SetAttribute("CargoMax", Config.CargoSlots())
-	-- Raretés des œufs de la soute (« 1,3,2 »), pour les pastilles de couleur du HUD
-	local rarities = {}
-	for _, egg in ipairs(d.cargo) do
-		table.insert(rarities, tostring(if type(egg) == "table" then egg.rarity or 1 else 1))
-	end
-	player:SetAttribute("CargoRarities", table.concat(rarities, ","))
+	-- (1er déc. : plus de raretés des roches de la soute publiées : rien ne doit dire leur rareté avant la fin
+	-- de l'incubation)
+	player:SetAttribute("CargoRarities", nil)
 	player:SetAttribute("ReadyEggs", #(d.ready or {}))
-	-- Œufs dérochés prêts à poser (« 1:5,2:3 » = anneau:rareté), pour la barre des œufs (Hatchery.client)
+	-- Roches prêtes à poser (« 1:0,2:0 » = anneau, la rareté reste secrète), pour la barre (Hatchery.client)
 	local ready = {}
 	for _, egg in ipairs(d.ready or {}) do
-		table.insert(ready, egg.ring .. ":" .. egg.rarity)
+		table.insert(ready, egg.ring .. ":0")
 	end
 	player:SetAttribute("ReadyList", table.concat(ready, ","))
 	player:SetAttribute("Ring", d.ring)
@@ -206,7 +203,7 @@ local function onDrill(player: Player, target: any, at: any)
 			local rarity = forced or rollRarity(a.ring, a.type)
 			-- rock : type de l'astéroïde d'origine, gardé jusqu'à l'éclosion (chance affichée, HatchService)
 			table.insert(d.cargo, { ring = a.ring, rarity = rarity, rock = a.type })
-			table.insert(rarities, rarity)
+			table.insert(rarities, 0) -- (les clients ne voient qu'une roche : rareté secrète)
 		end
 		-- tous les anneaux sont ouverts (on y va à ses risques) : d.ring retient le plus lointain
 		-- où l'on a déjà sorti un œuf (onglets de l'Index, montant des paquets d'argent)

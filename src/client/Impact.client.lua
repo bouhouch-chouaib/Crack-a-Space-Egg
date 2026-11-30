@@ -254,10 +254,42 @@ end
 
 -- ŒUF QUI JAILLIT ----------------------------------------------------------------
 
--- Le vrai œuf (modèle de l'anneau et de la rareté), avec lumière et traînée
+-- Ce qui sort de l'astéroïde, avec lumière et traînée : depuis le 1er déc. une roche de l'anneau (sa rareté reste
+-- secrète jusqu'à la fin de l'incubation : le serveur envoie la rareté 0) ; sinon le vrai œuf
 local function eggModel(ring: number, rarity: number, color: Color3, size: number): (Model, BasePart)
-	local m = EggModel.Make(ring, rarity, size)
-	local core = EggModel.Core(m)
+	local m, core
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local set = assets and assets:FindFirstChild("Asteroids") and assets.Asteroids:FindFirstChild("Ring" .. ring)
+	local template = set and (if set:IsA("Folder") then set:FindFirstChild("V1") else set)
+	if rarity == 0 and template and template:IsA("Model") then
+		m = template:Clone()
+		local ext = m:GetExtentsSize()
+		m:ScaleTo(m:GetScale() * size / math.max(ext.X, ext.Y, ext.Z, 0.1))
+		local cf = m:GetBoundingBox()
+		core = Instance.new("Part")
+		core.Name = "Core"
+		core.Size = Vector3.one * 0.3
+		core.Transparency = 1
+		core.CFrame = CFrame.new(cf.Position)
+		core.Parent = m
+		m.PrimaryPart = core
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				if d ~= core then
+					d.Name = "Rock"
+				end
+			elseif d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter") or d:IsA("BillboardGui") then
+				d:Destroy()
+			end
+		end
+	else
+		m = EggModel.Make(ring, math.max(1, rarity), size)
+		core = EggModel.Core(m)
+	end
 	if not core:FindFirstChildOfClass("PointLight") then
 		local light = Instance.new("PointLight")
 		light.Color = color
@@ -312,10 +344,11 @@ end
 
 local function flyEgg(from: Vector3, ring: number, rarity: number, to: () -> Vector3?, delay: number, isMine: boolean)
 	task.delay(delay, function()
-		local r = Config.Rarities[rarity] or Config.Rarities[1]
+		-- une roche (rareté 0) : couleur neutre, taille unique
+		local r = Config.Rarities[rarity] or { Color = Color3.fromRGB(255, 236, 190) }
 		local color = r.Color
 		-- Les œufs rares sont plus gros, comme dans la base
-		local size = 2 + rarity * 0.3
+		local size = 2 + math.max(1, rarity) * 0.3
 		local egg, core = eggModel(ring, rarity, color, size)
 		egg:PivotTo(CFrame.new(from))
 		egg.Parent = workspace
@@ -378,7 +411,7 @@ local function flyEgg(from: Vector3, ring: number, rarity: number, to: () -> Vec
 				local goal = to() or up
 				egg:Destroy()
 				if isMine then
-					damageNumber(goal + Vector3.new(0, 2, 0), "{Egg} +1 " .. string.upper(Config.EggName(ring, rarity)), color, true)
+					damageNumber(goal + Vector3.new(0, 2, 0), if rarity == 0 then "{Egg} +1 ROCK" else "{Egg} +1 " .. string.upper(Config.EggName(ring, rarity)), color, true)
 					-- petit soleil de la couleur de la rareté là où l'œuf arrive
 					local got = Instance.new("Attachment")
 					got.WorldPosition = goal
