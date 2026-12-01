@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
 local Mutation = require(ReplicatedStorage.Shared.Mutation)
 local DataService = require(script.Parent.DataService)
 local AnnounceService = require(script.Parent.AnnounceService)
@@ -673,6 +674,8 @@ function HatchService.Hatch(player: Player, id: string)
 					local reward = if special == "wow" then Config.IndexReward.NewMin else math.max(Config.IndexReward.NewMin, math.floor(item.income * Config.IndexReward.NewSeconds))
 					dd.credits += reward
 					GameService.Sync(player)
+					-- 1er déc. : on dit d'où vient l'argent
+					GameService.Notice(player, ("{Cash} +$%s NEW IN INDEX!"):format(Format.Short(reward)), "good")
 				end)
 			end
 		end

@@ -425,13 +425,18 @@ local function guideGift(player: Player)
 	end
 	local gift = Config.Guide.Gift
 	BoostService.Add(player, "Luck", gift.Luck)
-	if (d.tunnel or 0) < 1 then
+	local before = d.credits
+	local forTunnel = (d.tunnel or 0) < 1
+	if forTunnel then
 		local cost = Config.Jetpack.Tunnels[1].Cost
 		d.credits = math.max(d.credits + gift.MinMoney, cost)
 	else
 		d.credits += gift.MinMoney
 	end
 	GameService.Sync(player)
+	-- 1er déc. : on dit d'où vient l'argent (et à quoi il sert)
+	local text = ("{Cash} +$%s GIFT"):format(Format.Short(d.credits - before))
+	GameService.Notice(player, text .. (if forTunnel then ": WIND TUNNEL!" else "!"), "good")
 end
 
 function RewardService.Start()
