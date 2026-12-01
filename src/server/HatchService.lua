@@ -73,10 +73,14 @@ local function surface(floor: BasePart, x: number, z: number): CFrame
 	return CFrame.new(top.Position) * (floor.CFrame - floor.CFrame.Position)
 end
 
+-- Créatures décidées mais pas encore sorties de l'œuf (pendant l'animation d'éclosion) : elles ne rapportent
+-- rien tant qu'elles ne sont pas nées (1er déc. : le compteur d'argent montait avant qu'on les voie)
+local unborn: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
 local function totalIncome(d): number
 	local sum = 0
 	for _, item in ipairs(d.base) do
-		if item.kind == "pet" then
+		if item.kind == "pet" and not unborn[item] then
 			sum += item.income or 0
 		end
 	end
@@ -603,6 +607,7 @@ function HatchService.Hatch(player: Player, id: string)
 		d.guideMut = true
 	end
 	item.income = Config.PetIncome(item)
+	unborn[item] = true -- elle rapportera quand elle sera sortie de l'œuf (fin de l'animation, plus bas)
 	-- « 1 in N » montré pendant l'éclosion : la vraie chance d'obtenir exactement cette créature
 	local p = Config.HatchOdds(item.ring, item.rarity, item.rock, item.size, item.mut, luck)
 	item.odds = if p > 0 then math.max(1, math.floor(1 / p + 0.5)) else nil
@@ -646,6 +651,7 @@ function HatchService.Hatch(player: Player, id: string)
 	m:SetAttribute("Hatching", workspace:GetServerTimeNow())
 	local pos = m:GetPivot().Position
 	task.delay(dur, function()
+		unborn[item] = nil
 		if models[player] and models[player][id] == m then
 			m:Destroy()
 			models[player][id] = nil
