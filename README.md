@@ -18,6 +18,17 @@ Jeu Roblox : on saute d'astéroïde en astéroïde, on les fore pour récupérer
 
 `src/` n'est qu'une **copie** des scripts pour l'historique Git : ne pas la modifier directement.
 
+### À deux (depuis le 1er déc. 2026)
+
+Deux personnes travaillent en même temps, chacune avec son Claude Code et son Ropilot :
+
+- **Même place** : la place est partagée en **Team Create**. Chacun l'ouvre dans son Studio et connecte son propre plugin Ropilot. Les modifs de l'un apparaissent en direct chez l'autre.
+- **Chacun sa zone** du jeu ; on se prévient avant de toucher un système commun (`Config`, `GameService`, `DataService`, `Main`, `Remotes`). Jamais deux personnes sur le même script ou le même modèle en même temps.
+- **Même dépôt** : tout le monde pousse sur `main`. Avant chaque commit : `git pull --rebase`, export depuis Studio, `selene src`. En cas de conflit dans `src/`, on ré-exporte depuis Studio au lieu de résoudre à la main.
+- Une seule personne publie la version jouable.
+
+Les règles détaillées pour Claude, et comment brancher Ropilot sur Claude Code, sont dans [`CLAUDE.md`](CLAUDE.md).
+
 ## Organisation
 
 Le vaisseau (`Workspace.Ship` : 7 bases, boutique, ateliers, quai) est construit dans Studio avec Ropilot (prompts dans `docs/prompts/`). Le code s'appuie sur les noms de ses pièces : `CrackPoint`, `Spawn`, `OwnerName`, `DockEnd`, `ShopPoint`, `Point`…
