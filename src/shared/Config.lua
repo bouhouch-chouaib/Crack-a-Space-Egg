@@ -812,7 +812,7 @@ Config.DrillHold = {
 -- La roche que le joueur rapporte à sa base, tenue à deux mains (CarryService)
 Config.CarriedRock = {
 	Size = 3, -- plus grande dimension, en studs
-	HandDelay = 0.9, -- secondes après le forage, le temps que l'œuf arrive jusqu'au joueur
+	HandDelay = 0, -- secondes après le forage avant qu'elle soit dans les mains (1er déc. : tout de suite, plus de vol)
 	StudTile = 1, -- taille d'une tuile de picots sur la roche, en studs
 }
 
@@ -2331,7 +2331,7 @@ end
 -- GUIDE DES PREMIÈRES MINUTES (Guide.client) ------------------------------------------
 -- Refait le 2 déc. (Chouaib) : une seule suite d'étapes, guidée de bout en bout, jusqu'à la boucle complète :
 --   aller chercher un œuf -> fuir le monstre -> le ramener à sa base -> l'ouvrir (poser la roche, la faire
---   éclore) -> débloquer sa soufflerie -> monter le jetpack au niveau JetLevel -> aller chercher un autre œuf
+--   éclore) -> débloquer sa soufflerie -> s'entraîner jusqu'à JetSpeed de Speed -> aller chercher un autre œuf
 --   -> le faire éclore -> acheter une nouvelle foreuse -> terminé (coffre Reward, bouton REWARDS).
 -- Le premier œuf donne toujours la créature de rang FirstRarity de l'anneau 1 (Orbitoad, une Uncommon : pas la
 -- plus rare de l'anneau) ; le deuxième, une créature au plus SecondMaxRarity, qui sort avec la mutation
@@ -2341,12 +2341,12 @@ end
 -- monstre poursuit mais ne rattrape pas (SafeGap) ; l'écran se dévoile au fur et à mesure (Reveal).
 -- Étapes enregistrées (d.guide) = nombre d'étapes franchies :
 --   0 voler jusqu'à une roche et forer   1 fuir le monstre   2 rapporter la roche dans sa base
---   3 l'ouvrir (la poser, la faire éclore)   4 acheter sa soufflerie   5 jetpack au niveau JetLevel
+--   3 l'ouvrir (la poser, la faire éclore)   4 acheter sa soufflerie   5 s'entraîner jusqu'à JetSpeed de Speed
 --   6 rapporter et poser une autre roche   7 la faire éclore   8 acheter la foreuse Drill   9 (= Steps) terminé
 Config.Guide = {
 	Steps = 9,
 	Drill = 2, -- foreuse à acheter à la dernière étape (tools/eco-sim : moment de la récompense)
-	JetLevel = 10, -- niveau du jetpack à atteindre dans sa soufflerie (l'écran montre la « Speed » qui lui correspond)
+	JetSpeed = 50, -- « Speed » (XP totale du jetpack) à atteindre dans sa soufflerie (1er déc. : avant, le niveau 10, soit 360)
 	FleeWait = 4, -- secondes : si aucun monstre ne le poursuit après le premier œuf, l'étape « fuir » passe seule
 	FirstRarity = 4, -- rang (T) du tout premier œuf dans l'anneau 1 : Orbitoad, une Uncommon (2 déc. ; avant : la plus rare)
 	SecondMaxRarity = 2, -- rareté affichée la plus haute du deuxième œuf (Common ou Uncommon)
@@ -2367,7 +2367,7 @@ Config.Guide = {
 	-- Nom de chaque étape dans l'entonnoir Onboarding (Tracking) ; l'étape 1 de l'entonnoir est « Join »
 	Names = {
 		"Egg drilled", "Monster escaped", "Rock brought home", "Pet hatched",
-		"Wind tunnel bought", "Jetpack level 10", "Second rock placed", "Second pet hatched", "Drill bought",
+		"Wind tunnel bought", "Jetpack speed 50", "Second rock placed", "Second pet hatched", "Drill bought",
 	},
 	-- Tutoriels au bon moment : une seule fois par joueur, quand il en a besoin (Guide.client)
 	Tips = { basefull = true, rewards = true, fuse = true, monsters = true, scanner = true, starter = true, machine = true },

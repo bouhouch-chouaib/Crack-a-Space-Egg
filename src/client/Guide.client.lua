@@ -533,8 +533,8 @@ local function decideStep(step: number): Hint?
 	local chased = player:GetAttribute("Chased") ~= nil
 	local drillDef = Config.Drills[G.Drill]
 	local drillCost = if drillDef then drillDef.Cost else 0
-	-- le niveau à atteindre, dans l'unité que l'écran montre : la « Speed » (XP totale du jetpack)
-	local speedGoal = Config.JetpackXPTotal(G.JetLevel)
+	-- la « Speed » à atteindre dans la soufflerie (XP totale du jetpack, ce que l'écran montre)
+	local speedGoal = G.JetSpeed
 
 	-- étapes franchies (dans l'ordre ; un joueur qui saute des étapes les franchit toutes d'un coup)
 	local home = held ~= nil or attr("ReadyEggs") > 0 or eggs > 0 or pets > 0 -- une roche est arrivée à la base
@@ -565,7 +565,7 @@ local function decideStep(step: number): Hint?
 		advance(5)
 		step = 5
 	end
-	if step == 5 and attr("JetLevel") >= G.JetLevel then
+	if step == 5 and attr("JetSpeed") >= speedGoal then
 		advance(6)
 		step = 6
 	end

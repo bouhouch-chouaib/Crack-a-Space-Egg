@@ -5,8 +5,8 @@
 -- - Les fissures, elles, suivent l'état de toute la roche (œufs déjà sortis compris).
 -- - Nombres de dégâts qui s'envolent à chaque coup (dorés quand un œuf sort).
 -- - Fissures qui apparaissent par stades (Config.CrackStages), de la couleur du biome.
--- - Le vrai œuf (modèle de l'anneau et de la rareté) jaillit de la roche (éventail de rayons, cailloux,
---   anneau de poussière en 4 calques), fait un arc avec un halo qui tourne, vole jusqu'au foreur (petit soleil).
+-- - La roche forée arrive directement dans les mains du foreur (CarryService) : « +1 ROCK » et petit soleil
+--   chez lui, sans vol ni rotation dans le vide (1er déc. : ça gâchait l'écran).
 -- - À la casse : éclair, fissures puis éclats et nuage de poussière en 4 calques (LayeredFx), la roche vole en morceaux.
 -- Les coups arrivent du serveur (Remotes.DrillHit), pour tous les joueurs.
 
@@ -21,7 +21,6 @@ local Icons = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
 local Theme = require(ReplicatedStorage.Shared:WaitForChild("Theme"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
-local EggModel = require(script.Parent:WaitForChild("EggModel"))
 local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -252,69 +251,9 @@ local function updateCracks(rock: BasePart)
 	return current
 end
 
--- ŒUF QUI JAILLIT ----------------------------------------------------------------
-
--- Ce qui sort de l'astéroïde, avec lumière et traînée : depuis le 1er déc. une roche de l'anneau (sa rareté reste
--- secrète jusqu'à la fin de l'incubation : le serveur envoie la rareté 0) ; sinon le vrai œuf
-local function eggModel(ring: number, rarity: number, color: Color3, size: number): (Model, BasePart)
-	local m, core
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local set = assets and assets:FindFirstChild("Asteroids") and assets.Asteroids:FindFirstChild("Ring" .. ring)
-	local template = set and (if set:IsA("Folder") then set:FindFirstChild("V1") else set)
-	if rarity == 0 and template and template:IsA("Model") then
-		m = template:Clone()
-		local ext = m:GetExtentsSize()
-		m:ScaleTo(m:GetScale() * size / math.max(ext.X, ext.Y, ext.Z, 0.1))
-		local cf = m:GetBoundingBox()
-		core = Instance.new("Part")
-		core.Name = "Core"
-		core.Size = Vector3.one * 0.3
-		core.Transparency = 1
-		core.CFrame = CFrame.new(cf.Position)
-		core.Parent = m
-		m.PrimaryPart = core
-		for _, d in ipairs(m:GetDescendants()) do
-			if d:IsA("BasePart") then
-				d.Anchored = true
-				d.CanCollide = false
-				d.CanQuery = false
-				d.CanTouch = false
-				if d ~= core then
-					d.Name = "Rock"
-				end
-			elseif d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter") or d:IsA("BillboardGui") then
-				d:Destroy()
-			end
-		end
-	else
-		m = EggModel.Make(ring, math.max(1, rarity), size)
-		core = EggModel.Core(m)
-	end
-	if not core:FindFirstChildOfClass("PointLight") then
-		local light = Instance.new("PointLight")
-		light.Color = color
-		light.Range = 8
-		light.Brightness = 2
-		light.Parent = core
-	end
-	-- Traînée de lumière derrière l'œuf
-	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, size * 0.3, 0)
-	a0.Parent = core
-	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -size * 0.3, 0)
-	a1.Parent = core
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = a0
-	trail.Attachment1 = a1
-	trail.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	trail.Transparency = NumberSequence.new(0.2, 1)
-	trail.Lifetime = 0.35
-	trail.LightEmission = 1
-	trail.FaceCamera = true
-	trail.Parent = core
-	return m, core
-end
+-- ROCHE DANS LES MAINS ---------------------------------------------------------
+-- Depuis le 1er déc., plus d'œuf qui jaillit et tourne dans le vide avant de voler jusqu'au joueur : la roche
+-- apparaît tout de suite dans ses mains (CarryService, HandDelay = 0) ; on marque juste l'arrivée chez lui.
 
 -- Couleurs d'un effet en 4 calques à partir de la couleur de la rareté (bords saturés, milieu clair)
 local function fxColors(color: Color3): { Color3 }
@@ -322,106 +261,20 @@ local function fxColors(color: Color3): { Color3 }
 	return { Color3.fromHSV(h, math.max(s, 0.7), 1), Color3.fromHSV(h, s * 0.35, 1) }
 end
 
--- Halo qui tourne derrière l'œuf pendant son vol (effet en 4 calques « Halo », plus gros avec la rareté)
-local function eggAura(egg: BasePart, color: Color3, rarity: number)
-	local a = Instance.new("Attachment")
-	a.Name = "EggHalo"
-	a.Parent = egg
-	local size = 4.5 + rarity * 1.1
-	local halo = LayeredFx.new(a, {
-		kind = "Halo",
-		size = size,
-		colors = fxColors(color),
-		lifetime = 1.6,
-		loop = 0.8,
-		fade = 0.15,
-		locked = true,
-		alpha = math.max(0, 0.35 - rarity * 0.05),
-		zOffset = -size * 0.3,
-	})
-	halo:Emit()
-end
-
-local function flyEgg(from: Vector3, ring: number, rarity: number, to: () -> Vector3?, delay: number, isMine: boolean)
-	task.delay(delay, function()
-		-- une roche (rareté 0) : couleur neutre, taille unique
-		local r = Config.Rarities[rarity] or { Color = Color3.fromRGB(255, 236, 190) }
-		local color = r.Color
-		-- Les œufs rares sont plus gros, comme dans la base
-		local size = 2 + math.max(1, rarity) * 0.3
-		local egg, core = eggModel(ring, rarity, color, size)
-		egg:PivotTo(CFrame.new(from))
-		egg.Parent = workspace
-		eggAura(core, color, rarity)
-		-- Éclat de sortie : jaillissement vers le haut en 4 calques (rayons en éventail, cailloux, anneau de
-		-- poussière), le pied de l'éventail sur la roche
-		local burst = Instance.new("Attachment")
-		burst.WorldPosition = from
-		burst.Parent = workspace.Terrain
-		local popSize = 7 + rarity * 0.8
-		local popAt = Instance.new("Attachment")
-		popAt.WorldPosition = from + Vector3.new(0, popSize * 0.125, 0)
-		popAt.Parent = workspace.Terrain
-		LayeredFx.new(popAt, {
-			kind = "EggPop",
-			size = popSize,
-			colors = fxColors(color),
-			lifetime = 0.6,
-			upright = true,
-			zOffset = 1.5,
-		}):Emit()
-		Debris:AddItem(popAt, 0.8)
-		local p = Instance.new("ParticleEmitter")
-		p.Texture = UIKit.Art.FxSparkle
-		p.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
-		p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 1.4 + rarity * 0.2), NumberSequenceKeypoint.new(1, 0) })
-		p.Lifetime = NumberRange.new(0.3, 0.6)
-		p.Speed = NumberRange.new(8, 18)
-		p.SpreadAngle = Vector2.new(180, 180)
-		p.LightEmission = 1
-		p.LightInfluence = 0
-		p.Enabled = false
-		p.Parent = burst
-		p:Emit(12 + rarity * 4)
-		Debris:AddItem(burst, 1)
-		-- Arc vers le haut en tournant, puis vol jusqu'au joueur
-		local start = os.clock()
-		local up = from + Vector3.new((math.random() - 0.5) * 4, 6 + math.random() * 2, (math.random() - 0.5) * 4)
-		local hang = 0.45 + rarity * 0.05
-		local fly = 0.45
-		local conn
-		conn = RunService.RenderStepped:Connect(function()
-			local t = os.clock() - start
-			local spin = CFrame.Angles(0, t * 9, math.sin(t * 7) * 0.4)
-			if t < hang then
-				local k = t / hang
-				local e = 1 - (1 - k) ^ 3
-				local pos = from:Lerp(up, e)
-				EggModel.SetHeight(egg, size * (0.4 + 0.6 * math.min(1, k * 3)))
-				egg:PivotTo(CFrame.new(pos) * spin)
-			elseif t < hang + fly then
-				local k = (t - hang) / fly
-				local goal = to() or up
-				local e = k * k
-				local pos = up:Lerp(goal, e) + Vector3.new(0, math.sin(k * math.pi) * 3, 0)
-				EggModel.SetHeight(egg, size * (1 - 0.7 * e))
-				egg:PivotTo(CFrame.new(pos) * spin)
-			else
-				conn:Disconnect()
-				local goal = to() or up
-				egg:Destroy()
-				if isMine then
-					damageNumber(goal + Vector3.new(0, 2, 0), if rarity == 0 then "{Egg} +1 ROCK" else "{Egg} +1 " .. string.upper(Config.EggName(ring, rarity)), color, true)
-					-- petit soleil de la couleur de la rareté là où l'œuf arrive
-					local got = Instance.new("Attachment")
-					got.WorldPosition = goal
-					got.Parent = workspace.Terrain
-					LayeredFx.new(got, { kind = "Celebrate", size = 4 + rarity * 0.6, colors = fxColors(color), lifetime = 0.55, zOffset = 2 }):Emit(math.random(0, 359))
-					Debris:AddItem(got, 0.8)
-				end
-			end
-		end)
-	end)
+local function rockInHands(ring: number, rarity: number, at: Vector3?)
+	if not at then
+		return
+	end
+	-- une roche (rareté 0) : couleur neutre
+	local r = Config.Rarities[rarity] or { Color = Color3.fromRGB(255, 236, 190) }
+	local color = r.Color
+	damageNumber(at + Vector3.new(0, 2, 0), if rarity == 0 then "{Egg} +1 ROCK" else "{Egg} +1 " .. string.upper(Config.EggName(ring, rarity)), color, true)
+	-- petit soleil de la couleur de la rareté là où la roche arrive
+	local got = Instance.new("Attachment")
+	got.WorldPosition = at
+	got.Parent = workspace.Terrain
+	LayeredFx.new(got, { kind = "Celebrate", size = 4 + rarity * 0.6, colors = fxColors(color), lifetime = 0.55, zOffset = 2 }):Emit(math.random(0, 359))
+	Debris:AddItem(got, 0.8)
 end
 
 -- CASSE EN MORCEAUX ------------------------------------------------------------------
@@ -589,14 +442,13 @@ Remotes.DrillHit.OnClientEvent:Connect(function(rock: BasePart?, by: Player, dam
 	if after > before and not broken then
 		UIKit.bump(barBack, 0.2)
 	end
-	-- Œufs qui jaillissent et volent vers le foreur
+	-- Roche forée : directement dans les mains du foreur (seulement chez lui, pour rester lisible à plusieurs)
 	local ring = (rock:GetAttribute("Ring") or 1) :: number
-	for i, rarity in ipairs(rarities) do
-		flyEgg(point, ring, rarity, function()
-			local c = by.Character
-			local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-			return if root then root.Position + Vector3.new(0, 1, 0) else nil
-		end, (i - 1) * 0.12, isMine)
+	if isMine then
+		for _, rarity in ipairs(rarities) do
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			rockInHands(ring, rarity, if root then root.Position + Vector3.new(0, 1, 0) else nil)
+		end
 	end
 	if broken then
 		task.delay(if #rarities > 0 then 0.15 else 0, function()

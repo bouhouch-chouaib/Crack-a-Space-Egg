@@ -168,7 +168,7 @@ local function watch(player: Player)
 		local more = n > count
 		count = n
 		if more then
-			-- elle arrive dans les mains quand l'œuf qui jaillit de la roche atteint le joueur
+			-- elle arrive dans les mains dès le forage (Config.CarriedRock.HandDelay)
 			task.delay(Config.CarriedRock.HandDelay, CarryService.Update, player)
 		else
 			CarryService.Update(player)
