@@ -2366,6 +2366,7 @@ Config.Guide = {
 	Reveal = { Index = 4, Store = 9 },
 	Arrow = "rbxassetid://111578532993258", -- chevrons blancs à contour sombre (poutre au sol)
 	PetCheer = 4, -- secondes de « IT EARNS MONEY! » après la première créature
+	EndDelay = 3, -- secondes entre la naissance de la deuxième créature et « YOU DID IT! » (le temps de sa fête)
 	-- Nom de chaque étape dans l'entonnoir Onboarding (Tracking) ; l'étape 1 de l'entonnoir est « Join »
 	Names = {
 		"Egg drilled", "Monster escaped", "Rock brought home", "Pet hatched",

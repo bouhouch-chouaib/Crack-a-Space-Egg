@@ -519,6 +519,7 @@ end
 
 local chaseSeen = false -- un monstre l'a poursuivi pendant l'étape « fuir le monstre »
 local fleeSince: number? = nil -- début de cette étape
+local secondPetAt: number? = nil -- naissance de la deuxième créature (la fin du tutoriel attend EndDelay s)
 
 local function decideStep(step: number): Hint?
 	local cargo = attr("Cargo")
@@ -578,7 +579,13 @@ local function decideStep(step: number): Hint?
 		advance(8)
 		step = 8
 	end
+	-- deuxième créature née : on laisse passer sa fête avant « YOU DID IT! » et la récompense, bulle cachée
 	if step == 8 and pets >= 2 then
+		local since = secondPetAt or os.clock()
+		secondPetAt = since
+		if os.clock() - since < G.EndDelay then
+			return nil
+		end
 		advance(G.Steps)
 		step = G.Steps
 	end
