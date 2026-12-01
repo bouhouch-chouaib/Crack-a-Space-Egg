@@ -1829,9 +1829,10 @@ Config.Hatch = {
 		Floor = Color3.fromRGB(34, 34, 46),
 	},
 	-- Œuf tenu dans les mains en sortant de la machine : hauteur selon la rareté (studs),
-	-- et délai avant qu'il apparaisse (le temps que l'œuf révélé vole jusqu'au joueur)
+	-- et délai avant qu'il apparaisse (1er déc. : 0, la machine n'est plus là ; avec 1,4 s la roche rapportée
+	-- disparaissait des mains en entrant dans l'enclos puis revenait)
 	HeldHeight = { 1.7, 1.85, 2.0, 2.15, 2.35, 2.55, 2.8, 3.0, 3.2, 3.4 },
-	HandDelay = 1.4,
+	HandDelay = 0,
 	-- Hauteur d'une créature dans la base (studs) selon la rareté, multipliée par sa taille tirée.
 	-- Les rares sont nettement plus grandes (et plus impressionnantes) : la récompense se voit.
 	-- (doublées le 8 nov. : 5,2 studs pour une Commune, 30 pour une Cosmique)
@@ -2331,8 +2332,9 @@ end
 -- GUIDE DES PREMIÈRES MINUTES (Guide.client) ------------------------------------------
 -- Refait le 2 déc. (Chouaib) : une seule suite d'étapes, guidée de bout en bout, jusqu'à la boucle complète :
 --   aller chercher un œuf -> fuir le monstre -> le ramener à sa base -> l'ouvrir (poser la roche, la faire
---   éclore) -> débloquer sa soufflerie -> s'entraîner jusqu'à JetSpeed de Speed -> aller chercher un autre œuf
---   -> le faire éclore -> acheter une nouvelle foreuse -> terminé (coffre Reward, bouton REWARDS).
+--   éclore) -> débloquer sa soufflerie -> s'entraîner jusqu'à JetSpeed de Speed -> acheter une nouvelle foreuse
+--   -> aller chercher un autre œuf -> le faire éclore -> terminé (coffre Reward, bouton REWARDS). (1er déc. : la
+--   foreuse passe avant le deuxième œuf)
 -- Le premier œuf donne toujours la créature de rang FirstRarity de l'anneau 1 (Orbitoad, une Uncommon : pas la
 -- plus rare de l'anneau) ; le deuxième, une créature au plus SecondMaxRarity, qui sort avec la mutation
 -- SecondMutation (GameService, HatchService).
@@ -2342,7 +2344,7 @@ end
 -- Étapes enregistrées (d.guide) = nombre d'étapes franchies :
 --   0 voler jusqu'à une roche et forer   1 fuir le monstre   2 rapporter la roche dans sa base
 --   3 l'ouvrir (la poser, la faire éclore)   4 acheter sa soufflerie   5 s'entraîner jusqu'à JetSpeed de Speed
---   6 rapporter et poser une autre roche   7 la faire éclore   8 acheter la foreuse Drill   9 (= Steps) terminé
+--   6 acheter la foreuse Drill   7 rapporter et poser une autre roche   8 la faire éclore   9 (= Steps) terminé
 Config.Guide = {
 	Steps = 9,
 	Drill = 2, -- foreuse à acheter à la dernière étape (tools/eco-sim : moment de la récompense)
@@ -2367,7 +2369,7 @@ Config.Guide = {
 	-- Nom de chaque étape dans l'entonnoir Onboarding (Tracking) ; l'étape 1 de l'entonnoir est « Join »
 	Names = {
 		"Egg drilled", "Monster escaped", "Rock brought home", "Pet hatched",
-		"Wind tunnel bought", "Jetpack speed 50", "Second rock placed", "Second pet hatched", "Drill bought",
+		"Wind tunnel bought", "Jetpack speed 50", "Drill bought", "Second rock placed", "Second pet hatched",
 	},
 	-- Tutoriels au bon moment : une seule fois par joueur, quand il en a besoin (Guide.client)
 	Tips = { basefull = true, rewards = true, fuse = true, monsters = true, scanner = true, starter = true, machine = true },

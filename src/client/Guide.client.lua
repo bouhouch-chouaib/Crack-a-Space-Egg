@@ -1,8 +1,8 @@
 -- Guide des premières minutes (docs/Mecaniques.md §00, Config.Guide), refait le 2 déc. : une seule suite d'étapes,
 -- guidée de bout en bout, une consigne à la fois :
 --   aller chercher un œuf -> fuir le monstre -> le ramener à sa base -> l'ouvrir (poser la roche, la faire
---   éclore) -> débloquer sa soufflerie -> monter le jetpack au niveau 10 -> aller chercher un autre œuf -> le
---   faire éclore -> acheter une nouvelle foreuse -> « YOU DID IT! », le coffre de fin et le bouton REWARDS.
+--   éclore) -> débloquer sa soufflerie -> s'entraîner jusqu'à 50 de Speed -> acheter une nouvelle foreuse ->
+--   aller chercher un autre œuf -> le faire éclore -> « YOU DID IT! », le coffre de fin et le bouton REWARDS.
 -- Le premier œuf donne Orbitoad, le deuxième une créature courante mutée (serveur) ; le monstre poursuit mais ne
 -- rattrape pas tant que la première créature n'est pas née ; le serveur complète l'argent de la soufflerie.
 -- Règles : 2 ou 3 mots en gros avec une grosse icône, jamais de phrase ; au plus un chiffre dans la pastille de
@@ -569,16 +569,16 @@ local function decideStep(step: number): Hint?
 		advance(6)
 		step = 6
 	end
-	-- la deuxième roche est posée (à cette étape, un œuf dans la base est forcément le deuxième)
-	if step == 6 and (eggs > 0 or pets >= 2) then
+	if step == 6 and attr("Drill") >= G.Drill then
 		advance(7)
 		step = 7
 	end
-	if step == 7 and pets >= 2 then
-		advance(8, true)
+	-- la deuxième roche est posée (à cette étape, un œuf dans la base est forcément le deuxième)
+	if step == 7 and (eggs > 0 or pets >= 2) then
+		advance(8)
 		step = 8
 	end
-	if step == 8 and attr("Drill") >= G.Drill then
+	if step == 8 and pets >= 2 then
 		advance(G.Steps)
 		step = G.Steps
 	end
@@ -595,7 +595,7 @@ local function decideStep(step: number): Hint?
 		return carryHint(chased)
 	end
 	-- la roche est posée : il n'y a qu'à attendre quelques secondes
-	if anyEgg and (step == 3 or step == 7) then
+	if anyEgg and (step == 3 or step == 8) then
 		local at = anyEgg:GetAttribute("HatchAt") :: number?
 		local left = if at then math.max(0, math.ceil(at - workspace:GetServerTimeNow())) else nil
 		return { icon = "Hatch", text = "ALMOST READY!", chip = if left then ("%d s"):format(left) else nil, target = anyEgg }
@@ -631,7 +631,7 @@ local function decideStep(step: number): Hint?
 	end
 	-- une nouvelle foreuse, au stand ITEMS ; s'il lui manque de l'argent, la pastille le compte (ses créatures en
 	-- rapportent chaque seconde)
-	if step == 8 then
+	if step == 6 then
 		if attr("Credits") < drillCost then
 			return { icon = "Cash", text = ("$%s / $%s"):format(Format.Short(attr("Credits")), Format.Short(drillCost)), small = true }
 		end
@@ -640,7 +640,7 @@ local function decideStep(step: number): Hint?
 		end
 		return { icon = "UpDrill", text = "NEW DRILL!", target = standMat("ItemsStand") }
 	end
-	-- étapes 0, 6 (et 3 ou 7 si la roche a disparu) : aller chercher une roche
+	-- étapes 0, 7 (et 3 ou 8 si la roche a disparu) : aller chercher une roche
 	return rockHint()
 end
 
