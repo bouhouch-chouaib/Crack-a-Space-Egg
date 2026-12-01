@@ -1,12 +1,9 @@
 -- Barre des objets (Config.Gear) : un bouton par objet possédé, au-dessus de la barre d'aide en bas d'écran.
 -- Touches 1 à 5 selon la place du bouton ; toucher le bouton sur téléphone ; LB / LT à la manette pour les deux premiers.
--- Foreuse et batte (15 nov.) : dès qu'on a une batte, la barre montre aussi la foreuse. On prend l'une ou
--- l'autre en main (attribut BatHeld du personnage, GearService) ; batte en main, le geste de forage
--- (clic, bouton DRILL, gâchette) donne un coup de batte (attribut local SwingAsk, posé par Controls.client).
+-- (1er déc. : les battes sont retirées du jeu, et avec elles le bouton de la foreuse qui servait à changer de main.)
 -- Roche portée : un bouton rouge pour la lâcher, à tenir DROP_HOLD secondes (touche G, croix bas à la manette).
 -- Chaque bouton montre le modèle 3D de l'objet (GearModel), qui tourne doucement et joue son animation au clic.
 -- Le serveur décide de ce qu'on a (GearService, Remotes.Gear). Ce script fait aussi :
---   - l'animation du coup de batte (tous les joueurs, attribut BatSwing du personnage) ;
 --   - le sol invisible des bottes, seulement dans le couloir (attribut local VoidFloor : Jetpack.client ne recharge pas dessus) ;
 --   - le grappin : l'astéroïde le plus en face de la caméra, on est tiré vers lui (attribut local Hooking) ; le câble se voit chez tous (HookTo).
 
@@ -109,14 +106,6 @@ end
 -- Pose de chaque objet : t = temps, a = avancement du clic (0..1, au-delà : repos), on = objet activé.
 -- Renvoie la pose et, pour le grappin, de combien la tête est sortie.
 local POSES: { [string]: (number, number, boolean) -> (CFrame, number) } = {
-	Drill = function(t, a, _)
-		local spin = if a < 1 then TAU * ease(a) else 0
-		return CFrame.Angles(rad(14), t * 0.9 + spin, 0), 0
-	end,
-	Bat = function(t, a, _)
-		local swing = if a < 1 then rad(-420) * ease(a) else 0
-		return CFrame.Angles(0, t * 0.9, 0) * CFrame.Angles(0, 0, rad(50) + swing), 0
-	end,
 	Carpet = function(t, a, on)
 		local speed = if on then 3.4 else 1.5
 		local lift, roll = 0, 0
@@ -211,75 +200,6 @@ shieldPill.MouseButton1Click:Connect(function()
 	Sfx.Play("Click")
 	UIKit.toast("Saves you once when a monster catches you", "info")
 end)
-
--- BATTE --------------------------------------------------------------------------------------------
-local function useBat(slot: () -> Slot)
-	local s = slot()
-	if os.clock() - s.lastUsed < s.cooldown then
-		return
-	end
-	s.lastUsed = os.clock()
-	Sfx.Play("Pop")
-	Remotes.Gear:FireServer("swing")
-end
-
--- Tout le monde voit le coup : la batte passe de la hanche à la main le temps du geste.
--- Le bras est animé par Transform, à chaque image (les avatars récents n'ont plus de Motor6D à l'épaule).
-local SWING_TIME = 0.36
-local swings: { [Model]: number } = {}
-RunService.PreSimulation:Connect(function()
-	local t = os.clock()
-	for c, started in pairs(swings) do
-		local age = t - started
-		local upper = c:FindFirstChild("RightUpperArm")
-		local shoulder = upper and upper:FindFirstChild("RightShoulder") :: any
-		if not c.Parent or age > SWING_TIME then
-			swings[c] = nil
-		elseif shoulder then
-			-- bras levé d'un coup, puis on frappe vers l'avant et il redescend
-			local angle = if age < 0.16 then 165 - 135 * (age / 0.16) ^ 2 else 30 * (1 - (age - 0.16) / (SWING_TIME - 0.16))
-			shoulder.Transform = shoulder.Transform * CFrame.Angles(math.rad(angle), 0, 0)
-		end
-	end
-end)
-
-local function playSwing(c: Model)
-	local bat = c:FindFirstChild("EquippedBat")
-	local handle = bat and bat:FindFirstChild("Handle")
-	local weld = handle and handle:FindFirstChild("BatWeld") :: Weld?
-	local hand = c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm")
-	if not weld or not hand or weld:GetAttribute("Busy") then
-		return
-	end
-	weld:SetAttribute("Busy", true)
-	local p0, c0 = weld.Part0, weld.C0
-	weld.Part0 = hand :: BasePart
-	weld.C0 = CFrame.new(0, -0.3, 0) * CFrame.Angles(0, math.rad(90), 0)
-	swings[c] = os.clock()
-	task.wait(SWING_TIME)
-	-- le temps de finir le geste
-	task.wait(0.2)
-	if weld.Parent then
-		weld.Part0, weld.C0 = p0, c0
-		weld:SetAttribute("Busy", nil)
-	end
-end
-
-local function watchCharacter(c: Model)
-	c:GetAttributeChangedSignal("BatSwing"):Connect(function()
-		task.spawn(playSwing, c)
-	end)
-end
-local function watchPlayer(p: Player)
-	p.CharacterAdded:Connect(watchCharacter)
-	if p.Character then
-		watchCharacter(p.Character)
-	end
-end
-Players.PlayerAdded:Connect(watchPlayer)
-for _, p in ipairs(Players:GetPlayers()) do
-	watchPlayer(p)
-end
 
 -- TAPIS ET BOTTES : interrupteurs -------------------------------------------------------------------
 local function inCorridor(): boolean
@@ -480,68 +400,8 @@ local function stepRopes()
 end
 
 -- LES BOUTONS ------------------------------------------------------------------------------------------
-local batSlot: Slot
 local hookSlot: Slot
-local drillSlot: Slot
 
-local function hasBat(): boolean
-	return ((player:GetAttribute("Bat") or 0) :: number) > 0
-end
-
--- Modèle de la foreuse du joueur (ReplicatedStorage.Assets.Drills.DrillN), pour l'aperçu du bouton
-local function drillTier(): number
-	return math.clamp((player:GetAttribute("Drill") or 1) :: number, 1, #Config.Drills)
-end
-local function drillModel(): Model
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local drills = assets and assets:FindFirstChild("Drills")
-	local template = drills and drills:FindFirstChild("Drill" .. drillTier())
-	if template and template:IsA("Model") then
-		local m = template:Clone()
-		for _, d in ipairs(m:GetDescendants()) do
-			-- (les soudures aussi : l'aperçu place chaque pièce lui-même)
-			if d:IsA("LuaSourceContainer") or d:IsA("ParticleEmitter") or d:IsA("Sound") or d:IsA("JointInstance") or d:IsA("WeldConstraint") then
-				d:Destroy()
-			end
-		end
-		return m
-	end
-	-- modèle pas encore arrivé : un bloc à la couleur de la foreuse, remplacé dès que possible
-	local m = Instance.new("Model")
-	new("Part", { Size = Vector3.new(1.2, 1.2, 3), Color = Config.Drills[drillTier()].Color, Material = Enum.Material.SmoothPlastic, Parent = m })
-	return m
-end
-
--- La foreuse n'apparaît dans la barre qu'avec une batte : sans elle, il n'y a rien à échanger
-drillSlot = makeSlot("Drill", drillModel, "Blue", 0, 0, function()
-	if isOn("BatHeld") then
-		Sfx.Play("Click")
-		Remotes.Gear:FireServer("hold", false)
-	end
-end, hasBat, function()
-	return not isOn("BatHeld")
-end)
-batSlot = makeSlot("Bat", function()
-	return GearModel.Bat(1)
-end, "Orange", 1, G.BatCooldown, function()
-	-- batte rangée : on la prend en main ; déjà en main : on frappe
-	if not isOn("BatHeld") then
-		Sfx.Play("Click")
-		Remotes.Gear:FireServer("hold", true)
-		return
-	end
-	useBat(function()
-		return batSlot
-	end)
-end, hasBat, function()
-	return isOn("BatHeld")
-end)
--- batte en main : le geste de forage frappe (Controls.client pose SwingAsk)
-player:GetAttributeChangedSignal("SwingAsk"):Connect(function()
-	if isOn("BatHeld") and hasBat() then
-		press(batSlot)
-	end
-end)
 makeSlot("Carpet", GearModel.Carpet, "Purple", 2, 0, function()
 	toggle("Carpet", "carpet", "Boots", "boots")
 end, function()
@@ -563,21 +423,6 @@ hookSlot = makeSlot("Hook", GearModel.Hook, "Teal", 4, G.Hook.Cooldown, function
 end, function()
 	return player:GetAttribute("Pass_Hook") == true
 end)
-
--- Les aperçus de la batte et de la foreuse suivent le palier possédé
-local shownBat = 1
-local shownDrill = drillTier()
-local function refreshIcons()
-	local tier = math.clamp((player:GetAttribute("Bat") or 0) :: number, 1, #Config.Bats)
-	if tier ~= shownBat then
-		shownBat = tier
-		mount(batSlot.preview, GearModel.Bat(tier))
-	end
-	if drillTier() ~= shownDrill then
-		shownDrill = drillTier()
-		mount(drillSlot.preview, drillModel())
-	end
-end
 
 -- Les touches suivent la place du bouton dans la barre
 local function rebind()
@@ -606,11 +451,10 @@ local function rebind()
 	local shields = (player:GetAttribute("Shields") or 0) :: number
 	shieldPill.Visible = shields > 0
 	shieldCount.Text = "x" .. shields
-	refreshIcons()
 end
 
 player.AttributeChanged:Connect(function(name)
-	if name == "Bat" or name == "Drill" or name == "Shields" or name == "Pass_Carpet" or name == "Pass_Boots" or name == "Pass_Hook" then
+	if name == "Shields" or name == "Pass_Carpet" or name == "Pass_Boots" or name == "Pass_Hook" then
 		rebind()
 	end
 end)

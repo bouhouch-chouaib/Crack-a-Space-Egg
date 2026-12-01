@@ -577,24 +577,9 @@ function Config.RelicOfRing(ring: number)
 	return nil
 end
 
--- OBJETS (GearService, GearBar.client, onglet GEAR du stand ITEMS).
--- Battes : en $, une par une. Stun = secondes où un monstre est assommé, Push = force sur les joueurs.
-local function bat(name, art, cost, stun, push, bands, color, grip, accent)
-	return { Name = name, Art = art, Cost = cost, Stun = stun, Push = push, Bands = bands, Color = color, Grip = grip, Accent = accent }
-end
-Config.Bats = {
-	bat("Wooden Bat", "BatWood", 60000, 2, 70, 1, col(176, 120, 70), col(60, 44, 34), col(230, 205, 160)),
-	bat("Steel Bat", "BatSteel", 4e6, 3, 110, 2, col(190, 200, 215), col(50, 90, 190), col(90, 110, 140)),
-	bat("Plasma Bat", "BatPlasma", 4e8, 5, 150, 3, col(90, 235, 255), col(60, 40, 110), col(170, 90, 240)),
-}
+-- OBJETS (GearService, GearBar.client) : vendus seulement dans le STORE (tapis, bottes et grappin dans les
+-- passes de Config.Shop.Passes, bouclier dans les boosts). 1er déc. : plus de battes ni d'onglet GEAR.
 Config.Gear = {
-	BatCooldown = 1.2, -- secondes entre deux coups
-	BatRange = 14, -- studs (contre un monstre : en plus de son rayon d'attrape)
-	BatHip = CFrame.new(-1.15, -0.1, 0) * CFrame.Angles(0, 0, math.rad(72)), -- batte portée à la hanche
-	BatHand = CFrame.new(0, -0.3, 0) * CFrame.Angles(0, math.rad(90), 0), -- batte tenue dans la main droite
-	PushUp = 30, -- poussée vers le haut du joueur repoussé
-	PushImmune = 4, -- secondes où un joueur repoussé ne peut plus l'être
-	PassOrder = { "Carpet", "Boots", "Hook" }, -- passes de l'onglet GEAR (Config.Shop.Passes)
 	Carpet = { Speed = 1.35, Below = -3.2, Width = 5, Length = 8, Color = col(96, 46, 160), Accent = col(245, 195, 70) },
 	Boots = { Color = col(235, 240, 250), Sole = col(90, 225, 245), Strap = col(60, 110, 220) },
 	Hook = { Range = 110, Speed = 130, Cooldown = 6, Cone = 0.8, Arrive = 9 }, -- Cone : écart maximal avec le regard (cosinus)

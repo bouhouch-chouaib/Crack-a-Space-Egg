@@ -1,6 +1,6 @@
 -- Modèles 3D des objets (Config.Gear), construits autour de l'origine avec des pièces ancrées.
--- GearModel.Detailed : le modèle détaillé de ReplicatedStorage.Assets.Gear, pour le menu GEAR.
--- La batte et le tapis servent aussi sur l'avatar (GearService les soude) ; tous servent aux aperçus de GearBar.client.
+-- GearModel.Detailed : le modèle détaillé de ReplicatedStorage.Assets.Gear (servait au menu GEAR, retiré le 1er déc.).
+-- Le tapis sert aussi sur l'avatar (GearService le soude) ; tous servent aux aperçus de GearBar.client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -46,21 +46,6 @@ end
 
 local function ball(d: number): Vector3
 	return Vector3.new(d, d, d)
-end
-
--- Manche à l'origine, la batte s'étend vers +X
-function GearModel.Bat(tier: number): Model
-	local b = Config.Bats[math.clamp(tier, 1, #Config.Bats)]
-	local m = Instance.new("Model")
-	m.Name = "Bat"
-	piece(m, "Handle", Vector3.new(1.7, 0.24, 0.24), CFrame.new(), b.Grip, CYLINDER)
-	piece(m, "Barrel", Vector3.new(2, 0.56, 0.56), CFrame.new(1.8, 0, 0), b.Color, CYLINDER, 1)
-	piece(m, "Cap", ball(0.56), CFrame.new(2.8, 0, 0), b.Color, BALL)
-	piece(m, "Knob", ball(0.34), CFrame.new(-0.85, 0, 0), b.Grip, BALL)
-	for i = 1, b.Bands do
-		piece(m, "Band", Vector3.new(0.14, 0.62, 0.62), CFrame.new(1.2 + (i - 1) * 0.5, 0, 0), b.Accent, CYLINDER)
-	end
-	return m
 end
 
 function GearModel.Carpet(): Model
@@ -124,15 +109,6 @@ function GearModel.Shield(): Model
 end
 
 local SIMPLE: { [string]: () -> Model } = {
-	BatWood = function()
-		return GearModel.Bat(1)
-	end,
-	BatSteel = function()
-		return GearModel.Bat(2)
-	end,
-	BatPlasma = function()
-		return GearModel.Bat(3)
-	end,
 	Carpet = GearModel.Carpet,
 	Boots = GearModel.Boots,
 	Hook = GearModel.Hook,

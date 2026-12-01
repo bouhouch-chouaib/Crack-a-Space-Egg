@@ -1074,6 +1074,18 @@ function UIKit.window(props: { name: string, title: string, color: string, size:
 		BackgroundColor3 = UIKit.Panel,
 		Parent = rig,
 	}, { UIKit.corner(18), UIKit.stroke(5) })
+	-- Bouton invisible tout au fond de la fenêtre : un clic sur une image, un texte ou entre deux cartes
+	-- s'arrête ici au lieu de traverser jusqu'au fond (Dim), qui fermait la fenêtre (1er déc.). On ne ferme
+	-- plus qu'avec la croix ou en cliquant en dehors.
+	new("TextButton", {
+		Name = "Blocker",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Selectable = false,
+		Parent = frame,
+	})
 	UIKit.studs(frame, 0.47, "Inlets", 30)
 	-- manette : la sélection reste dans la fenêtre (onglets de côté compris : ils sont dans « rig »)
 	rig.SelectionGroup = true

@@ -1,13 +1,10 @@
--- Objets (Config.Gear, onglet GEAR du stand ITEMS, barre de boutons GearBar.client).
--- Batte en $ (3 paliers) ; tapis, bottes et grappin en passes Robux (BoostService) ;
--- bouclier en produit Robux (consommé par MonsterService.Caught).
--- Remotes.Gear (RemoteEvent) :
---   client -> serveur : ("buyBat"), ("swing"), ("hold", bool) batte en main ou rangée, ("drop") lâcher la roche portée,
---                       ("carpet", bool), ("boots", bool), ("hook", Vector3), ("hookEnd")
---   serveur -> client : ("pushed", Vector3) coup de batte reçu (appliqué par Jetpack.client)
--- Publié sur le joueur : Bat, Shields (GameService.Sync).
--- Sur le personnage : BatHeld (batte en main), BatSwing (horodatage du coup), Carpet, Boots, HookTo
--- (lus par GearBar.client, Controls.client et Jetpack.client).
+-- Objets (Config.Gear, vendus dans le STORE, barre de boutons GearBar.client).
+-- Tapis, bottes et grappin en passes Robux (BoostService) ; bouclier en produit Robux (consommé par
+-- MonsterService.Caught). (1er déc. : les battes sont retirées du jeu.)
+-- Remotes.Gear (RemoteEvent), client -> serveur : ("drop") lâcher la roche portée, ("carpet", bool), ("boots", bool),
+--   ("hook", Vector3), ("hookEnd")
+-- Publié sur le joueur : Shields (GameService.Sync).
+-- Sur le personnage : Carpet, Boots, HookTo (lus par GearBar.client et Jetpack.client).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +15,6 @@ local GearModel = require(ReplicatedStorage.Shared.GearModel)
 local DataService = require(script.Parent.DataService)
 local GameService = require(script.Parent.GameService)
 local BoostService = require(script.Parent.BoostService)
-local MonsterService = require(script.Parent.MonsterService)
 local CarryService = require(script.Parent.CarryService)
 local Tracking = require(script.Parent.Tracking)
 
@@ -29,9 +25,7 @@ local GearService = {}
 local STUDS = "rbxassetid://99589690361139"
 local CARPET_CHECK = 0.25
 
-local lastSwing: { [Player]: number } = {}
 local lastHook: { [Player]: number } = {}
-local immuneUntil: { [Player]: number } = {} -- un joueur repoussé ne peut pas être refrappé tout de suite
 
 local function studs(p: BasePart, tile: number)
 	for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
@@ -98,48 +92,6 @@ local function clear(character: Model, name: string)
 	end
 end
 
--- BATTE --------------------------------------------------------------------------------------------
-
--- Rangée, elle est portée à la hanche (GearBar.client la met dans la main le temps d'un coup) ;
--- prise en main (attribut BatHeld du personnage), elle reste dans la main droite
-local function equipBat(player: Player)
-	local d = DataService.Get(player)
-	local character = player.Character
-	local hip = character and (character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")) :: BasePart?
-	if not d or not character or not hip then
-		return
-	end
-	clear(character, "EquippedBat")
-	local tier = d.bat or 0
-	if tier <= 0 then
-		character:SetAttribute("BatHeld", nil)
-		return
-	end
-	local model = GearModel.Bat(tier)
-	model.Name = "EquippedBat"
-	local hand = (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")) :: BasePart?
-	if character:GetAttribute("BatHeld") and hand then
-		attach(model, model:FindFirstChild("Handle") :: BasePart, hand, G.BatHand, "BatWeld")
-	else
-		attach(model, model:FindFirstChild("Handle") :: BasePart, hip, G.BatHip, "BatWeld")
-	end
-	model.Parent = character
-end
-
--- Prendre la batte en main ou la ranger (la foreuse reprend alors la main)
-local function holdBat(player: Player, on: boolean)
-	local d = DataService.Get(player)
-	local character = player.Character
-	if not d or not character or (on and (d.bat or 0) <= 0) then
-		return
-	end
-	if (character:GetAttribute("BatHeld") == true) == on then
-		return
-	end
-	character:SetAttribute("BatHeld", if on then true else nil)
-	equipBat(player)
-end
-
 -- Lâcher la roche portée : elle tombe dans le vide, la soute est vidée (jamais pendant le tutoriel)
 local function dropEgg(player: Player)
 	local d = DataService.Get(player)
@@ -150,62 +102,6 @@ local function dropEgg(player: Player)
 	d.cargo = {}
 	GameService.Sync(player)
 	Tracking.Event(player, "EggDropped")
-end
-
-local function buyBat(player: Player)
-	local d = DataService.Get(player)
-	if not d then
-		return
-	end
-	local tier = (d.bat or 0) + 1
-	local bat = Config.Bats[tier]
-	if not bat then
-		return
-	end
-	if d.credits < bat.Cost then
-		GameService.Notice(player, "Not enough $", "warn")
-		return
-	end
-	d.credits -= bat.Cost
-	d.bat = tier
-	Tracking.Funnel(player, "Bats", tier, bat.Name)
-	GameService.Sync(player)
-	equipBat(player)
-end
-
-local function swing(player: Player)
-	local d = DataService.Get(player)
-	local character = player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not d or not character or not hrp or (d.bat or 0) <= 0 then
-		return
-	end
-	local t = os.clock()
-	if t - (lastSwing[player] or 0) < G.BatCooldown then
-		return
-	end
-	lastSwing[player] = t
-	local bat = Config.Bats[math.min(d.bat, #Config.Bats)]
-	character:SetAttribute("BatSwing", t)
-	-- monstre à portée : assommé
-	MonsterService.Stun(hrp.Position, G.BatRange, bat.Stun)
-	-- autres joueurs : repoussés, jamais sur le vaisseau, et sans leur faire perdre quoi que ce soit
-	if MonsterService.InShip(hrp.Position) then
-		return
-	end
-	for _, other in ipairs(Players:GetPlayers()) do
-		local oc = other ~= player and other.Character
-		local ohrp = oc and oc:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if ohrp and not MonsterService.InShip(ohrp.Position) and (immuneUntil[other] or 0) < t then
-			local delta = ohrp.Position - hrp.Position
-			if delta.Magnitude <= G.BatRange then
-				immuneUntil[other] = t + G.PushImmune
-				local flat = Vector3.new(delta.X, 0, delta.Z)
-				local dir = if flat.Magnitude > 0.1 then flat.Unit else hrp.CFrame.LookVector
-				Remotes.Gear:FireClient(other, "pushed", dir * bat.Push + Vector3.new(0, G.PushUp, 0), player.DisplayName)
-			end
-		end
-	end
 end
 
 -- TAPIS --------------------------------------------------------------------------------------------
@@ -304,13 +200,7 @@ end
 
 function GearService.Start()
 	Remotes.Gear.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
-		if action == "buyBat" then
-			buyBat(player)
-		elseif action == "swing" then
-			swing(player)
-		elseif action == "hold" then
-			holdBat(player, arg == true)
-		elseif action == "drop" then
+		if action == "drop" then
 			dropEgg(player)
 		elseif action == "carpet" then
 			setCarpet(player, arg == true)
@@ -325,23 +215,8 @@ function GearService.Start()
 			end
 		end
 	end)
-	local function added(player: Player)
-		player.CharacterAdded:Connect(function(character)
-			character:WaitForChild("HumanoidRootPart", 5)
-			character:WaitForChild(if character:FindFirstChild("Torso") then "Torso" else "LowerTorso", 5)
-			equipBat(player)
-		end)
-		if player.Character then
-			task.spawn(equipBat, player)
-		end
-	end
-	Players.PlayerAdded:Connect(added)
-	for _, player in ipairs(Players:GetPlayers()) do
-		added(player)
-	end
-	DataService.Loaded:Connect(equipBat) -- la partie arrive souvent après le personnage
 	Players.PlayerRemoving:Connect(function(player)
-		lastSwing[player], lastHook[player], immuneUntil[player] = nil, nil, nil
+		lastHook[player] = nil
 	end)
 	-- Studio seulement : (joueur) donne un bouclier, pour le tester sans acheter
 	if game:GetService("RunService"):IsStudio() then

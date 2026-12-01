@@ -36,7 +36,6 @@ function Testers.Grant(d)
 	-- équipement au plus haut palier
 	d.drill = #Config.Drills
 	d.suit = #Config.Suits
-	d.bat = #Config.Bats
 	d.shields = math.max(d.shields or 0, T.Shields)
 	d.levels = d.levels or {}
 	for key, up in pairs(Config.Upgrades) do

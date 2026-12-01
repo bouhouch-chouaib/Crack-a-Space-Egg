@@ -51,9 +51,6 @@ Icons.Ids = {
 	SuitVoid = "rbxassetid://73108506358912",
 	-- objets : photos des modèles 3D (tools/store-icons/gear_*_icon.png)
 	Gear = "rbxassetid://137510781143272",
-	BatWood = "rbxassetid://98219912551926",
-	BatSteel = "rbxassetid://113540759293723",
-	BatPlasma = "rbxassetid://93245960232284",
 	Carpet = "rbxassetid://128329950682702",
 	Boots = "rbxassetid://90875294112727",
 	Hook = "rbxassetid://137510781143272",

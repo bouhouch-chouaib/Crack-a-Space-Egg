@@ -1,6 +1,7 @@
 -- STORE : tout ce qui s'achète en Robux, et seulement ça (docs/Boutique.md).
 -- Ouvert par le bouton STORE du HUD (UIKit.Open "Store"). Une seule liste pleine largeur qui défile :
--- Starter Pack (vedette, offre de bienvenue de 3 jours), Passes, Cash, Boosts ; les catégories sont
+-- Starter Pack (vedette, offre de bienvenue de 3 jours), Passes (dont tapis, bottes et grappin), Cash, Boosts
+-- (potions et bouclier anti-monstre, 1er déc. : depuis que l'onglet GEAR de l'atelier est retiré) ; les catégories sont
 -- des icônes flottantes accrochées à droite de la fenêtre (docs/Analyse-menus-references.md).
 -- 25 nov. : refaite d'après les deux captures de l'utilisateur (references/boutique/exemple-*.png) :
 -- titres « ~ Featured ~ » centrés, bandeau vedette dans un cadre doré orné (coins et barres découpés dans
@@ -496,6 +497,29 @@ for i, potion in ipairs(Shop.Potions) do
 	end
 end
 
+-- Bouclier anti-monstre (Config.Gear.Shield) : à la suite des potions, avec le nombre qu'on en a
+local shieldCount: TextLabel
+do
+	local shield = Config.Gear.Shield
+	local slot = #Shop.Potions + 1
+	local c = vividCard(boostGrid, { Color3.fromRGB(150, 235, 255), Color3.fromRGB(40, 140, 230) }, slot, "Shield")
+	label(c, shield.Name, 8, 10, SMALL - 16, 40, 34).ZIndex = 6
+	local art = cardArt(c, shield.Art, 136, UDim2.new(0.5, -68, 0, 52), slot)
+	art.ZIndex = 5
+	shieldCount = label(c, "", 12, 194, SMALL - 24, 32, 26, Color3.fromRGB(255, 250, 200))
+	shieldCount.ZIndex = 6
+	local b, t = robuxButton(c, shield.ProductId, false, shield.Robux, UDim2.new(1, -28, 0, 60), UDim2.new(0, 14, 1, -72))
+	lift(b, 6)
+	bigPrice(b, t, 38)
+	if shield.ProductId ~= 0 then
+		robuxCards[shield.ProductId] = c
+	end
+end
+local function refreshShield()
+	local n = (player:GetAttribute("Shields") or 0) :: number
+	shieldCount.Text = if n > 0 then ("You have %d"):format(n) else "Saves you once!"
+end
+
 -- NAVIGATION : icônes flottantes à droite de la fenêtre, nom en couleur pour la section affichée ---
 local CATEGORIES = {
 	{ key = "Starter", text = "STARTER", art = F.Art, color = Color3.fromRGB(255, 214, 70) },
@@ -562,6 +586,7 @@ end
 local function refresh()
 	refreshStarter()
 	refreshPasses()
+	refreshShield()
 	local ring = (player:GetAttribute("Ring") or 1) :: number
 	for i, pack in ipairs(Shop.MoneyPacks) do
 		cashAmounts[i].Text = "+$" .. Format.Short(Config.MoneyPackAmount(pack.Base, ring))
@@ -586,7 +611,7 @@ task.spawn(function()
 end)
 
 player.AttributeChanged:Connect(function(name)
-	if win.isOpen() and (name == "Ring" or name == "StarterBought" or name == "StarterEnds" or string.sub(name, 1, 5) == "Pass_") then
+	if win.isOpen() and (name == "Ring" or name == "Shields" or name == "StarterBought" or name == "StarterEnds" or string.sub(name, 1, 5) == "Pass_") then
 		refresh()
 	end
 end)

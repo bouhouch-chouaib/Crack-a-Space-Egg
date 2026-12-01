@@ -264,7 +264,7 @@ end
 local fuel = Config.JetpackFuel(1)
 local lastJump = 0
 local sentState = 0
-local pushedUntil = 0 -- après un coup de batte, on laisse l'élan agir
+local pushedUntil = 0 -- après un coup de monstre, on laisse l'élan agir
 local CARPET = Config.Gear.Carpet
 
 local function maxFuel(): number
@@ -381,7 +381,7 @@ Remotes.DrillHit.OnClientEvent:Connect(function(rock: BasePart?, _by: Player, _d
 	end
 end)
 
--- Coup de batte reçu (GearService) ou coup d'un monstre (MonsterService, source « monster ») :
+-- Coup d'un monstre reçu (MonsterService, source « monster ») :
 -- on est repoussé, le réservoir plein pour pouvoir se rattraper
 Remotes:WaitForChild("Gear").OnClientEvent:Connect(function(kind: string, push: Vector3, _who: string?, source: string?)
 	local character = player.Character

@@ -152,7 +152,6 @@ end)
 -- Bouton FORER des téléphones (Mobile.client) : tant qu'il est enfoncé, on fore la roche la plus proche
 -- à portée (attribut local DrillHeld). Roche à portée : attribut local RockNear (bouton et guide), 5 fois par seconde.
 local lastNear = 0
-local lastSwingAsk = 0
 
 -- BOUCLE PAR IMAGE ----------------------------------------------------------
 
@@ -177,13 +176,7 @@ RunService.RenderStepped:Connect(function()
 		and not player:GetAttribute("PlacingEgg")
 		and game:GetService("GuiService").SelectedObject == nil
 	local asked = drilling or player:GetAttribute("DrillHeld") == true or padDrill
-	-- batte en main (GearService) : le même geste donne un coup de batte au lieu de forer (GearBar.client)
-	local batHeld = character:GetAttribute("BatHeld") == true
-	if batHeld and asked and os.clock() - lastSwingAsk > 0.15 then
-		lastSwingAsk = os.clock()
-		player:SetAttribute("SwingAsk", lastSwingAsk)
-	end
-	local wantDrill = asked and not full and not batHeld
+	local wantDrill = asked and not full
 	local hitPart, hitPos, tooFar = nil, nil, nil
 	if wantDrill then
 		hitPart, hitPos, tooFar = findTarget(if drilling then pointer else nil)

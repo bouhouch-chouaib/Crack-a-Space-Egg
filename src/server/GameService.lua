@@ -62,7 +62,6 @@ local function sync(player: Player)
 	player:SetAttribute("Trail", d.trail or 0) -- traînée portée (monde complété dans l'Index, Trails.client)
 	player:SetAttribute("TunnelTier", d.tunnel or 0)
 	player:SetAttribute("Suit", d.suit or 1)
-	player:SetAttribute("Bat", d.bat or 0)
 	player:SetAttribute("Shields", d.shields or 0)
 	for key, level in pairs(d.machine or {}) do
 		player:SetAttribute("Mach_" .. key, level)
@@ -484,7 +483,7 @@ function GameService.Start()
 		end
 		if step == "tip" then
 			local known = type(key) == "string"
-				and (Config.Guide.Tips[key] or string.match(key, "^drill%d%d?$") or string.match(key, "^tunnel%d%d?$") or string.match(key, "^suit%d%d?$") or string.match(key, "^bat%d$"))
+				and (Config.Guide.Tips[key] or string.match(key, "^drill%d%d?$") or string.match(key, "^tunnel%d%d?$") or string.match(key, "^suit%d%d?$"))
 			if known and not d.tips[key] then
 				d.tips[key] = true
 				player:SetAttribute("Tip_" .. key, true)

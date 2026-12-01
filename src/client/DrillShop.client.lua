@@ -6,11 +6,12 @@
 -- Un onglet par famille d'outils :
 --   DRILLS   : les 11 foreuses (la vraie foreuse, avec le skin porté)
 --   SUITS    : les combinaisons (casque et plastron sur un buste, shared/SuitModel)
---   GEAR     : les objets (Config.Gear) : battes en $, tapis, bottes, grappin et bouclier en Robux
 --   SKINS    : apparences de foreuse (Config.DrillSkins), en $ ou en Robux pour les premium ; la première carte
 --              ouvre les skins de base (fenêtre BaseSkinUI.client)
 --   UPGRADES : le scanner (chance des œufs rares)
--- Le serveur décide de tout : BuyDrill, BuySuit, BuyUpgrade, Remotes.Gear, Remotes.DrillShop (skins).
+-- (1er déc. : plus d'onglet GEAR ; les battes sont retirées du jeu, tapis, bottes, grappin et bouclier ne se
+-- vendent plus que dans le STORE)
+-- Le serveur décide de tout : BuyDrill, BuySuit, BuyUpgrade, Remotes.DrillShop (skins).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +21,6 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
 local DrillSkin = require(ReplicatedStorage.Shared:WaitForChild("DrillSkin"))
-local GearModel = require(ReplicatedStorage.Shared:WaitForChild("GearModel"))
 local SuitModel = require(ReplicatedStorage.Shared:WaitForChild("SuitModel"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Prices = require(script.Parent:WaitForChild("Prices"))
@@ -98,7 +98,6 @@ end
 local TABS = {
 	{ key = "Drills", text = "DRILLS", art = "UpDrill", color = "Orange" },
 	{ key = "Suits", text = "SUITS", art = "Suit", color = "Blue" },
-	{ key = "Gear", text = "GEAR", art = "Gear", color = "Red" },
 	{ key = "Skins", text = "SKINS", art = "Sparkles", color = "Pink" },
 	{ key = "Upgrades", text = "UPGRADES", art = "UpScanner", color = "Teal" },
 }
@@ -431,98 +430,10 @@ local function refreshSuits()
 	end
 end
 
--- PAGE GEAR --------------------------------------------------------------------------------------
-local gearRefresh: { () -> () } = {}
-
-local function gearCard(order: number, name: string, art: string, color: Color3, robux: boolean): Card
-	local card = makeCard("Gear", order, string.upper(name), color, { robux = robux, premium = robux })
-	local model = GearModel.Detailed(art)
-	model:PivotTo(CFrame.Angles(0, 0.6, 0))
-	frameModel(card.view, model)
-	return card
-end
-
 local function showRobuxIcon(card: Card, visible: boolean)
 	local icon = card.button:FindFirstChild("Robux", true)
 	if icon and icon:IsA("GuiObject") then
 		icon.Visible = visible
-	end
-end
-
-for tier, b in ipairs(Config.Bats) do
-	local card = gearCard(tier, b.Name, b.Art, b.Color, false)
-	card.sub.Text = ("BAT %d"):format(tier)
-	setStat(card, ("{Lightning} Stun %ds"):format(b.Stun))
-	card.button.MouseButton1Click:Connect(function()
-		if card.mode == "buy" then
-			if credits() >= b.Cost then
-				Remotes.Gear:FireServer("buyBat")
-			else
-				UIKit.shake(card.button)
-				UIKit.toast("Not enough $!", "bad")
-			end
-		elseif card.mode == "locked" then
-			UIKit.shake(card.button)
-		end
-	end)
-	table.insert(gearRefresh, function()
-		tierState(card, tier, (player:GetAttribute("Bat") or 0) :: number, b.Cost)
-	end)
-end
-
-for i, key in ipairs(Config.Gear.PassOrder) do
-	local pass
-	for _, p in ipairs(Config.Shop.Passes) do
-		if p.Key == key then
-			pass = p
-		end
-	end
-	local card = gearCard(#Config.Bats + i, pass.Name, pass.Art, Color3.fromRGB(170, 110, 255), true)
-	card.sub.Text = "PREMIUM"
-	setStat(card, pass.Text)
-	card.button.MouseButton1Click:Connect(function()
-		if player:GetAttribute("Pass_" .. key) then
-			return
-		end
-		if pass.Id ~= 0 then
-			MarketplaceService:PromptGamePassPurchase(player, pass.Id)
-		else
-			UIKit.toast("Coming soon!", "info")
-		end
-	end)
-	table.insert(gearRefresh, function()
-		local owned = player:GetAttribute("Pass_" .. key) == true
-		showRobuxIcon(card, not owned)
-		if owned then
-			setButton(card, "worn", "OWNED")
-		else
-			setButton(card, "robux")
-			Prices.Show(card.text, pass.Id, true, pass.Price)
-		end
-	end)
-end
-
-do
-	local shield = Config.Gear.Shield
-	local card = gearCard(#Config.Bats + #Config.Gear.PassOrder + 1, shield.Name, shield.Art, Color3.fromRGB(110, 220, 255), true)
-	card.button.MouseButton1Click:Connect(function()
-		if shield.ProductId ~= 0 then
-			MarketplaceService:PromptProductPurchase(player, shield.ProductId)
-		else
-			UIKit.toast("Coming soon!", "info")
-		end
-	end)
-	table.insert(gearRefresh, function()
-		card.sub.Text = ("YOU HAVE %d"):format((player:GetAttribute("Shields") or 0) :: number)
-		setStat(card, "Saves you once")
-		setButton(card, "robux")
-		Prices.Show(card.text, shield.ProductId, false, shield.Robux)
-	end)
-end
-
-local function refreshGear()
-	for _, f in ipairs(gearRefresh) do
-		f()
 	end
 end
 
@@ -632,8 +543,6 @@ function refreshAll()
 		refreshDrills()
 	elseif currentTab == "Suits" then
 		refreshSuits()
-	elseif currentTab == "Gear" then
-		refreshGear()
 	elseif currentTab == "Skins" then
 		refreshSkins()
 	else
@@ -694,7 +603,7 @@ player.AttributeChanged:Connect(function(name)
 		end
 		lastDrill = now
 		refreshAll()
-	elseif name == "Credits" or name == "Lvl_Scanner" or name == "DrillSkin" or name == "Bat" or name == "Shields" or name:sub(1, 5) == "Pass_" then
+	elseif name == "Credits" or name == "Lvl_Scanner" or name == "DrillSkin" or name:sub(1, 5) == "Pass_" then
 		refreshAll()
 	end
 end)
