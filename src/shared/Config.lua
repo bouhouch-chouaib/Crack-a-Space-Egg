@@ -185,7 +185,10 @@ Config.Monsters = {
 	ReturnTime = 20, -- secondes au plus pour y retourner, puis il reprend sa promenade où elle en est
 	LungeDistance = 22, -- studs (en plus de son rayon) : il bondit en claquant des mâchoires (effet seul)
 	Emerge = 1.1, -- secondes où il se tourne vers le voleur et rugit avant de foncer (on a le temps de fuir)
-	CatchRadius = 6, -- en plus de son rayon
+	-- Distance à laquelle il attrape le joueur : CatchScale × sa taille + CatchRadius (3 déc. : avant, la moitié de
+	-- sa taille + 6 studs, il attrapait de trop loin ; un monstre de 16 studs attrapait à 14, maintenant à 6,8)
+	CatchScale = 0.3,
+	CatchRadius = 2,
 	MinSpeed = 24, -- studs/s au minimum dans l'espace (sinon vitesse en vol du joueur × Speed) ;
 	-- sur le vaisseau : vitesse à pied du joueur × Speed
 	StunGap = 4, -- secondes après un coup de batte où le monstre ne peut plus être assommé

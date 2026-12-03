@@ -66,19 +66,20 @@ end
 -- APERÇUS 3D FIXES --------------------------------------------------------------------------------
 local drillAssets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Drills")
 
--- Objets qui tournent sur eux-mêmes dans leur carte (onglet, modèle, centre, pose de départ autour du centre)
-local spinners: { { tab: string, model: Model, center: Vector3, offset: CFrame, phase: number } } = {}
+-- Objets qui tournent dans leur carte. C'est la caméra de la vue qui tourne autour de l'objet : le déplacer
+-- lui-même à chaque image faisait une rotation saccadée.
+local spinners: { { tab: string, view: ViewportFrame, cam: Camera, center: Vector3, dist: number, phase: number } } = {}
 
 -- Cadre l'objet posé dans la vue : caméra de trois quarts, un peu au-dessus, l'objet entier dans l'image.
 -- spinTab : l'objet tourne lentement tant que cet onglet est affiché
 local function frameModel(view: ViewportFrame, model: Model, zoom: number?, spinTab: string?)
 	model.Parent = view
 	local cf, size = model:GetBoundingBox()
-	if spinTab then
-		table.insert(spinners, { tab = spinTab, model = model, center = cf.Position, offset = CFrame.new(cf.Position):ToObjectSpace(model:GetPivot()), phase = #spinners * 0.7 })
-	end
 	local cam = new("Camera", { FieldOfView = 30, Parent = view })
 	local dist = size.Magnitude / 2 / math.tan(math.rad(15)) * (zoom or 1.02)
+	if spinTab then
+		table.insert(spinners, { tab = spinTab, view = view, cam = cam, center = cf.Position, dist = dist, phase = #spinners * 0.7 })
+	end
 	cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, 0.22, 1).Unit * dist, cf.Position)
 	view.CurrentCamera = cam
 end
@@ -458,9 +459,13 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local t = os.clock()
+	local left, right = win.frame.AbsolutePosition.X, win.frame.AbsolutePosition.X + win.frame.AbsoluteSize.X
 	for _, s in ipairs(spinners) do
-		if s.tab == currentTab and s.model.Parent then
-			s.model:PivotTo(CFrame.new(s.center) * CFrame.Angles(0, t * 0.9 + s.phase, 0) * s.offset)
+		-- seulement les cartes à l'écran
+		local x = s.view.AbsolutePosition.X
+		if s.tab == currentTab and x + s.view.AbsoluteSize.X > left and x < right then
+			local a = -(t * 0.9 + s.phase)
+			s.cam.CFrame = CFrame.lookAt(s.center + Vector3.new(math.sin(a) * 0.975, 0.22, math.cos(a) * 0.975).Unit * s.dist, s.center)
 		end
 	end
 end)

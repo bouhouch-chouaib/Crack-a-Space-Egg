@@ -129,6 +129,11 @@ local function moveOf(m: Monster): string
 	return M.Kinds[m.ring].Move or "Float"
 end
 
+-- Distance (du centre du monstre) à laquelle il attrape un joueur
+local function catchRange(m): number
+	return m.size * M.CatchScale + M.CatchRadius
+end
+
 local function footOf(m: Monster): number
 	return (M.Kinds[m.ring].Foot or 0.35) * m.size
 end
@@ -321,7 +326,7 @@ function MonsterService.Stun(pos: Vector3, range: number, seconds: number): stri
 	local t = now()
 	local name = nil
 	for _, m in pairs(monsters) do
-		if m.state == "Chase" and t >= (m.stunReady or 0) and (m.pos - pos).Magnitude <= m.size / 2 + M.CatchRadius + range then
+		if m.state == "Chase" and t >= (m.stunReady or 0) and (m.pos - pos).Magnitude <= catchRange(m) + range then
 			m.stunUntil = t + seconds
 			m.stunReady = t + seconds + M.StunGap
 			m.folder:SetAttribute("Stunned", m.stunUntil)
@@ -458,12 +463,12 @@ local function step(dt: number)
 				-- tutoriel : tant que sa première créature n'est pas née, il le talonne sans le rattraper
 				local pd = DataService.Get(player)
 				local safeTrip = pd ~= nil and (pd.guide or 0) < Config.Guide.SafeUntil
-				local reach = if safeTrip then math.max(0, dist - (m.size / 2 + M.CatchRadius + Config.Guide.SafeGap)) else dist
+				local reach = if safeTrip then math.max(0, dist - (catchRange(m) + Config.Guide.SafeGap)) else dist
 				if dist > 0.01 then
 					m.look = m.look:Lerp(delta.Unit, math.min(1, dt * 4)).Unit
 					m.pos += delta.Unit * math.min(reach, speed * dt)
 				end
-				if not safeTrip and (target - m.pos).Magnitude <= m.size / 2 + M.CatchRadius then
+				if not safeTrip and (target - m.pos).Magnitude <= catchRange(m) then
 					caught(m)
 					continue
 				end
