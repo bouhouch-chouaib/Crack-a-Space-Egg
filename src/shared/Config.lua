@@ -1747,13 +1747,15 @@ Config.Hatch = {
 	KeepOut = { Spawn = 4 }, -- (le bouton d'agrandissement, dans l'enclos, est remplacé par le panneau PenSign, dehors)
 	-- Revenu d'une créature en $/s = SlotIncome[rang dans l'anneau] × RingIncome[anneau] × taille²
 	-- (Config.PetSizes : de ×1 pour une taille normale à ×9 pour la plus grosse Large) × mutation (Config.Mutations)
-	-- × stade de fusion. Les 6 créatures d'un anneau se tiennent (×12 entre la 1re et la 6e) : la 6e d'un
-	-- anneau rapporte 3 fois moins que la 1re de l'anneau suivant. Avant le 15 nov., l'écart dans un
-	-- anneau était de ×6 000 et tout reposait sur un tirage.
-	-- Exemples (taille 1, sans mutation) : anneau 1 = 10 / 16 / 30 / 45 / 80 / 120 $/s ; anneau 2 = 356 à 4,3K ;
-	-- anneau 7 = 20 Md à 240 Md.
+	-- × stade de fusion. Les 6 créatures d'un anneau se tiennent (×12 entre la 1re et la 6e). Avant le 15 nov.,
+	-- l'écart dans un anneau était de ×6 000 et tout reposait sur un tirage.
+	-- RingIncome : ×10 d'un anneau au suivant (3 déc., Chouaib ; avant ×35, qui faisait payer les foreuses en
+	-- quelques minutes dès l'anneau 2). Les meilleures créatures d'un anneau rapportent un peu plus que les plus
+	-- communes du suivant.
+	-- Exemples (taille 1, sans mutation) : anneau 1 = 10 / 16 / 30 / 45 / 80 / 120 $/s ; anneau 2 = 100 à 1,2K ;
+	-- anneau 7 = 10 M à 120 M.
 	SlotIncome = { 2, 3.2, 6, 9, 16, 24 },
-	RingIncome = { 5, 178, 6300, 224000, 7.9e6, 2.8e8, 1e10, 3.55e11, 1.26e13, 4.47e14, 1.58e16, 5.6e17, 1.98e19, 7e20 },
+	RingIncome = { 5, 50, 500, 5e3, 5e4, 5e5, 5e6, 5e7, 5e8, 5e9, 5e10, 5e11, 5e12, 5e13 },
 	-- Secondes entre l'appui sur « Hatch » et l'éclatement, selon la rareté : l'œuf se charge (tremble,
 	-- brille, se fissure de rayons, s'élève...) de plus en plus longtemps et fort (HatchFx)
 	-- 30 nov. : nettement plus long pour les plus rares (avant : 1,6 à 6,8 s), et une mutation ou une grande
@@ -2462,7 +2464,7 @@ Config.Mobile = {
 -- "ring" = tirage normal de l'anneau ; "mystery" = le même tirage, présenté comme un œuf mystère (jour 2). Toujours
 -- gratuit : jamais d'œuf ni de créature contre des Robux.
 -- Money est en « secondes de revenu de base » de l'anneau le plus lointain atteint
--- (Config.Hatch.RingIncome) : 600 = 3K $ dans l'anneau 1, 107K $ dans l'anneau 2... Elle reste
+-- (Config.Hatch.RingIncome) : 600 = 3K $ dans l'anneau 1, 30K $ dans l'anneau 2... Elle reste
 -- intéressante à toutes les étapes. Les journées changent à minuit UTC.
 Config.Rewards = {
 	Daily = {
