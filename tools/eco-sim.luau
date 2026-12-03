@@ -2,31 +2,44 @@
 -- et dit à quel moment un joueur atteint chaque anneau, chaque foreuse et chaque soufflerie.
 -- À lancer depuis la racine du dépôt, après chaque changement de prix ou de courbe :
 --     lune run tools/eco-sim
---     lune run tools/eco-sim 0.6     (part du temps passée dans la soufflerie, 0.4 par défaut)
+--     lune run tools/eco-sim 0.6         (part du temps passée dans la soufflerie, 0.4 par défaut)
+--     lune run tools/eco-sim 0.4 6       (s'arrête quand le joueur a acheté la 6e foreuse)
+-- Ou dans Studio (sans lune) : coller ce fichier dans la barre de commande ou ropilot_edit_ctx_run_command ;
+-- les réglages sont alors ceux de STUDIO_ARGS ci-dessous.
 -- Le joueur simulé : il fore un œuf par voyage dans l'anneau et le type d'astéroïde qui rapportent le
 -- plus par seconde de voyage (parmi ceux à sa portée), garde ses meilleures créatures (il vend les
--- autres), achète ce qu'il peut payer (soufflerie, foreuse, puis scanner et machine) et passe
+-- autres), achète ce qu'il peut payer (soufflerie, foreuse, agrandissement de la base) et passe
 -- TUNNEL_SHARE de son temps dans sa soufflerie. Pas de Robux, pas de
 -- potions, pas de fusion, pas de récompenses du jour : c'est le rythme d'un joueur gratuit régulier.
 -- Les monstres, le froid et les chutes ne sont pas simulés (un vrai joueur perd quelques voyages).
+-- 3 déc. : la chance vient des foreuses (Config.DrillLuck, plus de Scanner), la base s'agrandit (Config.PenCost,
+-- une place de plus par niveau) ; plus d'achats de l'incubateur (il n'a plus de bouton dans le jeu).
 
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
-local process = require("@lune/process")
-local roblox = require("@lune/roblox")
+local STUDIO_ARGS = { 0.4, 6 } -- dans Studio : part du temps dans la soufflerie, foreuse où s'arrêter
 
-local Config = luau.load(fs.readFile("src/shared/Config.lua"), {
-	debugName = "Config",
-	environment = { Color3 = roblox.Color3, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = roblox.Enum },
-})()
+local Config, args
+if game then
+	Config = require(game:GetService("ReplicatedStorage").Shared.Config:Clone()) -- (copie : toujours la version du moment)
+	args = STUDIO_ARGS
+else
+	local fs = require("@lune/fs")
+	local luau = require("@lune/luau")
+	local process = require("@lune/process")
+	local roblox = require("@lune/roblox")
+	Config = luau.load(fs.readFile("src/shared/Config.lua"), {
+		debugName = "Config",
+		environment = { Color3 = roblox.Color3, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = roblox.Enum },
+	})()
+	args = process.args
+end
 
-local TUNNEL_SHARE = tonumber(process.args[1]) or 0.4 -- part du temps dans la soufflerie (une fois achetée)
+local TUNNEL_SHARE = tonumber(args[1]) or 0.4 -- part du temps dans la soufflerie (une fois achetée)
+local STOP_DRILL = tonumber(args[2]) -- s'arrêter à l'achat de cette foreuse (sinon : HOURS heures)
 local RUNS = 25
 local HOURS = 1400
 local OVERHEAD = 14 -- secondes perdues par voyage (viser, poser l'œuf, appuyer sur Hatch...)
 local BASE_WALK = 60 -- studs à pied entre la base et le bout du quai
 local BOOST_GRAB = 0.5 -- part des bonus x2 de la soufflerie attrapés
-local RESERVE = 2 -- scanner et machine : achetés seulement si on garde ce multiple du prix
 
 local J = Config.Jetpack
 local H = Config.Hatch
@@ -124,17 +137,17 @@ local function farthest(level: number): number
 	return ring
 end
 
-type Run = { rings: { number }, drills: { number }, tunnels: { number }, marks: { [number]: { level: number, income: number } } }
+type Run = { rings: { number }, drills: { number }, tunnels: { number }, pens: { number }, marks: { [number]: { level: number, income: number } } }
 local MARKS = { 600, 1800, 3600, 2 * 3600, 5 * 3600, 10 * 3600, 24 * 3600, 48 * 3600, 72 * 3600, 120 * 3600, 180 * 3600, 250 * 3600, 350 * 3600, 480 * 3600, 640 * 3600, 900 * 3600, 1300 * 3600 }
 
 local function play(): Run
 	local t, credits, xp = 0, 0, 0
-	local drill, tunnel, scanner, mSpeed, mLuck, mMut = 1, 0, 0, 0, 0, 0
+	local drill, tunnel, pen = 1, 0, 1
 	local pets: { number } = {} -- revenus des créatures posées
 	local pending: { { at: number, income: number } } = {} -- œufs en incubation
 	local seen: { [string]: boolean } = {}
 	local tunnelTime = 0
-	local run: Run = { rings = {}, drills = { 0 }, tunnels = {}, marks = {} }
+	local run: Run = { rings = {}, drills = { 0 }, tunnels = {}, pens = { 0 }, marks = {} }
 	local nextMark = 1
 
 	local function income(): number
@@ -152,7 +165,7 @@ local function play(): Run
 			if pending[i].at <= t + dt then
 				local v = pending[i].income
 				table.remove(pending, i)
-				if #pets < H.Slots then
+				if #pets < H.Slots + Config.PenLevel(pen).Slots then
 					table.insert(pets, v)
 				else
 					table.sort(pets)
@@ -193,31 +206,22 @@ local function play(): Run
 					credits += Config.Guide.Reward.Money * H.RingIncome[1] -- récompense de fin de tutoriel
 				end
 			end
-			if scanner < Config.Upgrades.Scanner.Max and credits >= Config.UpgradeCost("Scanner", scanner) * RESERVE then
-				credits -= Config.UpgradeCost("Scanner", scanner)
-				scanner += 1
-				bought = true
-			end
-			if mSpeed < Config.Machine.Max and credits >= Config.MachineCost("Speed", mSpeed) * RESERVE then
-				credits -= Config.MachineCost("Speed", mSpeed)
-				mSpeed += 1
-				bought = true
-			end
-			if mLuck < Config.Machine.Max and credits >= Config.MachineCost("Luck", mLuck) * RESERVE then
-				credits -= Config.MachineCost("Luck", mLuck)
-				mLuck += 1
-				bought = true
-			end
-			if mMut < Config.Machine.Max and credits >= Config.MachineCost("Mutation", mMut) * RESERVE then
-				credits -= Config.MachineCost("Mutation", mMut)
-				mMut += 1
+			if Config.Pen.Levels[pen + 1] and credits >= Config.PenCost(pen + 1) then
+				credits -= Config.PenCost(pen + 1)
+				pen += 1
+				run.pens[pen] = t
 				bought = true
 			end
 		end
 	end
 
 	local first = true
-	while t < HOURS * 3600 do
+	local steps = 0
+	while t < HOURS * 3600 and not (STOP_DRILL and drill >= STOP_DRILL) do
+		steps += 1
+		if game and steps % 400 == 0 then
+			task.wait() -- dans Studio : ne pas figer l'éditeur
+		end
 		local level = Config.JetpackLevel(xp)
 		-- soufflerie : par tranches d'une minute, jusqu'à sa part du temps
 		if tunnel >= 1 and tunnelTime < TUNNEL_SHARE * t then
@@ -248,14 +252,11 @@ local function play(): Run
 			run.rings[best] = t
 		end
 		local rarity = pick(Config.RockChances(best, bestRock))
-		local mutation = Config.RollMutation(dice :: any, Config.Luck(scanner) * Config.MachineMutation(mMut))
+		local mutation = Config.RollMutation(dice :: any, Config.DrillLuck(drill))
 		if first then
 			rarity = Config.Guide.FirstRarity
 			mutation = nil
 			first = false
-		end
-		if Config.Eggs[best][rarity + 1] and math.random() < Config.MachineLuck(mLuck) then
-			rarity += 1
 		end
 		local value = Config.CreatureIncome(best, rarity, petSize(), mutation)
 		local key = best .. ":" .. rarity
@@ -265,7 +266,7 @@ local function play(): Run
 		end
 		-- (1er déc.) plus de machine : la roche est posée dans la base et incube selon sa rareté affichée,
 		-- plus vite avec le Turbo Motor de l'incubateur
-		local incubation = H.Time[Config.RarityOf(best, rarity)] * Config.Machine.Tracks.Speed.PerLevel ^ mSpeed
+		local incubation = H.Time[Config.RarityOf(best, rarity)]
 		table.insert(pending, { at = t + incubation, income = value })
 		shop()
 	end
@@ -291,7 +292,7 @@ local function column(get: (Run) -> number?): number?
 	return median(list)
 end
 
-print(("Simulation : %d parties de %d h, %d %% du temps dans la soufflerie (médianes)"):format(RUNS, HOURS, TUNNEL_SHARE * 100))
+print(("Simulation : %d parties %s, %d %% du temps dans la soufflerie (médianes)"):format(RUNS, if STOP_DRILL then ("jusqu'à la foreuse %d"):format(STOP_DRILL) else ("de %d h"):format(HOURS), TUNNEL_SHARE * 100))
 print("")
 print("ANNEAU                 premier œuf   niveau du palier")
 for k, ring in ipairs(Config.Rings) do
@@ -314,6 +315,13 @@ for k, tu in ipairs(J.Tunnels) do
 	end)), short(tu.Cost), short(tu.XP)))
 end
 print("")
+print("BASE                   achetée à     prix       places")
+for k = 2, #Config.Pen.Levels do
+	print(("%2d agrandissement      %s        $%-8s %d"):format(k - 1, clock(column(function(r)
+		return r.pens[k]
+	end)), short(Config.PenCost(k)), H.Slots + Config.PenLevel(k).Slots))
+end
+print("")
 print("TEMPS DE JEU    niveau    revenu par seconde")
 for i, s in ipairs(MARKS) do
 	local level = column(function(r)
@@ -322,5 +330,7 @@ for i, s in ipairs(MARKS) do
 	local inc = column(function(r)
 		return r.marks[i] and r.marks[i].income
 	end)
-	print(("%s         Lv %-5d  $%s"):format(clock(s), level or 0, short(inc or 0)))
+	if level then -- (partie arrêtée avant : rien à montrer)
+		print(("%s         Lv %-5d  $%s"):format(clock(s), level, short(inc or 0)))
+	end
 end
