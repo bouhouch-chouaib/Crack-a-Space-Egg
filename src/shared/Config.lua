@@ -728,6 +728,14 @@ Config.Jetpack = {
 		{ Name = "Phantom Vortex", Cost = 2.5e26, XP = 12000000000, Color = Color3.fromRGB(120, 240, 220) }, -- fin de partie (anneau 14)
 	},
 }
+-- Prix provisoires des souffleries (3 déc., Chouaib) : calés sur ceux des foreuses, pour que le joueur ait toujours
+-- une amélioration à portée. La soufflerie n se compare à la foreuse n + 1 : la 2e coûte 10 % de plus que la
+-- 3e foreuse, la 3e 10 % de moins que la 4e, puis on alterne. La 1re garde son prix (5 000 $, celle du tutoriel).
+-- (Ils remplacent les prix écrits ci-dessus ; ceux des foreuses sont fixés plus haut, Config.Drills.)
+for n = 2, #Config.Jetpack.Tunnels do
+	local drill = Config.Drills[n + 1] or Config.Drills[#Config.Drills]
+	Config.Jetpack.Tunnels[n].Cost = math.floor(drill.Cost * (if n % 2 == 0 then 1.1 else 1 / 1.1) + 0.5)
+end
 
 -- Table de la courbe d'XP, remplie au fur et à mesure : xpNeed[L] = XP du niveau L au niveau L+1,
 -- xpTotal[L] = XP totale pour arriver au niveau L (xpTotal[1] = 0)
@@ -2431,17 +2439,18 @@ Config.Mobile = {
 -- Ce qui fait revenir : connexion quotidienne (7 jours qui reprennent au début ; un jour manqué =
 -- retour au jour 1), cadeaux de temps de jeu (cumulé sur la journée), 3 quêtes du jour, codes,
 -- bonus du groupe Roblox, boost gratuit contre une pub.
--- Une récompense : { Money = unités, Luck / MoneyBoost / JetXP = minutes de potion, Egg = "best" ou "ring" }.
+-- Une récompense : { Money = unités, Luck / MoneyBoost / JetXP = minutes de potion, Egg = "best", "ring" ou "mystery" }.
 -- Egg (2 déc.) : un œuf offert, de l'anneau le plus lointain atteint. Il arrive comme une roche à poser dans sa
 -- base (RewardService). "best" = la créature la plus rare de cet anneau (l'œuf « légendaire » du jour 7) ;
--- "ring" = tirage normal de l'anneau. Toujours gratuit : jamais d'œuf ni de créature contre des Robux.
+-- "ring" = tirage normal de l'anneau ; "mystery" = le même tirage, présenté comme un œuf mystère (jour 2). Toujours
+-- gratuit : jamais d'œuf ni de créature contre des Robux.
 -- Money est en « secondes de revenu de base » de l'anneau le plus lointain atteint
 -- (Config.Hatch.RingIncome) : 600 = 3K $ dans l'anneau 1, 107K $ dans l'anneau 2... Elle reste
 -- intéressante à toutes les étapes. Les journées changent à minuit UTC.
 Config.Rewards = {
 	Daily = {
 		{ Money = 600 },
-		{ Luck = 10 },
+		{ Egg = "mystery" }, -- jour 2 : un œuf mystère (3 déc. ; avant : x2 Luck 10 min)
 		{ Money = 1200 },
 		{ MoneyBoost = 10 },
 		{ Money = 2400 },

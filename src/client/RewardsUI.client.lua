@@ -56,9 +56,10 @@ end
 -- Récompense -> (icône, texte court), dans l'ordre : $ puis potions
 local function rewardLines(r): { { art: string, text: string, color: Color3 } }
 	local out = {}
-	-- un œuf offert : « best » = l'œuf légendaire du jour 7
+	-- un œuf offert : « best » = l'œuf légendaire du jour 7, « mystery » = l'œuf mystère du jour 2
 	if r.egg then
-		table.insert(out, { art = "Egg", text = if r.egg == "best" then "LEGENDARY EGG" else "Egg", color = GOLD })
+		local text = if r.egg == "best" then "LEGENDARY EGG" elseif r.egg == "mystery" then "MYSTERY EGG" else "Egg"
+		table.insert(out, { art = "Egg", text = text, color = if r.egg == "mystery" then Color3.fromRGB(205, 150, 255) else GOLD })
 	end
 	if r.money then
 		table.insert(out, { art = "Cash", text = "$" .. Format.Short(r.money), color = UIKit.Money })
