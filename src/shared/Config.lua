@@ -729,12 +729,15 @@ Config.Jetpack = {
 	},
 }
 -- Prix provisoires des souffleries (3 déc., Chouaib) : calés sur ceux des foreuses, pour que le joueur ait toujours
--- une amélioration à portée. La soufflerie n se compare à la foreuse n + 1 : la 2e coûte 10 % de plus que la
--- 3e foreuse, la 3e 10 % de moins que la 4e, puis on alterne. La 1re garde son prix (5 000 $, celle du tutoriel).
+-- une amélioration à portée. La soufflerie n se compare à la foreuse n + 1 : la 2e coûte TunnelGap de plus que
+-- la 3e foreuse, la 3e TunnelGap de moins que la 4e, puis on alterne. La 1re garde son prix (5 000 $, celle du
+-- tutoriel). TunnelGap : 25 % depuis le 3 déc. (10 % au départ, pas assez d'écart).
 -- (Ils remplacent les prix écrits ci-dessus ; ceux des foreuses sont fixés plus haut, Config.Drills.)
+Config.Jetpack.TunnelGap = 1.25
 for n = 2, #Config.Jetpack.Tunnels do
 	local drill = Config.Drills[n + 1] or Config.Drills[#Config.Drills]
-	Config.Jetpack.Tunnels[n].Cost = math.floor(drill.Cost * (if n % 2 == 0 then 1.1 else 1 / 1.1) + 0.5)
+	local gap = Config.Jetpack.TunnelGap
+	Config.Jetpack.Tunnels[n].Cost = math.floor(drill.Cost * (if n % 2 == 0 then gap else 1 / gap) + 0.5)
 end
 
 -- Table de la courbe d'XP, remplie au fur et à mesure : xpNeed[L] = XP du niveau L au niveau L+1,
