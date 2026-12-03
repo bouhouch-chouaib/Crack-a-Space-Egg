@@ -484,10 +484,12 @@ Config.Drills = {
 	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow"),
 	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova"),
 }
--- Prix provisoires (3 déc., Chouaib) : la 3e à 50 000 $, puis ×3, ×5, ×3, ×5... d'une foreuse à la suivante ;
--- à partir de la 8e, les écarts grandissent : ×8, ×10, ×8... (11,25 M pour la 7e, 90 M la 8e, 900 M la 9e...
--- 460 T la 15e). Ils remplacent les prix écrits ci-dessus à partir de la 3e.
-Config.DrillPrice = { Start = 50000, Steps = { 3, 5 }, BigFrom = 8, BigSteps = { 8, 10 } }
+-- Prix (3 déc., Chouaib) : la 3e à 50 000 $, puis ×15, ×20, ×15... d'une foreuse à la suivante ; à partir de la 8e,
+-- ×14, ×22, ×14... Réglés avec tools/eco-sim.luau pour viser la 6e foreuse vers 1 h de jeu et la dernière vers
+-- 50 h (simulation : 6e à 1,0 h, 10e à 8 h, 15e à 53 h ; anneau 5 à 1,4 h, anneau 11 à 25 h, anneau 13 à 47 h).
+-- Les souffleries et la base suivent ces prix (Config.Jetpack.Tunnels plus bas, Config.PenCost). Ils remplacent les
+-- prix écrits ci-dessus à partir de la 3e.
+Config.DrillPrice = { Start = 50000, Steps = { 15, 20 }, BigFrom = 8, BigSteps = { 14, 22 } }
 do
 	local P = Config.DrillPrice
 	local cost = P.Start

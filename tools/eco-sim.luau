@@ -33,9 +33,14 @@ else
 	args = process.args
 end
 
+-- Réglage de l'économie à tester sans toucher à Config.lua (Studio : _G.ECO_TUNE = function(Config) ... end)
+if _G.ECO_TUNE then
+	_G.ECO_TUNE(Config)
+end
+
 local TUNNEL_SHARE = tonumber(args[1]) or 0.4 -- part du temps dans la soufflerie (une fois achetée)
 local STOP_DRILL = tonumber(args[2]) -- s'arrêter à l'achat de cette foreuse (sinon : HOURS heures)
-local RUNS = 25
+local RUNS = _G.ECO_RUNS or 25
 local HOURS = 1400
 local OVERHEAD = 14 -- secondes perdues par voyage (viser, poser l'œuf, appuyer sur Hatch...)
 local BASE_WALK = 60 -- studs à pied entre la base et le bout du quai
@@ -334,3 +339,17 @@ for i, s in ipairs(MARKS) do
 		print(("%s         Lv %-5d  $%s"):format(clock(s), level, short(inc or 0)))
 	end
 end
+
+-- Résumé pour les outils de réglage (médianes, en secondes) ; ignoré par lune
+local summary = { drills = {}, rings = {}, tunnels = {} }
+for k = 2, #Config.Drills do
+	summary.drills[k] = column(function(r)
+		return r.drills[k]
+	end)
+end
+for k = 1, #Config.Rings do
+	summary.rings[k] = column(function(r)
+		return r.rings[k]
+	end)
+end
+return summary
