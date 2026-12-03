@@ -2380,12 +2380,11 @@ Config.Guide = {
 -- La base du joueur s'agrandit par niveaux achetés en $ (panneau devant l'enclos). Règles de Chouaib
 -- (26 nov.) : 10 améliorations avant le maximum, +1 place à chaque amélioration, et un prix qui double à
 -- chaque fois.
--- Prix d'une amélioration = CostBase × 2^(n - 1) × RingIncome de l'anneau le plus loin débloqué (comme les
--- paquets d'argent, Config.MoneyPackAmount). Un prix fixe ne pouvait pas marcher : il ne fait que ×512 entre
--- la première et la dernière amélioration, alors que les revenus font ×35 à chaque anneau.
--- CostBase = 3 000 : la 1re amélioration vaut 125 s du revenu de la créature la plus rare de son anneau
--- (24 × RingIncome par seconde), soit une à deux minutes avec une base pleine ; la 10e en vaut 64 000 s
--- (près de 18 heures de cette créature) : bien au-dessus de ce qu'elle rapporte, quelques heures de jeu.
+-- Prix (3 déc., Chouaib) : fixes, calés sur ceux des foreuses comme les souffleries, pour que le joueur ait toujours
+-- une amélioration à portée. L'amélioration n se place à mi-chemin entre les foreuses n + 1 et n + 2 (moyenne
+-- géométrique, arrondie à deux chiffres) : foreuse, base, foreuse, base... (13 K, 87 K, 340 K... 200 B pour la 10e).
+-- (Avant : CostBase × 2^(n - 1) × revenu de base de l'anneau le plus loin débloqué, qui devenait très cher dès
+-- l'anneau 2 ou 3 par rapport aux foreuses.)
 -- Levels[n] : Size = sol (largeur, profondeur) ; Slots = places en plus pour les œufs et les créatures (en plus
 -- de Config.Hatch.Slots et du passe +5).
 -- 1er déc. : les 6 enclos sont côte à côte au fond de la cour, avec un petit espace entre eux et la place de
@@ -2396,8 +2395,6 @@ Config.Pen = {
 	Upgrades = 10,
 	First = Vector2.new(46, 36),
 	Last = Vector2.new(46, 60),
-	CostBase = 3000,
-	CostGrowth = 2,
 	Levels = {},
 	-- skin de la barrière à chaque niveau (Config.BaseSkins) : il change à chaque agrandissement (3 déc.)
 	Skins = { "Station", "Nebula", "Ocean", "Jungle", "Magma", "Frost", "Gold", "Galaxy", "Rainbow", "Rainbow", "Rainbow" },
@@ -2424,10 +2421,15 @@ function Config.PenLevel(level: number?)
 	return Config.Pen.Levels[math.clamp(math.floor(level or 1), 1, #Config.Pen.Levels)]
 end
 -- Prix pour passer au niveau « level » (2 = première amélioration) quand on a débloqué l'anneau « ring »
-function Config.PenCost(level: number, ring: number?): number
-	local incomes = Config.Hatch.RingIncome
-	local income = incomes[math.clamp(math.floor(ring or 1), 1, #incomes)]
-	return math.floor(Config.Pen.CostBase * Config.Pen.CostGrowth ^ (level - 2) * income + 0.5)
+-- (ring n'est plus utilisé : le prix ne dépend plus de l'anneau ; gardé pour les appels existants)
+function Config.PenCost(level: number, _ring: number?): number
+	local drills = Config.Drills
+	local a = drills[math.clamp(level, 1, #drills)].Cost
+	local b = drills[math.clamp(level + 1, 1, #drills)].Cost
+	local cost = math.sqrt(a * b)
+	-- deux chiffres significatifs (13 K, 87 K, 340 K...)
+	local unit = 10 ^ math.max(0, math.floor(math.log10(cost)) - 1)
+	return math.floor(cost / unit + 0.5) * unit
 end
 
 -- INTERFACE (UIKit) ---------------------------------------------------------------------------------

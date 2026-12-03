@@ -3,7 +3,7 @@
 -- place en plus pour les œufs et les créatures (BoostService.BaseSlots). Niveau gardé dans d.pen.
 -- 3 déc. : chaque niveau a aussi son skin (Config.PenSkin) : barrière, panneaux et décor changent à chaque achat ;
 -- PenUI.client anime l'agrandissement chez tous les joueurs (attribut PenLevel de la base).
--- 10 améliorations ; le prix double à chaque fois et suit l'anneau du joueur (Config.PenCost).
+-- 10 améliorations ; prix fixes, calés sur ceux des foreuses (Config.PenCost).
 -- Remotes.PenUp (RemoteFunction) : ("buy") -> { ok }
 -- Les positions des objets posés sont dans le repère du sol, qui se déplace en grandissant : à l'achat
 -- on les décale pour que rien ne bouge dans le monde. La base libérée revient au niveau 1.

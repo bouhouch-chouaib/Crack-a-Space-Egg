@@ -158,7 +158,7 @@ local function nextCost(p: Player): number?
 	if not LEVELS[levelOf(p) + 1] then
 		return nil
 	end
-	-- le prix suit l'anneau le plus loin débloqué (Config.PenCost)
+	-- prix calé sur ceux des foreuses (Config.PenCost)
 	return Config.PenCost(levelOf(p) + 1, (p:GetAttribute("Ring") or 1) :: number)
 end
 
