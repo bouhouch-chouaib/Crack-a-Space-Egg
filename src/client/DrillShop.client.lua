@@ -1,7 +1,7 @@
 -- ATELIER (WORKSHOP) : ce qui s'achète en $ (docs/Boutique.md). Ouvert au stand ITEMS de la cour
 -- (Remotes.OpenShop). Refait le 2 déc. sur une référence de Chouaib : dans chaque onglet, une rangée de grandes
--- cartes qu'on fait défiler de gauche à droite. Une carte = un objet : son nom, son palier, l'aperçu 3D fixe du
--- vrai objet (plus rien ne tourne), ce qu'il apporte, et un seul bouton qui change d'état (EQUIPPED en bleu,
+-- cartes qu'on fait défiler de gauche à droite. Une carte = un objet : son nom, son palier, l'aperçu 3D du vrai
+-- objet (3 déc. : foreuses et combinaisons tournent lentement sur elles-mêmes), ce qu'il apporte, et un seul bouton qui change d'état (EQUIPPED en bleu,
 -- OWNED en gris, le prix en vert ou en rouge, LOCKED). La carte de l'objet porté a un contour blanc.
 -- Un onglet par famille d'outils :
 --   DRILLS   : les 15 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
@@ -17,6 +17,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
@@ -65,10 +66,17 @@ end
 -- APERÇUS 3D FIXES --------------------------------------------------------------------------------
 local drillAssets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Drills")
 
--- Cadre l'objet posé dans la vue : caméra de trois quarts, un peu au-dessus, l'objet entier dans l'image
-local function frameModel(view: ViewportFrame, model: Model, zoom: number?)
+-- Objets qui tournent sur eux-mêmes dans leur carte (onglet, modèle, centre, pose de départ autour du centre)
+local spinners: { { tab: string, model: Model, center: Vector3, offset: CFrame, phase: number } } = {}
+
+-- Cadre l'objet posé dans la vue : caméra de trois quarts, un peu au-dessus, l'objet entier dans l'image.
+-- spinTab : l'objet tourne lentement tant que cet onglet est affiché
+local function frameModel(view: ViewportFrame, model: Model, zoom: number?, spinTab: string?)
 	model.Parent = view
 	local cf, size = model:GetBoundingBox()
+	if spinTab then
+		table.insert(spinners, { tab = spinTab, model = model, center = cf.Position, offset = CFrame.new(cf.Position):ToObjectSpace(model:GetPivot()), phase = #spinners * 0.7 })
+	end
 	local cam = new("Camera", { FieldOfView = 30, Parent = view })
 	local dist = size.Magnitude / 2 / math.tan(math.rad(15)) * (zoom or 1.02)
 	cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, 0.22, 1).Unit * dist, cf.Position)
@@ -91,7 +99,7 @@ local function showDrill(view: ViewportFrame, tier: number)
 	end
 	DrillSkin.Apply(m, def.Skin, false)
 	m:PivotTo(CFrame.Angles(0, 0.55, math.rad(-28)))
-	frameModel(view, m, 0.92)
+	frameModel(view, m, 0.92, "Drills")
 end
 
 -- ONGLETS ----------------------------------------------------------------------------------------
@@ -256,12 +264,14 @@ local function setButton(card: Card, mode: string, text: string?, affordable: bo
 		color = if affordable then "Green" else "Red"
 		card.text.Text = text or ""
 	elseif mode == "locked" then
+		-- pas encore achetable : son prix, grisé (3 déc. : plus de « LOCKED », on voit les prix à l'avance)
 		color = "Dark"
-		UIKit.setIconText(card.text, "{Lock} LOCKED")
+		card.text.Text = text or ""
 	elseif mode == "max" then
 		color = "Gold"
 		card.text.Text = "MAX"
 	end
+	card.text.TextTransparency = if mode == "locked" then 0.45 else 0
 	UIKit.recolor(card.grad, if UIKit.Colors[color] then color else "Grey")
 	card.glow.Visible = mode == "buy" and affordable == true
 	-- la carte de l'objet porté : contour blanc, comme sur la référence
@@ -298,7 +308,7 @@ local function tierState(card: Card, tier: number, owned: number, cost: number)
 	elseif tier == owned + 1 then
 		setButton(card, "buy", money(cost), credits() >= cost)
 	else
-		setButton(card, "locked")
+		setButton(card, "locked", money(cost))
 	end
 end
 
@@ -356,7 +366,7 @@ for tier, s in ipairs(Config.Suits) do
 	-- le vrai casque et le vrai plastron, sur un buste tourné de trois quarts vers nous
 	local model = SuitModel.Preview(tier)
 	model:PivotTo(CFrame.Angles(0, math.pi - 0.5, 0))
-	frameModel(card.view, model, 0.9)
+	frameModel(card.view, model, 0.9, "Suits")
 	card.button.MouseButton1Click:Connect(function()
 		if card.mode == "buy" then
 			if credits() >= s.Cost then
@@ -441,6 +451,19 @@ for key, t in pairs(tabButtons) do
 		showTab(key)
 	end)
 end
+
+-- Les objets de l'onglet affiché tournent lentement sur eux-mêmes
+RunService.RenderStepped:Connect(function()
+	if not win.isOpen() then
+		return
+	end
+	local t = os.clock()
+	for _, s in ipairs(spinners) do
+		if s.tab == currentTab and s.model.Parent then
+			s.model:PivotTo(CFrame.new(s.center) * CFrame.Angles(0, t * 0.9 + s.phase, 0) * s.offset)
+		end
+	end
+end)
 
 local lastDrill = (player:GetAttribute("Drill") or 1) :: number
 local lastSuit = (player:GetAttribute("Suit") or 1) :: number

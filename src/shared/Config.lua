@@ -482,6 +482,15 @@ Config.Drills = {
 	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow"),
 	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova"),
 }
+-- Prix provisoires (3 déc., Chouaib) : la 3e à 50 000 $, puis ×3, ×5, ×3, ×5... d'une foreuse à la suivante
+-- (150 K, 750 K, 2,25 M, 11,25 M... 569 B pour la 15e). Ils remplacent les prix écrits ci-dessus à partir de la 3e.
+do
+	local cost = 50000
+	for tier = 3, #Config.Drills do
+		Config.Drills[tier].Cost = cost
+		cost *= if tier % 2 == 1 then 3 else 5
+	end
+end
 -- APPARENCES DE FOREUSE (shared/DrillSkin) ---------------------------------------------
 -- 3 déc. : plus d'onglet SKINS ni de skins à acheter. Il ne reste que les 4 apparences portées par les 4 dernières
 -- foreuses (Config.Drills[n].Skin) : couleurs des pièces Body, Trim, Dark, Bit, Glow, et un effet.
