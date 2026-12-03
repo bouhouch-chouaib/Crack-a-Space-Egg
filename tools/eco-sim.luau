@@ -15,7 +15,7 @@
 -- 3 déc. : la chance vient des foreuses (Config.DrillLuck, plus de Scanner), la base s'agrandit (Config.PenCost,
 -- une place de plus par niveau) ; plus d'achats de l'incubateur (il n'a plus de bouton dans le jeu).
 
-local STUDIO_ARGS = { 0.4, 6 } -- dans Studio : part du temps dans la soufflerie, foreuse où s'arrêter
+local STUDIO_ARGS = { 0.4, 25 } -- dans Studio : part du temps dans la soufflerie, foreuse où s'arrêter
 
 local Config, args
 if game then
@@ -33,7 +33,8 @@ else
 	args = process.args
 end
 
--- Réglage de l'économie à tester sans toucher à Config.lua (Studio : _G.ECO_TUNE = function(Config) ... end)
+-- Réglage de l'économie à tester sans toucher à Config.lua (Studio : _G.ECO_TUNE = function(Config) ... end ;
+-- changer Config.DrillPrice, Config.Jetpack.TunnelXP... puis appeler Config.Reprice())
 if _G.ECO_TUNE then
 	_G.ECO_TUNE(Config)
 end

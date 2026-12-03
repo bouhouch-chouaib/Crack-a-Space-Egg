@@ -449,60 +449,87 @@ Config.Derock = {
 }
 
 -- FOREUSES ------------------------------------------------------------------------
--- Une foreuse de départ, puis 14 à acheter une par une (comme les pioches des jeux d'œufs), en $ seulement
+-- Une foreuse de départ, puis 24 à acheter une par une (comme les pioches des jeux d'œufs), en $ seulement
 -- (3 déc. : plus de prix en Robux, pour ne pas payer sa progression). Toutes marchent sur tous les anneaux : une
 -- petite foreuse est juste lente.
+-- 4 déc. (Chouaib) : 25 foreuses au lieu de 15, avec des écarts de puissance et de prix plus petits : il y a
+-- toujours une foreuse à portée. Les 10 nouvelles reprennent le thème des anneaux (Frost, Magma, Void, Hive,
+-- Coral, Thunder, Clockwork, Candy, Mushroom, Jade).
 -- Power = dégâts par seconde de forage (un œuf sort quand on a fait EggHP de dégâts) ; un coup = Power × DrillTick.
--- Modèles (Assets.Drills.Drill<n>) : les 3 premières sont l'ancien modèle retaillé ; de la 4 à la 15, un vrai
--- modèle par foreuse, en rapport avec son nom (3 déc., tools/blender/drills_v2.py ; anciens modèles gardés dans
+-- Les 3 premières gardent leur puissance (tutoriel) ; ensuite elle est multipliée par le même nombre à chaque
+-- foreuse (environ ×1,77) jusqu'à DrillPowerMax pour la dernière, arrondie à deux chiffres.
+-- Modèles (Assets.Drills.Drill<n>) : les 3 premières sont l'ancien modèle retaillé ; ensuite un vrai modèle par
+-- foreuse, en rapport avec son nom (tools/blender/drills_v2.py ; anciens modèles gardés dans
 -- ServerStorage.DrillsV1). Skin : les 4 dernières sont les meilleurs anciens skins devenus de vraies foreuses,
 -- elles en gardent les couleurs et l'effet (Config.DrillSkins). Model : pour reprendre le modèle d'un autre palier.
-local function drill(name, power, cost, color, skin, model)
-	return { Name = name, Power = power, Cost = cost, Color = color, Skin = skin, Model = model }
+local function drill(name, color, skin, model)
+	return { Name = name, Power = 0, Cost = 0, Color = color, Skin = skin, Model = model }
 end
--- Prix en $ réglés avec tools/eco-sim.luau (15 nov.) : deux foreuses par anneau, écarts irréguliers
--- (tantôt ×8 à ×16, tantôt ×33 ou ×75), de plus en plus longues à payer d'un anneau à l'autre.
--- Joueur qui passe 40 % de son temps en soufflerie : foreuse 2 vers 4 min, 3 vers 16 min, 5 vers 1 h,
--- 7 vers 2 h 30, 9 vers 6 h, 11 vers 15 h.
 Config.Drills = {
-	drill("Starter Drill", 5, 0, Color3.fromRGB(170, 176, 190)),
-	-- (2 déc.) 3 500 $ au lieu de 12 000 : on peut la payer dès qu'on a monté son jetpack au niveau 10 dans la
-	-- soufflerie (tutoriel : environ 2 min d'entraînement pendant lesquelles Orbitoad rapporte 45 $/s, soit 4 à 6 K$)
-	drill("Rusty Drill", 14, 3500, Color3.fromRGB(196, 120, 70)), -- fin du tutoriel
-	drill("Steel Drill", 40, 400000, Color3.fromRGB(150, 170, 200)),
-	drill("Turbo Drill", 110, 4e6, Color3.fromRGB(80, 170, 255)),
-	drill("Laser Drill", 320, 3e8, Color3.fromRGB(90, 230, 120)),
-	drill("Plasma Drill", 900, 3e9, Color3.fromRGB(190, 100, 255)),
-	drill("Golden Drill", 2600, 3e10, Color3.fromRGB(255, 200, 50)),
-	drill("Crystal Drill", 7500, 2.5e11, Color3.fromRGB(120, 240, 255)),
-	drill("Nova Drill", 21000, 4e12, Color3.fromRGB(255, 120, 80)),
-	drill("Galaxy Drill", 60000, 4e13, Color3.fromRGB(255, 110, 210)),
-	drill("Cosmic Drill", 170000, 2e15, Color3.fromRGB(130, 255, 240)),
-	-- les meilleurs skins, devenus des foreuses (même écart de puissance, environ ×2,8, et de prix que les précédentes)
-	drill("Diamond Drill", 480000, 6e16, Color3.fromRGB(135, 240, 255), "Diamond"),
-	drill("Nebula Drill", 1.4e6, 2e18, Color3.fromRGB(190, 110, 255), "Galaxy"),
-	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow"),
-	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova"),
+	drill("Starter Drill", Color3.fromRGB(170, 176, 190)),
+	drill("Rusty Drill", Color3.fromRGB(196, 120, 70)), -- fin du tutoriel
+	drill("Steel Drill", Color3.fromRGB(150, 170, 200)),
+	drill("Frost Drill", Color3.fromRGB(150, 220, 255)),
+	drill("Turbo Drill", Color3.fromRGB(80, 170, 255)),
+	drill("Magma Drill", Color3.fromRGB(255, 100, 40)),
+	drill("Laser Drill", Color3.fromRGB(90, 230, 120)),
+	drill("Plasma Drill", Color3.fromRGB(190, 100, 255)),
+	drill("Golden Drill", Color3.fromRGB(255, 200, 50)),
+	drill("Void Drill", Color3.fromRGB(120, 60, 200)),
+	drill("Crystal Drill", Color3.fromRGB(120, 240, 255)),
+	drill("Hive Drill", Color3.fromRGB(255, 185, 40)),
+	drill("Nova Drill", Color3.fromRGB(255, 120, 80)),
+	drill("Coral Drill", Color3.fromRGB(255, 130, 140)),
+	drill("Thunder Drill", Color3.fromRGB(120, 140, 255)),
+	drill("Galaxy Drill", Color3.fromRGB(255, 110, 210)),
+	drill("Clockwork Drill", Color3.fromRGB(205, 150, 80)),
+	drill("Candy Drill", Color3.fromRGB(255, 140, 200)),
+	drill("Cosmic Drill", Color3.fromRGB(130, 255, 240)),
+	drill("Mushroom Drill", Color3.fromRGB(110, 230, 200)),
+	drill("Jade Drill", Color3.fromRGB(70, 200, 130)),
+	-- les meilleurs anciens skins, devenus des foreuses
+	drill("Diamond Drill", Color3.fromRGB(135, 240, 255), "Diamond"),
+	drill("Nebula Drill", Color3.fromRGB(190, 110, 255), "Galaxy"),
+	drill("Rainbow Drill", Color3.fromRGB(255, 120, 160), "Rainbow"),
+	drill("Supernova Drill", Color3.fromRGB(255, 170, 60), "Supernova"),
 }
--- Prix (3 déc., Chouaib) : la 3e à 50 000 $, puis ×15, ×20, ×15... d'une foreuse à la suivante ; à partir de la 8e,
--- ×14, ×22, ×14... Réglés avec tools/eco-sim.luau pour viser la 6e foreuse vers 1 h de jeu et la dernière vers
--- 50 h (simulation : 6e à 1,0 h, 10e à 8 h, 15e à 53 h ; anneau 5 à 1,4 h, anneau 11 à 25 h, anneau 13 à 47 h).
--- Les souffleries et la base suivent ces prix (Config.Jetpack.Tunnels plus bas, Config.PenCost). Ils remplacent les
--- prix écrits ci-dessus à partir de la 3e.
-Config.DrillPrice = { Start = 50000, Steps = { 15, 20 }, BigFrom = 8, BigSteps = { 14, 22 } }
-do
+-- Arrondi à deux chiffres significatifs (prix et puissances calculés)
+local function round2(v: number): number
+	if v < 100 then
+		return math.floor(v + 0.5)
+	end
+	local unit = 10 ^ (math.floor(math.log10(v)) - 1)
+	return math.floor(v / unit + 0.5) * unit
+end
+Config.DrillPowerFirst = { 5, 14, 40 } -- les 3 premières (tutoriel)
+Config.DrillPowerMax = 1.1e7 -- la dernière
+-- Prix : la 2e à 3 500 $ (tutoriel : payable après l'entraînement en soufflerie), la 3e à Start, puis le prix est
+-- multiplié par Steps[1], Steps[2], Steps[1]... d'une foreuse à la suivante ; à partir de la foreuse BigFrom, par
+-- BigSteps. Réglés avec tools/eco-sim.luau pour viser la 6e foreuse vers 1 h de jeu et la dernière vers 60 h.
+-- Les souffleries et la base suivent ces prix (Config.Jetpack.Tunnels plus bas, Config.PenCost).
+Config.DrillPrice = { Second = 3500, Start = 50000, Steps = { 4, 6 }, BigFrom = 13, BigSteps = { 4, 6.25 } }
+local function priceDrills()
 	local P = Config.DrillPrice
+	local first = Config.DrillPowerFirst
+	local n = #Config.Drills
+	local ratio = (Config.DrillPowerMax / first[#first]) ^ (1 / (n - #first))
 	local cost = P.Start
-	for tier = 3, #Config.Drills do
-		if tier > 3 then
-			-- multiplicateur pour passer de la foreuse tier - 1 à celle-ci (le premier de chaque paire d'abord)
-			local steps = if tier >= P.BigFrom then P.BigSteps else P.Steps
-			local first = if tier >= P.BigFrom then (tier - P.BigFrom) % 2 == 0 else (tier - 4) % 2 == 0
-			cost *= if first then steps[1] else steps[2]
+	for tier, d in ipairs(Config.Drills) do
+		d.Power = first[tier] or round2(first[#first] * ratio ^ (tier - #first))
+		if tier == 2 then
+			d.Cost = P.Second
+		elseif tier >= 3 then
+			if tier > 3 then
+				-- multiplicateur pour passer de la foreuse tier - 1 à celle-ci (le premier de chaque paire d'abord)
+				local steps = if tier >= P.BigFrom then P.BigSteps else P.Steps
+				local firstStep = if tier >= P.BigFrom then (tier - P.BigFrom) % 2 == 0 else (tier - 4) % 2 == 0
+				cost *= if firstStep then steps[1] else steps[2]
+			end
+			d.Cost = round2(cost)
 		end
-		Config.Drills[tier].Cost = cost
 	end
 end
+priceDrills()
 -- APPARENCES DE FOREUSE (shared/DrillSkin) ---------------------------------------------
 -- 3 déc. : plus d'onglet SKINS ni de skins à acheter. Il ne reste que les 4 apparences portées par les 4 dernières
 -- foreuses (Config.Drills[n].Skin) : couleurs des pièces Body, Trim, Dark, Bit, Glow, et un effet.
@@ -721,34 +748,63 @@ Config.Jetpack = {
 	-- dans le repère du sol de la base : devant l'enclos, à gauche de l'entrée (1er déc. : enclos en rang, la
 	-- soufflerie est sur le parvis) ; le signe de x vient de l'attribut TunnelSide de la base
 	TunnelOffset = Vector3.new(-13, 0, 24),
+	-- 4 déc. (Chouaib) : 23 souffleries au lieu de 13 (une de moins que les foreuses), aux écarts plus petits.
+	-- XP par seconde : TunnelXP[1] pour la première, puis multipliée par le même nombre à chaque soufflerie
+	-- (environ ×2,8) jusqu'à TunnelXP[2] pour la dernière, arrondie à deux chiffres. Prix : voir plus bas.
+	TunnelXP = { 2, 1.2e10 },
 	Tunnels = {
-		{ Name = "Breeze Tunnel", Cost = 5000, XP = 2, Color = Color3.fromRGB(150, 235, 255) },
-		{ Name = "Gale Tunnel", Cost = 150000, XP = 8, Color = Color3.fromRGB(90, 200, 255) },
-		{ Name = "Storm Tunnel", Cost = 2e7, XP = 30, Color = Color3.fromRGB(255, 140, 60) },
-		{ Name = "Cyclone Tunnel", Cost = 2e10, XP = 150, Color = Color3.fromRGB(190, 120, 255) },
-		{ Name = "Hurricane Tunnel", Cost = 1.5e12, XP = 800, Color = Color3.fromRGB(255, 80, 120) },
-		{ Name = "Tempest Tunnel", Cost = 4e14, XP = 5000, Color = Color3.fromRGB(60, 255, 220) },
-		{ Name = "Supernova Vortex", Cost = 6e16, XP = 30000, Color = Color3.fromRGB(255, 220, 80) },
-		{ Name = "Thunder Vortex", Cost = 1e20, XP = 200000, Color = Color3.fromRGB(190, 140, 255) }, -- anneau 9
-		{ Name = "Clockwork Vortex", Cost = 6e21, XP = 1500000, Color = Color3.fromRGB(240, 170, 80) }, -- anneau 10
-		{ Name = "Candy Vortex", Cost = 1.5e23, XP = 10000000, Color = Color3.fromRGB(255, 130, 200) }, -- anneau 11
-		{ Name = "Spore Vortex", Cost = 3e24, XP = 70000000, Color = Color3.fromRGB(120, 240, 210) }, -- anneau 12
-		{ Name = "Temple Vortex", Cost = 3e25, XP = 800000000, Color = Color3.fromRGB(255, 200, 80) }, -- anneau 13
-		{ Name = "Phantom Vortex", Cost = 2.5e26, XP = 12000000000, Color = Color3.fromRGB(120, 240, 220) }, -- fin de partie (anneau 14)
+		{ Name = "Breeze Tunnel", Color = Color3.fromRGB(150, 235, 255) },
+		{ Name = "Draft Tunnel", Color = Color3.fromRGB(190, 240, 220) },
+		{ Name = "Gale Tunnel", Color = Color3.fromRGB(90, 200, 255) },
+		{ Name = "Frost Gust", Color = Color3.fromRGB(200, 240, 255) },
+		{ Name = "Squall Tunnel", Color = Color3.fromRGB(110, 150, 230) },
+		{ Name = "Storm Tunnel", Color = Color3.fromRGB(255, 140, 60) },
+		{ Name = "Ember Draft", Color = Color3.fromRGB(255, 90, 50) },
+		{ Name = "Cyclone Tunnel", Color = Color3.fromRGB(190, 120, 255) },
+		{ Name = "Hurricane Tunnel", Color = Color3.fromRGB(255, 80, 120) },
+		{ Name = "Nebula Swirl", Color = Color3.fromRGB(170, 110, 255) },
+		{ Name = "Tempest Tunnel", Color = Color3.fromRGB(60, 255, 220) },
+		{ Name = "Void Whirl", Color = Color3.fromRGB(110, 70, 190) },
+		{ Name = "Supernova Vortex", Color = Color3.fromRGB(255, 220, 80) },
+		{ Name = "Reef Current", Color = Color3.fromRGB(60, 210, 200) },
+		{ Name = "Thunder Vortex", Color = Color3.fromRGB(190, 140, 255) },
+		{ Name = "Clockwork Vortex", Color = Color3.fromRGB(240, 170, 80) },
+		{ Name = "Candy Vortex", Color = Color3.fromRGB(255, 130, 200) },
+		{ Name = "Spore Vortex", Color = Color3.fromRGB(120, 240, 210) },
+		{ Name = "Jade Typhoon", Color = Color3.fromRGB(70, 210, 130) },
+		{ Name = "Temple Vortex", Color = Color3.fromRGB(255, 200, 80) },
+		{ Name = "Mist Cyclone", Color = Color3.fromRGB(150, 230, 230) },
+		{ Name = "Phantom Vortex", Color = Color3.fromRGB(120, 240, 220) },
+		{ Name = "Cosmic Maelstrom", Color = Color3.fromRGB(255, 120, 230) }, -- fin de partie
 	},
 }
--- Prix provisoires des souffleries (3 déc., Chouaib) : calés sur ceux des foreuses, pour que le joueur ait toujours
--- une amélioration à portée. La soufflerie n se compare à la foreuse n + 1 : la 2e coûte TunnelGap de plus que
--- la 3e foreuse, la 3e TunnelGap de moins que la 4e, puis on alterne. La 1re garde son prix (5 000 $, celle du
--- tutoriel). TunnelGap : 25 % depuis le 3 déc. (10 % au départ, pas assez d'écart) ; BigGap (50 %) dès que la
--- foreuse en face est une des grosses (Config.DrillPrice.BigFrom et au-delà).
--- (Ils remplacent les prix écrits ci-dessus ; ceux des foreuses sont fixés plus haut, Config.Drills.)
+-- Prix des souffleries : calés sur ceux des foreuses, pour que le joueur ait toujours une amélioration à portée.
+-- La soufflerie n se compare à la foreuse n + 1 : la 2e coûte TunnelGap de plus que la 3e foreuse, la 3e
+-- TunnelGap de moins que la 4e, puis on alterne. La 1re garde son prix (TunnelFirst, celle du tutoriel).
+-- BigGap dès que la foreuse en face est une des grosses (Config.DrillPrice.BigFrom et au-delà).
+Config.Jetpack.TunnelFirst = 5000
 Config.Jetpack.TunnelGap = 1.25
 Config.Jetpack.BigGap = 1.5
-for n = 2, #Config.Jetpack.Tunnels do
-	local drill = Config.Drills[n + 1] or Config.Drills[#Config.Drills]
-	local gap = if n + 1 >= Config.DrillPrice.BigFrom then Config.Jetpack.BigGap else Config.Jetpack.TunnelGap
-	Config.Jetpack.Tunnels[n].Cost = math.floor(drill.Cost * (if n % 2 == 0 then gap else 1 / gap) + 0.5)
+local function priceTunnels()
+	local J = Config.Jetpack
+	local n = #J.Tunnels
+	local ratio = (J.TunnelXP[2] / J.TunnelXP[1]) ^ (1 / (n - 1))
+	for k, t in ipairs(J.Tunnels) do
+		t.XP = round2(J.TunnelXP[1] * ratio ^ (k - 1))
+		if k == 1 then
+			t.Cost = J.TunnelFirst
+		else
+			local drill = Config.Drills[k + 1] or Config.Drills[#Config.Drills]
+			local gap = if k + 1 >= Config.DrillPrice.BigFrom then J.BigGap else J.TunnelGap
+			t.Cost = round2(drill.Cost * (if k % 2 == 0 then gap else 1 / gap))
+		end
+	end
+end
+priceTunnels()
+-- Recalcule puissances et prix après un changement de réglage (tools/eco-sim.luau essaie des réglages comme ça)
+function Config.Reprice()
+	priceDrills()
+	priceTunnels()
 end
 
 -- Table de la courbe d'XP, remplie au fur et à mesure : xpNeed[L] = XP du niveau L au niveau L+1,
@@ -891,8 +947,8 @@ function Config.JetpackFuel(level: number): number
 end
 
 -- Chance apportée par la foreuse portée (3 déc. : remplace le Scanner) : +LuckPerDrill à chaque foreuse,
--- ×1 pour la première, ×2,4 pour la 15e. Multipliée par les potions, l'Index et le groupe (BoostService.LuckMult).
-Config.LuckPerDrill = 0.1
+-- ×1 pour la première, ×2,44 pour la 25e. Multipliée par les potions, l'Index et le groupe (BoostService.LuckMult).
+Config.LuckPerDrill = 0.06
 function Config.DrillLuck(tier: number?): number
 	return 1 + Config.LuckPerDrill * (math.clamp(math.floor(tier or 1), 1, #Config.Drills) - 1)
 end
@@ -2387,8 +2443,8 @@ Config.Guide = {
 -- (26 nov.) : 10 améliorations avant le maximum, +1 place à chaque amélioration, et un prix qui double à
 -- chaque fois.
 -- Prix (3 déc., Chouaib) : fixes, calés sur ceux des foreuses comme les souffleries, pour que le joueur ait toujours
--- une amélioration à portée. L'amélioration n se place à mi-chemin entre les foreuses n + 1 et n + 2 (moyenne
--- géométrique, arrondie à deux chiffres) : foreuse, base, foreuse, base... (13 K, 87 K, 340 K... 200 B pour la 10e).
+-- une amélioration à portée. L'amélioration n se place à mi-chemin entre les foreuses 2n et 2n + 1 (moyenne
+-- géométrique, arrondie à deux chiffres) : avec 25 foreuses, les 10 agrandissements s'étalent sur toute la partie.
 -- (Avant : CostBase × 2^(n - 1) × revenu de base de l'anneau le plus loin débloqué, qui devenait très cher dès
 -- l'anneau 2 ou 3 par rapport aux foreuses.)
 -- Levels[n] : Size = sol (largeur, profondeur) ; Slots = places en plus pour les œufs et les créatures (en plus
@@ -2430,8 +2486,9 @@ end
 -- (ring n'est plus utilisé : le prix ne dépend plus de l'anneau ; gardé pour les appels existants)
 function Config.PenCost(level: number, _ring: number?): number
 	local drills = Config.Drills
-	local a = drills[math.clamp(level, 1, #drills)].Cost
-	local b = drills[math.clamp(level + 1, 1, #drills)].Cost
+	local n = level - 1 -- numéro de l'amélioration
+	local a = drills[math.clamp(2 * n, 1, #drills)].Cost
+	local b = drills[math.clamp(2 * n + 1, 1, #drills)].Cost
 	local cost = math.sqrt(a * b)
 	-- deux chiffres significatifs (13 K, 87 K, 340 K...)
 	local unit = 10 ^ math.max(0, math.floor(math.log10(cost)) - 1)

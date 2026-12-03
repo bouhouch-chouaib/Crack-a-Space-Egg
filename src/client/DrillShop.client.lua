@@ -4,7 +4,7 @@
 -- objet (3 déc. : foreuses et combinaisons tournent lentement sur elles-mêmes), ce qu'il apporte, et un seul bouton qui change d'état (EQUIPPED en bleu,
 -- OWNED en gris, le prix en vert ou en rouge, LOCKED). La carte de l'objet porté a un contour blanc.
 -- Un onglet par famille d'outils :
---   DRILLS   : les 15 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
+--   DRILLS   : les 25 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
 --              dégâts par coup
 --   SUITS    : les combinaisons (casque et plastron sur un buste, shared/SuitModel)
 -- 3 déc. : plus d'onglet UPGRADES (le Scanner est retiré, chaque foreuse apporte de la chance) ; tout s'achète en $ seulement (plus de petit bouton Robux sur les foreuses et les combinaisons), et
@@ -346,7 +346,7 @@ local function refreshDrills()
 	for tier, card in ipairs(drillCards) do
 		local drill = Config.Drills[tier]
 		-- dégâts par coup, puis la chance qu'elle apporte (Config.DrillLuck, 3 déc. : remplace le Scanner)
-		setStat(card, ("%s damage / hit"):format(hitText(drill.Power)), ("{Sparkles} x%.1f luck"):format(Config.DrillLuck(tier)))
+		setStat(card, ("%s damage / hit"):format(hitText(drill.Power)), ("{Sparkles} x%.2f luck"):format(Config.DrillLuck(tier)))
 		-- taille fixe : mis à l'échelle sur deux lignes, ce texte devenait minuscule
 		card.stat.TextScaled = false
 		card.stat.TextSize = 21
