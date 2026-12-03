@@ -1,5 +1,7 @@
 -- Fenêtre WIND TUNNEL : s'ouvre en marchant sur le bouton rouge devant le tube (ShipShops.client).
 -- Palier actuel -> palier suivant, XP par seconde et prix. Le serveur décide (WindTunnelService, Remotes.TunnelUp).
+-- 3 déc. : plus de petits traits pour chaque palier : le joueur ne sait pas combien il en reste (comme dans les
+-- autres jeux du genre), et avec 23 souffleries ils dépassaient de la fenêtre.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,11 +40,6 @@ local icon = UIKit.icon("WindTunnel", { Size = UDim2.fromOffset(136, 136), Posit
 UIKit.float(icon, 3, 4, 2)
 
 local title = label(win.frame, "", 20, 238, W_SIZE.X - 40, 42, 36)
-local pipsRow = new("Frame", { Size = UDim2.fromOffset(#TUNNELS * 40, 16), Position = UDim2.new(0.5, -#TUNNELS * 20, 0, 284), BackgroundTransparency = 1, ZIndex = 4, Parent = win.frame })
-local pips: { Frame } = {}
-for i = 1, #TUNNELS do
-	pips[i] = new("Frame", { Size = UDim2.fromOffset(34, 14), Position = UDim2.fromOffset((i - 1) * 40 + 3, 1), BackgroundColor3 = Color3.fromRGB(50, 54, 72), ZIndex = 4, Parent = pipsRow }, { UIKit.corner(4) })
-end
 
 local box = new("Frame", { Size = UDim2.fromOffset(W_SIZE.X - 80, 76), Position = UDim2.fromOffset(40, 312), BackgroundColor3 = Color3.fromRGB(18, 20, 32), BackgroundTransparency = 0.25, ZIndex = 3, Parent = win.frame }, { UIKit.corner(12) })
 local BOX_W = W_SIZE.X - 80
@@ -64,9 +61,6 @@ local function refresh()
 	local cur, nextDef = TUNNELS[t], TUNNELS[t + 1]
 	title.Text = if cur then cur.Name else "Not built yet"
 	title.TextColor3 = if cur then cur.Color else Color3.fromRGB(210, 215, 235)
-	for i, p in ipairs(pips) do
-		p.BackgroundColor3 = if i <= t then TUNNELS[i].Color else Color3.fromRGB(50, 54, 72)
-	end
 	now.Text = (if cur then Format.Short(cur.XP) else "0") .. " XP/s"
 	if nextDef then
 		nxt.Text = Format.Short(nextDef.XP) .. " XP/s"
