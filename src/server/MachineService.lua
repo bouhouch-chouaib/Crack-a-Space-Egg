@@ -4,9 +4,6 @@
 -- tirage du Cœur chanceux (une créature de plus haut rang, parfois) qui se faisait à la machine.
 -- Remotes.Machine (RemoteFunction) : ("buy", clé) -> { ok, error? } ; niveaux publiés en attributs Mach_<clé>.
 -- (Les améliorations restent enregistrées ; elles changeront de place avec le nouveau cycle.)
--- 3 déc. : une petite planche INCUBATOR est posée au lancement sous le panneau de chaque base, sur ses poteaux
--- (l'autre côté de l'entrée est pris par la soufflerie) : elle ouvre la fenêtre des améliorations
--- (MachineUI.client), qui s'ouvrait depuis l'ancienne fenêtre BIGGER BASE. ShipShops.client la rend cliquable.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -87,102 +84,12 @@ local function deposit(player: Player, d)
 	GameService.Sync(player)
 end
 
--- PANNEAU INCUBATOR ---------------------------------------------------------------------------------
-local WOOD = Color3.fromRGB(166, 102, 60)
-local WOOD_DARK = Color3.fromRGB(122, 74, 46)
-
-local function plank(parent: Instance, name: string, role: string, color: Color3, size: Vector3, cf: CFrame): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.Material = Enum.Material.SmoothPlastic
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Color = color
-	p.Size = size
-	p.CFrame = cf
-	-- rôle et couleur d'origine pour les skins de base (shared/BaseSkin)
-	p:SetAttribute("SkinRole", role)
-	p:SetAttribute("SkinDefault", color)
-	p.Parent = parent
-	return p
-end
-
--- Une planche sous celle du panneau de la base (tools/build-yard.lua), entre ses poteaux, avec un bouton orange dessiné
-local function incubatorSign(base: Instance)
-	local floor = base:FindFirstChild("Floor")
-	local origin = base:GetAttribute("Origin")
-	local F = if typeof(origin) == "CFrame" then origin elseif floor and floor:IsA("BasePart") then floor.CFrame else nil
-	if not F or base:FindFirstChild("IncubatorSign") then
-		return
-	end
-	local S = Config.Pen.Sign
-	local at = F * CFrame.new(S.X, 0, S.Z)
-	local sign = Instance.new("Model")
-	sign.Name = "IncubatorSign"
-	sign:SetAttribute("Window", "MachineUp")
-	sign:SetAttribute("PadRadius", 2.5)
-	local board = plank(sign, "SignBoard", "Main", WOOD, Vector3.new(7, 1.9, 0.5), at * CFrame.new(0, 1.75, 0.1))
-	local sg = Instance.new("SurfaceGui")
-	sg.Name = "Sign"
-	sg.Face = Enum.NormalId.Back -- vers la cour
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 40
-	sg.LightInfluence = 0
-	sg.Parent = board
-	local button = Instance.new("Frame")
-	button.Name = "Button"
-	button.AnchorPoint = Vector2.new(0.5, 0.5)
-	button.Position = UDim2.fromScale(0.5, 0.5)
-	button.Size = UDim2.fromScale(0.68, 0.78) -- entre les deux poteaux
-	button.BackgroundColor3 = Color3.new(1, 1, 1)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.28, 0)
-	corner.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 5
-	stroke.Color = Color3.fromRGB(80, 40, 14)
-	stroke.Parent = button
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.fromRGB(255, 190, 80), Color3.fromRGB(240, 120, 30))
-	gradient.Parent = button
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Position = UDim2.fromScale(0.06, 0.14)
-	label.Size = UDim2.fromScale(0.88, 0.72)
-	label.Text = "INCUBATOR"
-	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = Color3.new(1, 1, 1)
-	local labelStroke = Instance.new("UIStroke")
-	labelStroke.Thickness = 3.5
-	labelStroke.Color = Color3.fromRGB(80, 40, 14)
-	labelStroke.Parent = label
-	label.Parent = button
-	button.Parent = sg
-	-- petite zone à droite de celle du panneau (qui achète l'agrandissement) : debout dessus, E (ou le bouton de
-	-- l'écran) ouvre la fenêtre (ShipShops.client)
-	local pad = plank(sign, "Pad", "None", WOOD, Vector3.new(4, 0.2, 4), at * CFrame.new(6.5, 0.1, 3.6))
-	pad.Transparency = 1
-	pad.CanCollide = false
-	pad.CanQuery = false
-	pad.CanTouch = false
-	pad:SetAttribute("SkinRole", nil)
-	sign.PrimaryPart = board
-	sign.Parent = base
-end
-
 -- Ancien « Finish now » de la machine (produits Robux) : plus rien à finir, Roblox redemandera plus tard
 function MachineService.FinishNow(_player: Player): boolean
 	return false
 end
 
 function MachineService.Start()
-	local bases = workspace:FindFirstChild("Ship") and workspace.Ship:FindFirstChild("Bases")
-	for _, base in ipairs(if bases then bases:GetChildren() else {}) do
-		incubatorSign(base)
-	end
 	-- dépôt : plusieurs fois par seconde, les joueurs qui rapportent des roches et sont dans leur enclos
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)

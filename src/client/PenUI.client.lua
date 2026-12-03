@@ -1,8 +1,9 @@
 -- La base du joueur : son panneau d'agrandissement, l'animation quand elle grandit, et le skin arc-en-ciel.
 -- 3 déc. (demande de Chouaib) : plus de fenêtre BIGGER BASE ni de fenêtre BASE SKINS.
---   - Le panneau devant l'enclos de sa base montre les places (maintenant -> après) et un bouton UPGRADE avec le
---     prix, gris sans l'argent, vert avec. Un clic dessus, ou E devant lui (ShipShops.client envoie « PenUp »),
---     achète directement. Le serveur décide (PenService, Remotes.PenUp).
+--   - Le panneau devant l'enclos de chaque base montre les places de son propriétaire (maintenant -> après) et
+--     un bouton UPGRADE avec le prix, gris sans l'argent, vert avec : tous les joueurs voient la même chose sur
+--     toutes les bases (les attributs des joueurs sont publics). Sur le sien, un clic dessus, ou E devant lui
+--     (ShipShops.client envoie « PenUp »), achète directement. Le serveur décide (PenService, Remotes.PenUp).
 --   - Quand une base grandit (attribut PenLevel, chez tous les joueurs) : le sol s'étire jusqu'à sa nouvelle
 --     taille et la barrière neuve, au skin du nouveau niveau (Config.PenSkin), surgit pièce par pièce depuis
 --     l'entrée, avec des étincelles sur les poteaux.
@@ -146,29 +147,29 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
--- PANNEAU DE SA BASE : places et bouton UPGRADE ----------------------------------------------------------------
-local function level(): number
-	return math.clamp((player:GetAttribute("PenLevel") or 1) :: number, 1, #LEVELS)
+-- PANNEAUX DES BASES : places et bouton UPGRADE ----------------------------------------------------------------
+local function levelOf(p: Player): number
+	return math.clamp((p:GetAttribute("PenLevel") or 1) :: number, 1, #LEVELS)
 end
-local function credits(): number
-	return (player:GetAttribute("Credits") or 0) :: number
+local function creditsOf(p: Player): number
+	return (p:GetAttribute("Credits") or 0) :: number
 end
-local function nextCost(): number?
-	if not LEVELS[level() + 1] then
+local function nextCost(p: Player): number?
+	if not LEVELS[levelOf(p) + 1] then
 		return nil
 	end
 	-- le prix suit l'anneau le plus loin débloqué (Config.PenCost)
-	return Config.PenCost(level() + 1, (player:GetAttribute("Ring") or 1) :: number)
+	return Config.PenCost(levelOf(p) + 1, (p:GetAttribute("Ring") or 1) :: number)
 end
 
-local button: TextButton? = nil
+local button: TextButton? = nil -- le bouton du panneau de sa propre base
 local busy = false
 local function buy()
-	local cost = nextCost()
+	local cost = nextCost(player)
 	if busy or not cost then
 		return
 	end
-	if credits() < cost then
+	if creditsOf(player) < cost then
 		Sfx.Play("Error")
 		if button then
 			UIKit.shake(button)
@@ -197,15 +198,22 @@ local function label(parent: Instance, x: number, y: number, w: number, h: numbe
 	return t
 end
 
-task.spawn(function()
-	while not player:GetAttribute("Base") do
-		task.wait(0.5)
+-- Le joueur à qui appartient cette base (attribut Base du joueur = numéro de la base « Base<n> »)
+local function ownerOf(base: Instance): Player?
+	for _, p in ipairs(Players:GetPlayers()) do
+		if base.Name == "Base" .. tostring(p:GetAttribute("Base")) then
+			return p
+		end
 	end
-	local base = bases:WaitForChild("Base" .. tostring(player:GetAttribute("Base")))
+	return nil
+end
+
+-- Dessine le panneau d'une base et renvoie de quoi le mettre à jour
+local function makeSign(base: Instance): (() -> ())?
 	local sign = base:WaitForChild("PenSign", 30)
 	local board = sign and sign:WaitForChild("SignBoard", 10)
 	if not board or not board:IsA("BasePart") then
-		return
+		return nil
 	end
 	-- le dessin fixe du panneau (un bouton UPGRADE, tools/build-yard.lua) laisse la place au nôtre
 	local drawn = board:FindFirstChild("Sign")
@@ -215,7 +223,7 @@ task.spawn(function()
 	-- dans PlayerGui : un bouton d'un SurfaceGui du monde ne reçoit pas les clics
 	local PX = 50
 	local sg = new("SurfaceGui", {
-		Name = "PenSign",
+		Name = "PenSign_" .. base.Name,
 		Adornee = board,
 		Face = Enum.NormalId.Back, -- vers la cour
 		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
@@ -238,35 +246,73 @@ task.spawn(function()
 	local b, text, grad = UIKit.priceButton({ parent = area, text = "", size = UDim2.fromOffset(W, H - 64), position = UDim2.fromOffset(0, 62) })
 	b.Name = "Upgrade"
 	text.TextSize = 36
-	button = b
-	b.MouseButton1Click:Connect(buy)
+	b.MouseButton1Click:Connect(function()
+		if ownerOf(base) == player then
+			buy()
+		end
+	end)
 
-	local function refresh()
-		local lv = level()
+	local state = ""
+	return function()
+		local owner = ownerOf(base)
+		-- base libre : planche vide
+		sg.Enabled = owner ~= nil
+		if not owner then
+			state = ""
+			return
+		end
+		local mine = owner == player
+		if mine then
+			button = b
+		end
+		b.Interactable = mine -- seul le propriétaire peut cliquer
+		local lv = levelOf(owner)
 		local cur, nextDef = LEVELS[lv], LEVELS[lv + 1]
 		-- places réelles (passe +5 compris) ; au niveau suivant : la différence entre les deux niveaux en plus
-		local slots = (player:GetAttribute("BaseSlots") or (Config.Hatch.Slots + cur.Slots)) :: number
-		local cost = nextCost()
+		local slots = (owner:GetAttribute("BaseSlots") or (Config.Hatch.Slots + cur.Slots)) :: number
+		local cost = nextCost(owner)
+		local can = cost ~= nil and creditsOf(owner) >= cost
+		local now = ("%s|%d|%d|%s|%s"):format(owner.Name, lv, slots, tostring(cost), tostring(can))
+		if now == state then
+			return
+		end
+		state = now
+		nowText.Text = tostring(slots)
 		if nextDef and cost then
-			nowText.Text = tostring(slots)
 			nextText.Text = tostring(slots + nextDef.Slots - cur.Slots)
 			arrow.Visible, nextText.Visible = true, true
 			text.Text = "UPGRADE $" .. Format.Short(cost)
-			UIKit.recolor(grad, if credits() >= cost then "Green" else "Grey")
+			UIKit.recolor(grad, if can then "Green" else "Grey")
 		else
 			-- dernier niveau : plus rien à acheter
-			nowText.Text = tostring(slots)
 			arrow.Visible, nextText.Visible = false, false
 			text.Text = "MAX"
 			UIKit.recolor(grad, "Gold")
 		end
 	end
-	refresh()
-	player.AttributeChanged:Connect(function(name)
-		if name == "Credits" or name == "PenLevel" or name == "BaseSlots" or name == "Ring" then
-			refresh()
+end
+
+local refreshers: { () -> () } = {}
+local function addSign(base: Instance)
+	task.spawn(function()
+		local refresh = makeSign(base)
+		if refresh then
+			table.insert(refreshers, refresh)
 		end
 	end)
+end
+for _, base in ipairs(bases:GetChildren()) do
+	addSign(base)
+end
+bases.ChildAdded:Connect(addSign)
+-- l'argent des joueurs change sans cesse : on regarde deux fois par seconde, on ne redessine que ce qui change
+task.spawn(function()
+	while true do
+		for _, refresh in ipairs(refreshers) do
+			refresh()
+		end
+		task.wait(0.5)
+	end
 end)
 
 -- E (ou le bouton de l'écran) devant le panneau : ShipShops.client demande « PenUp »

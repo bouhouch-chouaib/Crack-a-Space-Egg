@@ -9,7 +9,7 @@ local Config = require(script.Parent:WaitForChild("Config"))
 
 local BaseSkin = {}
 
-local GROUPS = { "Floor", "Walls", "Annex", "PenSign", "IncubatorSign" }
+local GROUPS = { "Floor", "Walls", "Annex", "PenSign" }
 
 local function parts(base: Instance): { BasePart }
 	local list = {}

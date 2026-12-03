@@ -9,8 +9,7 @@
 --   remplace le bouton d'agrandissement le 1er déc.) on est aussi « dessus » ; la fenêtre ne s'ouvre que si on
 --   appuie (E, X à la manette, ou le bouton UPGRADE à l'écran) : marcher dessus ne suffit plus (26 nov.).
 --   3 déc. : devant le panneau de sa base, appuyer achète directement l'agrandissement (PenUI.client, qui dessine
---   aussi le panneau : places et bouton UPGRADE) ; la petite planche INCUBATOR, sous ce panneau, ouvre
---   les améliorations de l'incubateur et se clique aussi directement.
+--   aussi le panneau : places et bouton UPGRADE).
 --   En quittant le tapis, ses fenêtres se ferment toutes seules.
 
 local CollectionService = game:GetService("CollectionService")
@@ -94,38 +93,13 @@ task.spawn(function()
 	end
 end)
 
--- Le bouton dessiné sur le panneau INCUBATOR de sa base devient cliquable : un bouton invisible posé par-dessus,
--- dans PlayerGui (un bouton d'un SurfaceGui du monde ne reçoit pas les clics). Le panneau de la base, lui, est
--- dessiné et rendu cliquable par PenUI.client.
-local function signButton(sign: Instance)
-	local board = sign:FindFirstChild("SignBoard")
-	if not board or not board:IsA("BasePart") then
-		return
-	end
-	local sg = UIKit.new("SurfaceGui", {
-		Name = "IncubatorSignClick",
-		Adornee = board,
-		Face = Enum.NormalId.Back,
-		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-		PixelsPerStud = 40,
-		MaxDistance = 60,
-		ResetOnSpawn = false,
-		Parent = player:WaitForChild("PlayerGui"),
-	})
-	local click = UIKit.new("TextButton", { Name = "Open", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Parent = sg })
-	click.MouseButton1Click:Connect(function()
-		Sfx.Play("Open")
-		UIKit.Open:Fire(sign:GetAttribute("Window"))
-	end)
-end
-
 -- boutons rouges de sa propre base
 task.spawn(function()
 	while not player:GetAttribute("Base") do
 		task.wait(0.5)
 	end
 	local base = workspace:WaitForChild("Ship"):WaitForChild("Bases"):WaitForChild("Base" .. tostring(player:GetAttribute("Base")))
-	for _, name in ipairs({ "TunnelButton", "PenSign", "IncubatorSign" }) do
+	for _, name in ipairs({ "TunnelButton", "PenSign" }) do
 		local button = base:WaitForChild(name, 30)
 		local top = button and button:FindFirstChild("RedTop")
 		local pad = button and button:FindFirstChild("Pad")
@@ -133,10 +107,7 @@ task.spawn(function()
 			table.insert(mats, { part = top, window = button:GetAttribute("Window"), on = false, radius = 3.2, home = top.CFrame, press = true })
 		elseif button and pad and pad:IsA("BasePart") then
 			-- devant le panneau : rien ne s'enfonce
-			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = button:GetAttribute("PadRadius") or 4.5, press = true })
-			if name == "IncubatorSign" then
-				signButton(button)
-			end
+			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = 4.5, press = true })
 		end
 	end
 end)
@@ -153,8 +124,7 @@ local pressMat: Mat? = nil
 local mutedPrompt: ProximityPrompt? = nil
 local function hintLabel(): string
 	local kind = Device.Kind()
-	local what = if pressMat and pressMat.window == "MachineUp" then "INCUBATOR" else "UPGRADE"
-	return if kind == "Touch" then what elseif kind == "Gamepad" then Device.PadName(Enum.KeyCode.ButtonX) .. "  " .. what else "[E]  " .. what
+	return if kind == "Touch" then "UPGRADE" elseif kind == "Gamepad" then Device.PadName(Enum.KeyCode.ButtonX) .. "  UPGRADE" else "[E]  UPGRADE"
 end
 
 local function press()

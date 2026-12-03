@@ -182,10 +182,6 @@ local function toTunnel()
 	toButton("TunnelButton")
 end
 
-local function toMachine()
-	toButton("IncubatorSign")
-end
-
 local function toFusion()
 	local fusion = ship() and (ship() :: Instance):FindFirstChild("Fusion") :: Model?
 	local point = fusion and fusion:FindFirstChild("FusionPoint") :: BasePart?
@@ -264,9 +260,6 @@ local function nextOffer(): Offer?
 	local nextTunnel = Config.Jetpack.Tunnels[level + 1]
 	if level >= 1 and nextTunnel and credits >= nextTunnel.Cost and fresh("tunnel" .. (level + 1)) then
 		return { key = "tunnel" .. (level + 1), art = "WindTunnel", title = "Better wind tunnel!", text = ("%s: $%s"):format(nextTunnel.Name, Format.Short(nextTunnel.Cost)), button = "TUNNEL", go = toTunnel }
-	end
-	if credits >= Config.MachineCost("Speed", attr("Mach_Speed")) and fresh("machine") then
-		return { key = "machine", art = "MachineUp", title = "Upgrade your machine!", text = "Faster, luckier, more mutations", button = "MACHINE", go = toMachine }
 	end
 	if Config.Shop.Featured.Id ~= 0 and fresh("starter") and not player:GetAttribute("StarterBought") and attr("StarterEnds") > os.time() then
 		return { key = "starter", art = "Shop", title = "Starter Pack!", text = "Big bundle for new players", button = "STORE", go = function()

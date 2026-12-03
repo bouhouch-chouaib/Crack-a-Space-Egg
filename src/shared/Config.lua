@@ -2368,10 +2368,9 @@ Config.Pen = {
 	Skins = { "Station", "Nebula", "Ocean", "Jungle", "Magma", "Frost", "Gold", "Galaxy", "Rainbow", "Rainbow", "Rainbow" },
 	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base). 3 déc. : il montre
 	-- les places (maintenant -> après) et un bouton UPGRADE avec le prix, gris ou vert ; un clic dessus (ou E
-	-- devant lui) achète directement, sans fenêtre (PenUI.client)
+	-- devant lui) achète directement, sans fenêtre ; tous les joueurs voient la même chose sur le panneau de
+	-- chaque base, celle de son propriétaire (PenUI.client). L'incubateur n'a plus de bouton (retiré du jeu).
 	Sign = Vector3.new(12.5, 0, 21.5),
-	-- (une petite planche INCUBATOR est posée dessous, sur les mêmes poteaux, par MachineService : elle ouvre les
-	-- améliorations de l'incubateur, qui étaient dans l'ancienne fenêtre BIGGER BASE)
 	GrowTime = 0.6, -- secondes : le sol s'étire et la barrière neuve surgit pièce par pièce (PenUI.client)
 	-- décor du skin de la base (shared/BaseSkin) : un modèle à chaque coin de l'entrée, devant la barrière
 	Decor = Vector3.new(21.5, 0, 2.5), -- x : de part et d'autre du centre ; z : devant l'avant de l'enclos
