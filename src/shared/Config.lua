@@ -485,13 +485,21 @@ Config.Drills = {
 	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow"),
 	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova"),
 }
--- Prix provisoires (3 déc., Chouaib) : la 3e à 50 000 $, puis ×3, ×5, ×3, ×5... d'une foreuse à la suivante
--- (150 K, 750 K, 2,25 M, 11,25 M... 569 B pour la 15e). Ils remplacent les prix écrits ci-dessus à partir de la 3e.
+-- Prix provisoires (3 déc., Chouaib) : la 3e à 50 000 $, puis ×3, ×5, ×3, ×5... d'une foreuse à la suivante ;
+-- à partir de la 8e, les écarts grandissent : ×8, ×10, ×8... (11,25 M pour la 7e, 90 M la 8e, 900 M la 9e...
+-- 460 T la 15e). Ils remplacent les prix écrits ci-dessus à partir de la 3e.
+Config.DrillPrice = { Start = 50000, Steps = { 3, 5 }, BigFrom = 8, BigSteps = { 8, 10 } }
 do
-	local cost = 50000
+	local P = Config.DrillPrice
+	local cost = P.Start
 	for tier = 3, #Config.Drills do
+		if tier > 3 then
+			-- multiplicateur pour passer de la foreuse tier - 1 à celle-ci (le premier de chaque paire d'abord)
+			local steps = if tier >= P.BigFrom then P.BigSteps else P.Steps
+			local first = if tier >= P.BigFrom then (tier - P.BigFrom) % 2 == 0 else (tier - 4) % 2 == 0
+			cost *= if first then steps[1] else steps[2]
+		end
 		Config.Drills[tier].Cost = cost
-		cost *= if tier % 2 == 1 then 3 else 5
 	end
 end
 -- APPARENCES DE FOREUSE (shared/DrillSkin) ---------------------------------------------
@@ -731,12 +739,14 @@ Config.Jetpack = {
 -- Prix provisoires des souffleries (3 déc., Chouaib) : calés sur ceux des foreuses, pour que le joueur ait toujours
 -- une amélioration à portée. La soufflerie n se compare à la foreuse n + 1 : la 2e coûte TunnelGap de plus que
 -- la 3e foreuse, la 3e TunnelGap de moins que la 4e, puis on alterne. La 1re garde son prix (5 000 $, celle du
--- tutoriel). TunnelGap : 25 % depuis le 3 déc. (10 % au départ, pas assez d'écart).
+-- tutoriel). TunnelGap : 25 % depuis le 3 déc. (10 % au départ, pas assez d'écart) ; BigGap (50 %) dès que la
+-- foreuse en face est une des grosses (Config.DrillPrice.BigFrom et au-delà).
 -- (Ils remplacent les prix écrits ci-dessus ; ceux des foreuses sont fixés plus haut, Config.Drills.)
 Config.Jetpack.TunnelGap = 1.25
+Config.Jetpack.BigGap = 1.5
 for n = 2, #Config.Jetpack.Tunnels do
 	local drill = Config.Drills[n + 1] or Config.Drills[#Config.Drills]
-	local gap = Config.Jetpack.TunnelGap
+	local gap = if n + 1 >= Config.DrillPrice.BigFrom then Config.Jetpack.BigGap else Config.Jetpack.TunnelGap
 	Config.Jetpack.Tunnels[n].Cost = math.floor(drill.Cost * (if n % 2 == 0 then gap else 1 / gap) + 0.5)
 end
 
