@@ -1,6 +1,8 @@
 -- Agrandissement de l'enclos (Config.Pen, shared/PenBuilder, PenUI.client).
 -- Chaque niveau acheté en $ agrandit le sol de la base (vers le fond et le côté libre) et donne une
 -- place en plus pour les œufs et les créatures (BoostService.BaseSlots). Niveau gardé dans d.pen.
+-- 3 déc. : chaque niveau a aussi son skin (Config.PenSkin) : barrière, panneaux et décor changent à chaque achat ;
+-- PenUI.client anime l'agrandissement chez tous les joueurs (attribut PenLevel de la base).
 -- 10 améliorations ; le prix double à chaque fois et suit l'anneau du joueur (Config.PenCost).
 -- Remotes.PenUp (RemoteFunction) : ("buy") -> { ok }
 -- Les positions des objets posés sont dans le repère du sol, qui se déplace en grandissant : à l'achat
@@ -34,7 +36,9 @@ local function apply(player: Player)
 		return
 	end
 	local level = levelOf(player)
-	if base:GetAttribute("PenLevel") ~= level then
+	local skin = Config.PenSkin(level)
+	if base:GetAttribute("PenLevel") ~= level or base:GetAttribute("Skin") ~= skin then
+		base:SetAttribute("Skin", skin) -- PenBuilder.Build peint la barrière neuve et pose le décor de ce skin
 		PenBuilder.Build(base, level)
 	end
 	player:SetAttribute("PenLevel", level)
@@ -87,6 +91,7 @@ function PenService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		local base = Bases.Get(player)
 		if base and base:GetAttribute("PenLevel") ~= 1 then
+			base:SetAttribute("Skin", Config.PenSkin(1))
 			PenBuilder.Build(base, 1)
 		end
 	end)

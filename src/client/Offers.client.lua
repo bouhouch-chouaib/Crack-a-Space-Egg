@@ -170,7 +170,9 @@ local function toButton(name: string)
 	local button = mine and mine:FindFirstChild(name) :: Model?
 	local character = player.Character
 	if button and character then
-		local p = button:GetPivot().Position
+		-- devant un panneau : sur sa zone « Pad », pas dans la planche
+		local pad = button:FindFirstChild("Pad")
+		local p = if pad and pad:IsA("BasePart") then pad.Position else button:GetPivot().Position
 		character:PivotTo(CFrame.new(p.X, 3.4, p.Z))
 		UIKit.Open:Fire(button:GetAttribute("Window"))
 	end
@@ -181,7 +183,7 @@ local function toTunnel()
 end
 
 local function toMachine()
-	toButton("MachineButton")
+	toButton("IncubatorSign")
 end
 
 local function toFusion()

@@ -14,7 +14,6 @@ local GameService = require(script.Parent.GameService)
 local HatchService = require(script.Parent.HatchService)
 local MachineService = require(script.Parent.MachineService)
 local BoostService = require(script.Parent.BoostService)
-local SuitService = require(script.Parent.SuitService)
 local GearService = require(script.Parent.GearService)
 
 local MonetizationService = {}
@@ -62,20 +61,7 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 end
 
 function MonetizationService.Start()
-	for tier, d in ipairs(Config.Drills) do
-		if d.ProductId ~= 0 then
-			HANDLERS[d.ProductId] = function(player)
-				return GameService.GrantDrill(player, tier)
-			end
-		end
-	end
-	for tier, s in ipairs(Config.Suits) do
-		if s.ProductId ~= 0 then
-			HANDLERS[s.ProductId] = function(player)
-				return SuitService.Grant(player, tier)
-			end
-		end
-	end
+	-- (3 déc. : foreuses et combinaisons ne se vendent plus en Robux)
 	if Config.Gear.Shield.ProductId ~= 0 then
 		HANDLERS[Config.Gear.Shield.ProductId] = GearService.GrantShield
 	end

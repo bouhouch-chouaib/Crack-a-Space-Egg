@@ -278,7 +278,9 @@ local function equipDrill(player: Player)
 	local torso = (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: BasePart?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local drills = assets and assets:FindFirstChild("Drills")
-	local template = drills and drills:FindFirstChild("Drill" .. d.drill) :: Model?
+	local def = Config.Drills[d.drill]
+	-- (les dernières foreuses reprennent le modèle d'une autre, avec leurs couleurs : Config.Drills[n].Model, Skin)
+	local template = drills and def and drills:FindFirstChild("Drill" .. (def.Model or d.drill)) :: Model?
 	if not torso or not template then
 		return
 	end
@@ -290,8 +292,7 @@ local function equipDrill(player: Player)
 	model.Name = "EquippedDrill"
 	model:SetAttribute("Tier", d.drill)
 	model:ScaleTo(Config.DrillHold.Scale)
-	-- skin choisi à l'atelier (couleurs, effet), gardé quand on change de foreuse
-	DrillSkin.Apply(model, d.skin, true)
+	DrillSkin.Apply(model, def.Skin, true)
 	local body = model.PrimaryPart :: BasePart
 	local handle = body:FindFirstChild("Handle") :: Attachment?
 	local weld = Instance.new("Weld")

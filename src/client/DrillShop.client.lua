@@ -4,18 +4,18 @@
 -- vrai objet (plus rien ne tourne), ce qu'il apporte, et un seul bouton qui change d'état (EQUIPPED en bleu,
 -- OWNED en gris, le prix en vert ou en rouge, LOCKED). La carte de l'objet porté a un contour blanc.
 -- Un onglet par famille d'outils :
---   DRILLS   : les 11 foreuses (la vraie foreuse, avec le skin porté)
+--   DRILLS   : les 15 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
+--              dégâts par coup
 --   SUITS    : les combinaisons (casque et plastron sur un buste, shared/SuitModel)
---   SKINS    : apparences de foreuse (Config.DrillSkins), en $ ou en Robux pour les premium ; la première carte
---              ouvre les skins de base (fenêtre BaseSkinUI.client)
 --   UPGRADES : le scanner (chance des œufs rares)
+-- 3 déc. : tout s'achète en $ seulement (plus de petit bouton Robux sur les foreuses et les combinaisons), et
+-- plus d'onglet SKINS (skins de foreuse et de base retirés : la base change de skin en grandissant).
 -- (1er déc. : plus d'onglet GEAR ; les battes sont retirées du jeu, tapis, bottes, grappin et bouclier ne se
 -- vendent plus que dans le STORE)
--- Le serveur décide de tout : BuyDrill, BuySuit, BuyUpgrade, Remotes.DrillShop (skins).
+-- Le serveur décide de tout : BuyDrill, BuySuit, BuyUpgrade.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -23,7 +23,6 @@ local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
 local DrillSkin = require(ReplicatedStorage.Shared:WaitForChild("DrillSkin"))
 local SuitModel = require(ReplicatedStorage.Shared:WaitForChild("SuitModel"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
-local Prices = require(script.Parent:WaitForChild("Prices"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
@@ -76,10 +75,11 @@ local function frameModel(view: ViewportFrame, model: Model, zoom: number?)
 	view.CurrentCamera = cam
 end
 
--- La vraie foreuse d'un palier avec un skin, penchée, pointe vers le bas
-local function showDrill(view: ViewportFrame, tier: number, skin: string?)
+-- La vraie foreuse d'un palier (son modèle et ses couleurs : Config.Drills[n].Model, Skin), penchée, pointe vers le bas
+local function showDrill(view: ViewportFrame, tier: number)
 	view:ClearAllChildren()
-	local template = drillAssets:FindFirstChild("Drill" .. tier) :: Model?
+	local def = Config.Drills[tier]
+	local template = drillAssets:FindFirstChild("Drill" .. (def.Model or tier)) :: Model?
 	if not template then
 		return
 	end
@@ -89,7 +89,7 @@ local function showDrill(view: ViewportFrame, tier: number, skin: string?)
 			d:Destroy()
 		end
 	end
-	DrillSkin.Apply(m, skin, false)
+	DrillSkin.Apply(m, def.Skin, false)
 	m:PivotTo(CFrame.Angles(0, 0.55, math.rad(-28)))
 	frameModel(view, m, 0.92)
 end
@@ -98,7 +98,6 @@ end
 local TABS = {
 	{ key = "Drills", text = "DRILLS", art = "UpDrill", color = "Orange" },
 	{ key = "Suits", text = "SUITS", art = "Suit", color = "Blue" },
-	{ key = "Skins", text = "SKINS", art = "Sparkles", color = "Pink" },
 	{ key = "Upgrades", text = "UPGRADES", art = "UpScanner", color = "Teal" },
 }
 local pages: { [string]: Frame } = {}
@@ -185,17 +184,13 @@ type Card = {
 	text: TextLabel,
 	grad: UIGradient,
 	glow: GuiObject,
-	robux: TextButton?,
-	robuxText: TextLabel?,
 	mode: string,
 }
 
 local BUTTON_W = CARD_W - 24
-local ROBUX_W = 88
 
--- opts : robux = le bouton principal affiche un prix en Robux ; alt = petit bouton Robux à côté du bouton en $
--- (foreuse ou combinaison suivante) ; premium = contour doré qui brille ; art = image à la place de l'aperçu 3D
-local function makeCard(tab: string, order: number, name: string, color: Color3, opts: { robux: boolean?, alt: boolean?, premium: boolean?, art: string? }?): Card
+-- opts : premium = contour doré qui brille ; art = image à la place de l'aperçu 3D
+local function makeCard(tab: string, order: number, name: string, color: Color3, opts: { premium: boolean?, art: string? }?): Card
 	local o = opts or {}
 	local c = new("Frame", { Name = name, Size = UDim2.fromOffset(CARD_W, CARD_H), BackgroundColor3 = WHITE, LayoutOrder = order, ZIndex = 3, Parent = rows[tab] }, {
 		UIKit.corner(16),
@@ -231,19 +226,11 @@ local function makeCard(tab: string, order: number, name: string, color: Color3,
 	local bar = new("Frame", { Name = "Stat", Size = UDim2.fromOffset(BUTTON_W, 64), Position = UDim2.fromOffset(12, 284), BackgroundColor3 = Color3.fromRGB(34, 40, 58), BackgroundTransparency = 0.1, ZIndex = 4, Parent = c }, { UIKit.corner(14), UIKit.stroke(3) })
 	local stat = label(bar, "", 8, 6, BUTTON_W - 16, 30, 24, WHITE)
 	local gain = label(bar, "", 8, 36, BUTTON_W - 16, 22, 18, UIKit.Money)
-	local b, t, g = UIKit.priceButton({ parent = c, text = "", robux = o.robux, size = UDim2.fromOffset(BUTTON_W, 66), position = UDim2.fromOffset(12, 358) })
+	local b, t, g = UIKit.priceButton({ parent = c, text = "", size = UDim2.fromOffset(BUTTON_W, 66), position = UDim2.fromOffset(12, 358) })
 	b.Name = "Action"
 	local glow = UIKit.buttonGlow(b)
 	glow.Visible = false
-	local robux: TextButton?, robuxText: TextLabel? = nil, nil
-	if o.alt then
-		local rb, rt = UIKit.priceButton({ parent = c, text = "…", robux = true, size = UDim2.fromOffset(ROBUX_W, 66), position = UDim2.fromOffset(12 + BUTTON_W - ROBUX_W, 358) })
-		rb.Name = "Robux"
-		rb.Visible = false
-		rt.TextSize = 22
-		robux, robuxText = rb, rt
-	end
-	return { frame = c, stroke = stroke, sub = sub, view = view, stat = stat, gain = gain, button = b, text = t, grad = g, glow = glow, robux = robux, robuxText = robuxText, mode = "none" }
+	return { frame = c, stroke = stroke, sub = sub, view = view, stat = stat, gain = gain, button = b, text = t, grad = g, glow = glow, mode = "none" }
 end
 
 -- Une ligne (valeur seule, centrée dans la barre) ou deux (valeur et précision)
@@ -256,7 +243,7 @@ local function setStat(card: Card, value: string, detail: string?)
 	card.stat.TextWrapped = one
 end
 
--- État du bouton : "worn" (porté), "owned", "equip", "buy" (prix en $), "locked", "robux", "max"
+-- État du bouton : "worn" (porté), "owned", "buy" (prix en $), "locked", "max"
 local function setButton(card: Card, mode: string, text: string?, affordable: boolean?)
 	card.mode = mode
 	local color = "Grey"
@@ -265,17 +252,12 @@ local function setButton(card: Card, mode: string, text: string?, affordable: bo
 		card.text.Text = text or "EQUIPPED"
 	elseif mode == "owned" then
 		card.text.Text = text or "OWNED"
-	elseif mode == "equip" then
-		color = "White"
-		card.text.Text = "EQUIP"
 	elseif mode == "buy" then
 		color = if affordable then "Green" else "Red"
 		card.text.Text = text or ""
 	elseif mode == "locked" then
 		color = "Dark"
 		UIKit.setIconText(card.text, "{Lock} LOCKED")
-	elseif mode == "robux" then
-		color = "Green"
 	elseif mode == "max" then
 		color = "Gold"
 		card.text.Text = "MAX"
@@ -285,21 +267,6 @@ local function setButton(card: Card, mode: string, text: string?, affordable: bo
 	-- la carte de l'objet porté : contour blanc, comme sur la référence
 	card.stroke.Color = if mode == "worn" then WHITE else UIKit.Outline
 	card.stroke.Thickness = if mode == "worn" then 6 else 4
-end
-
--- Petit bouton Robux à côté du prix en $ (objet suivant seulement) : le bouton principal se resserre
-local function setAlt(card: Card, productId: number?, fallback: number?)
-	local rb, rt = card.robux, card.robuxText
-	if not rb or not rt then
-		return
-	end
-	local show = productId ~= nil and productId ~= 0
-	rb.Visible = show
-	card.button.Size = UDim2.fromOffset(if show then BUTTON_W - ROBUX_W - 6 else BUTTON_W, 66)
-	card.text.TextSize = if show then 25 else 30
-	if show then
-		Prices.Show(rt, productId :: number, false, fallback)
-	end
 end
 
 -- Amène la carte « index » vers le milieu de la rangée (à l'ouverture d'un onglet : l'objet suivant à acheter)
@@ -322,17 +289,6 @@ end
 
 local refreshAll: () -> ()
 
--- Skin équipé et skins possédés (réponse du serveur)
-local skinState = { owned = { Classic = true } :: { [string]: boolean }, skin = "Classic" }
-local function fetchSkins()
-	local ok, res = pcall(function()
-		return Remotes:WaitForChild("DrillShop"):InvokeServer("state")
-	end)
-	if ok and type(res) == "table" and res.ok then
-		skinState.owned, skinState.skin = res.owned, res.skin
-	end
-end
-
 -- Objets à paliers (foreuses, combinaisons, battes) : on porte le plus haut qu'on a, on achète le suivant
 local function tierState(card: Card, tier: number, owned: number, cost: number)
 	if tier == owned then
@@ -349,7 +305,7 @@ end
 -- PAGE DRILLS ------------------------------------------------------------------------------------
 local drillCards: { Card } = {}
 for tier, drill in ipairs(Config.Drills) do
-	local card = makeCard("Drills", tier, drill.Name, drill.Color, { alt = true })
+	local card = makeCard("Drills", tier, drill.Name, drill.Color, { premium = drill.Skin ~= nil })
 	card.sub.Text = ("DRILL %d"):format(tier)
 	drillCards[tier] = card
 	card.button.MouseButton1Click:Connect(function()
@@ -364,13 +320,16 @@ for tier, drill in ipairs(Config.Drills) do
 			UIKit.shake(card.button)
 		end
 	end)
-	if card.robux then
-		card.robux.MouseButton1Click:Connect(function()
-			if drill.ProductId and tier == ((player:GetAttribute("Drill") or 1) :: number) + 1 then
-				MarketplaceService:PromptProductPurchase(player, drill.ProductId)
-			end
-		end)
+	showDrill(card.view, tier)
+end
+
+-- Dégâts d'un coup de foreuse (un coup tous les Config.DrillTick) : ce que le joueur voit s'envoler de la roche
+local function hitText(power: number): string
+	local hit = power * Config.DrillTick
+	if hit < 100 and hit ~= math.floor(hit) then
+		return (("%.1f"):format(hit):gsub("%.0$", ""))
 	end
+	return Format.Short(hit)
 end
 
 local function refreshDrills()
@@ -378,21 +337,20 @@ local function refreshDrills()
 	local current = Config.Drills[owned]
 	for tier, card in ipairs(drillCards) do
 		local drill = Config.Drills[tier]
-		if card.view:GetAttribute("Skin") ~= skinState.skin then
-			showDrill(card.view, tier, skinState.skin)
-			card.view:SetAttribute("Skin", skinState.skin)
-		end
-		local gain = if tier > owned then ("+%d%% faster"):format(math.floor((drill.Power / current.Power - 1) * 100 + 0.5)) else nil
-		setStat(card, "{Lightning} " .. Format.Short(drill.Power), gain)
+		-- le gain n'est montré que pour la prochaine foreuse (plus loin, le pourcentage n'a plus de sens)
+		local gain = if tier == owned + 1 then ("+%d%% damage"):format(math.floor((drill.Power / current.Power - 1) * 100 + 0.5)) else nil
+		setStat(card, ("%s damage / hit"):format(hitText(drill.Power)), gain)
+		-- taille fixe : mis à l'échelle sur deux lignes, ce texte devenait minuscule
+		card.stat.TextScaled = false
+		card.stat.TextSize = if gain then 21 else 23
 		tierState(card, tier, owned, drill.Cost)
-		setAlt(card, if tier == owned + 1 then drill.ProductId else nil, drill.Robux)
 	end
 end
 
 -- PAGE SUITS -------------------------------------------------------------------------------------
 local suitCards: { Card } = {}
 for tier, s in ipairs(Config.Suits) do
-	local card = makeCard("Suits", tier, s.Name, s.Color, { alt = true })
+	local card = makeCard("Suits", tier, s.Name, s.Color)
 	card.sub.Text = ("SUIT %d"):format(tier)
 	suitCards[tier] = card
 	-- le vrai casque et le vrai plastron, sur un buste tourné de trois quarts vers nous
@@ -411,13 +369,6 @@ for tier, s in ipairs(Config.Suits) do
 			UIKit.shake(card.button)
 		end
 	end)
-	if card.robux then
-		card.robux.MouseButton1Click:Connect(function()
-			if s.ProductId ~= 0 and tier == ((player:GetAttribute("Suit") or 1) :: number) + 1 then
-				MarketplaceService:PromptProductPurchase(player, s.ProductId)
-			end
-		end)
-	end
 end
 
 local function refreshSuits()
@@ -426,91 +377,7 @@ local function refreshSuits()
 		local s = Config.Suits[tier]
 		setStat(card, ("{Freezing} %ds"):format(s.Grace + s.FreezeTime), ("{Oxygen} +%d%%"):format(math.floor(s.Oxygen * 100 + 0.5)))
 		tierState(card, tier, owned, s.Cost)
-		setAlt(card, if tier == owned + 1 then s.ProductId else nil, s.Robux)
 	end
-end
-
-local function showRobuxIcon(card: Card, visible: boolean)
-	local icon = card.button:FindFirstChild("Robux", true)
-	if icon and icon:IsA("GuiObject") then
-		icon.Visible = visible
-	end
-end
-
--- PAGE SKINS -------------------------------------------------------------------------------------
--- première carte : les skins de base (toute la base change de décor)
-do
-	local card = makeCard("Skins", 0, "BASE SKINS", UIKit.Colors.Purple[1], { art = "BaseSkin" })
-	card.sub.Text = "YOUR BASE"
-	setStat(card, "New base look!")
-	setButton(card, "equip")
-	card.text.Text = "VIEW"
-	card.button.Name = "Open"
-	card.button.MouseButton1Click:Connect(function()
-		win.close()
-		UIKit.Open:Fire("BaseSkins")
-	end)
-end
-
-local skinCards: { [string]: Card } = {}
-for i, s in ipairs(Config.DrillSkins) do
-	local rarity = Config.Rarities[s.Rarity] or Config.Rarities[1]
-	local card = makeCard("Skins", i, string.upper(s.Name), rarity.Color, { robux = s.Robux ~= nil, premium = s.Robux ~= nil })
-	card.sub.Text = rarity.Name
-	card.sub.TextColor3 = rarity.Color:Lerp(WHITE, 0.45)
-	setStat(card, if s.Effect then "{Sparkles} " .. s.Effect else "Drill skin")
-	skinCards[s.Key] = card
-	card.button.MouseButton1Click:Connect(function()
-		if card.mode == "equip" or card.mode == "buy" then
-			if card.mode == "buy" and credits() < s.Price then
-				UIKit.shake(card.button)
-				UIKit.toast("Not enough $!", "bad")
-				return
-			end
-			local ok, res = pcall(function()
-				return Remotes:WaitForChild("DrillShop"):InvokeServer(card.mode, s.Key)
-			end)
-			if ok and type(res) == "table" and res.ok then
-				skinState.owned, skinState.skin = res.owned, res.skin
-				UIKit.burst(card.frame, UDim2.fromScale(0.5, 0.4), rarity.Color)
-				UIKit.bump(card.frame, 0.1)
-				refreshAll()
-			elseif ok and type(res) == "table" then
-				UIKit.toast(res.error or "Try again", "bad")
-			end
-		elseif card.mode == "robux" then
-			if s.PassId and s.PassId ~= 0 then
-				MarketplaceService:PromptGamePassPurchase(player, s.PassId)
-			else
-				UIKit.toast("Coming soon!", "info")
-			end
-		end
-	end)
-end
-
-local shownTierForSkins = 0
-local function refreshSkins()
-	local tier = (player:GetAttribute("Drill") or 1) :: number
-	for _, s in ipairs(Config.DrillSkins) do
-		local card = skinCards[s.Key]
-		if shownTierForSkins ~= tier then
-			showDrill(card.view, tier, s.Key)
-		end
-		if skinState.skin == s.Key then
-			showRobuxIcon(card, false)
-			setButton(card, "worn")
-		elseif skinState.owned[s.Key] then
-			showRobuxIcon(card, false)
-			setButton(card, "equip")
-		elseif s.Robux then
-			showRobuxIcon(card, true)
-			setButton(card, "robux")
-			Prices.Show(card.text, s.PassId or 0, true, s.Robux)
-		else
-			setButton(card, "buy", money(s.Price), credits() >= s.Price)
-		end
-	end
-	shownTierForSkins = tier
 end
 
 -- PAGE UPGRADES ----------------------------------------------------------------------------------
@@ -543,8 +410,6 @@ function refreshAll()
 		refreshDrills()
 	elseif currentTab == "Suits" then
 		refreshSuits()
-	elseif currentTab == "Skins" then
-		refreshSkins()
 	else
 		refreshUpgrades()
 	end
@@ -603,7 +468,7 @@ player.AttributeChanged:Connect(function(name)
 		end
 		lastDrill = now
 		refreshAll()
-	elseif name == "Credits" or name == "Lvl_Scanner" or name == "DrillSkin" or name:sub(1, 5) == "Pass_" then
+	elseif name == "Credits" or name == "Lvl_Scanner" then
 		refreshAll()
 	end
 end)
@@ -611,7 +476,6 @@ end)
 local function open(tab: string?)
 	lastDrill = (player:GetAttribute("Drill") or 1) :: number
 	lastSuit = (player:GetAttribute("Suit") or 1) :: number
-	fetchSkins()
 	win.open(function()
 		showTab(tab or "Drills")
 	end)

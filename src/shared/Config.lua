@@ -447,68 +447,55 @@ Config.Derock = {
 }
 
 -- FOREUSES ------------------------------------------------------------------------
--- Une foreuse de départ, puis 10 à acheter une par une (comme les pioches des jeux d'œufs),
--- en $ ou en Robux. Toutes marchent sur tous les anneaux : une petite foreuse est juste lente.
--- Power = dégâts par seconde de forage (un œuf sort quand on a fait EggHP de dégâts).
--- ProductId = produit Robux de cette foreuse (0 tant qu'il n'est pas créé).
-local function drill(name, power, cost, robux, color)
-	return { Name = name, Power = power, Cost = cost, Robux = robux, ProductId = 0, Color = color }
+-- Une foreuse de départ, puis 14 à acheter une par une (comme les pioches des jeux d'œufs), en $ seulement
+-- (3 déc. : plus de prix en Robux, pour ne pas payer sa progression). Toutes marchent sur tous les anneaux : une
+-- petite foreuse est juste lente.
+-- Power = dégâts par seconde de forage (un œuf sort quand on a fait EggHP de dégâts) ; un coup = Power × DrillTick.
+-- Skin, Model : les 4 dernières (3 déc.) sont les meilleurs anciens skins devenus de vraies foreuses : le modèle
+-- de la foreuse Model (Assets.Drills.Drill<Model>) aux couleurs et avec l'effet du skin (Config.DrillSkins).
+local function drill(name, power, cost, color, skin, model)
+	return { Name = name, Power = power, Cost = cost, Color = color, Skin = skin, Model = model }
 end
 -- Prix en $ réglés avec tools/eco-sim.luau (15 nov.) : deux foreuses par anneau, écarts irréguliers
 -- (tantôt ×8 à ×16, tantôt ×33 ou ×75), de plus en plus longues à payer d'un anneau à l'autre.
 -- Joueur qui passe 40 % de son temps en soufflerie : foreuse 2 vers 4 min, 3 vers 16 min, 5 vers 1 h,
 -- 7 vers 2 h 30, 9 vers 6 h, 11 vers 15 h.
 Config.Drills = {
-	drill("Starter Drill", 5, 0, 0, Color3.fromRGB(170, 176, 190)),
+	drill("Starter Drill", 5, 0, Color3.fromRGB(170, 176, 190)),
 	-- (2 déc.) 3 500 $ au lieu de 12 000 : on peut la payer dès qu'on a monté son jetpack au niveau 10 dans la
 	-- soufflerie (tutoriel : environ 2 min d'entraînement pendant lesquelles Orbitoad rapporte 45 $/s, soit 4 à 6 K$)
-	drill("Rusty Drill", 14, 3500, 25, Color3.fromRGB(196, 120, 70)), -- fin du tutoriel
-	drill("Steel Drill", 40, 400000, 49, Color3.fromRGB(150, 170, 200)),
-	drill("Turbo Drill", 110, 4e6, 79, Color3.fromRGB(80, 170, 255)),
-	drill("Laser Drill", 320, 3e8, 129, Color3.fromRGB(90, 230, 120)),
-	drill("Plasma Drill", 900, 3e9, 199, Color3.fromRGB(190, 100, 255)),
-	drill("Golden Drill", 2600, 3e10, 299, Color3.fromRGB(255, 200, 50)),
-	drill("Crystal Drill", 7500, 2.5e11, 449, Color3.fromRGB(120, 240, 255)),
-	drill("Nova Drill", 21000, 4e12, 699, Color3.fromRGB(255, 120, 80)),
-	drill("Galaxy Drill", 60000, 4e13, 999, Color3.fromRGB(255, 110, 210)),
-	drill("Cosmic Drill", 170000, 2e15, 1499, Color3.fromRGB(130, 255, 240)),
+	drill("Rusty Drill", 14, 3500, Color3.fromRGB(196, 120, 70)), -- fin du tutoriel
+	drill("Steel Drill", 40, 400000, Color3.fromRGB(150, 170, 200)),
+	drill("Turbo Drill", 110, 4e6, Color3.fromRGB(80, 170, 255)),
+	drill("Laser Drill", 320, 3e8, Color3.fromRGB(90, 230, 120)),
+	drill("Plasma Drill", 900, 3e9, Color3.fromRGB(190, 100, 255)),
+	drill("Golden Drill", 2600, 3e10, Color3.fromRGB(255, 200, 50)),
+	drill("Crystal Drill", 7500, 2.5e11, Color3.fromRGB(120, 240, 255)),
+	drill("Nova Drill", 21000, 4e12, Color3.fromRGB(255, 120, 80)),
+	drill("Galaxy Drill", 60000, 4e13, Color3.fromRGB(255, 110, 210)),
+	drill("Cosmic Drill", 170000, 2e15, Color3.fromRGB(130, 255, 240)),
+	-- les meilleurs skins, devenus des foreuses (même écart de puissance, environ ×2,8, et de prix que les précédentes)
+	drill("Diamond Drill", 480000, 6e16, Color3.fromRGB(135, 240, 255), "Diamond", 11),
+	drill("Nebula Drill", 1.4e6, 2e18, Color3.fromRGB(190, 110, 255), "Galaxy", 11),
+	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow", 11),
+	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova", 11),
 }
--- Produits Robux des foreuses (créés le 7 nov. sur Roblox, palier 2 à 11)
-for tier, id in pairs({
-	[2] = 3729246395, [3] = 3729246424, [4] = 3729246438, [5] = 3729246452, [6] = 3729246472,
-	[7] = 3729246638, [8] = 3729246665, [9] = 3729246690, [10] = 3729246706, [11] = 3729246737,
-}) do
-	Config.Drills[tier].ProductId = id
-end
-
--- SKINS DE FOREUSE (atelier des foreuses, onglet SKINS) ---------------------------------
--- Ils ne changent que l'apparence (couleurs des pièces Body, Trim, Dark, Bit, Glow) et se gardent
--- quand on change de foreuse. Price en $ ; Robux = skin vendu comme passe (PassId sur Roblox).
--- Rarity : couleur du cadre (Config.Rarities). Accent : couleur du rayon de forage.
--- Effect : "Sparkle" (étincelles), "Rainbow" (couleurs qui défilent), "Flames" (flammes).
-local function skin(key, name, rarity, price, body, trim, dark, bit, glow, effect)
-	return { Key = key, Name = name, Rarity = rarity, Price = price, Body = body, Trim = trim, Dark = dark, Bit = bit, Glow = glow, Accent = glow, Effect = effect }
+-- APPARENCES DE FOREUSE (shared/DrillSkin) ---------------------------------------------
+-- 3 déc. : plus d'onglet SKINS ni de skins à acheter. Il ne reste que les 4 apparences portées par les 4 dernières
+-- foreuses (Config.Drills[n].Skin) : couleurs des pièces Body, Trim, Dark, Bit, Glow, et un effet.
+-- Accent : couleur du rayon de forage. Effect : "Sparkle" (étincelles), "Rainbow" (couleurs qui défilent),
+-- "Flames" (flammes).
+local function skin(key, body, trim, dark, bit, glow, effect)
+	return { Key = key, Name = key, Body = body, Trim = trim, Dark = dark, Bit = bit, Glow = glow, Accent = glow, Effect = effect }
 end
 local col = Color3.fromRGB
 Config.DrillSkins = {
-	{ Key = "Classic", Name = "Classic", Rarity = 1, Price = 0 }, -- couleurs d'origine de chaque foreuse
-	skin("Bubblegum", "Bubblegum", 2, 125000, col(255, 150, 205), col(255, 236, 246), col(205, 80, 150), col(255, 255, 255), col(255, 170, 225)),
-	skin("Mint", "Mint", 2, 300000, col(140, 240, 190), col(240, 255, 248), col(40, 140, 110), col(220, 255, 240), col(150, 255, 215)),
-	skin("Midnight", "Midnight", 3, 2.5e6, col(45, 55, 115), col(90, 200, 255), col(22, 24, 52), col(175, 220, 255), col(90, 200, 255)),
-	skin("Lava", "Lava", 3, 2.5e7, col(55, 42, 42), col(255, 125, 40), col(30, 24, 24), col(255, 195, 95), col(255, 115, 30)),
-	skin("Toxic", "Toxic", 4, 2.5e8, col(135, 240, 60), col(150, 65, 205), col(60, 40, 85), col(225, 255, 150), col(175, 255, 80)),
-	skin("Frost", "Frost", 4, 2.5e9, col(205, 236, 255), col(255, 255, 255), col(90, 140, 195), col(232, 250, 255), col(160, 230, 255), "Sparkle"),
-	skin("Gold", "Gold", 5, 2.5e10, col(255, 200, 50), col(255, 245, 190), col(170, 110, 20), col(255, 235, 150), col(255, 222, 90), "Sparkle"),
-	skin("Diamond", "Diamond", 6, 2.5e11, col(135, 240, 255), col(255, 255, 255), col(60, 150, 220), col(232, 255, 255), col(175, 250, 255), "Sparkle"),
-	-- skins premium (Robux)
-	skin("Galaxy", "Galaxy", 6, 0, col(110, 60, 200), col(255, 140, 230), col(30, 20, 70), col(205, 185, 255), col(255, 140, 240), "Sparkle"),
-	skin("Rainbow", "Rainbow", 7, 0, col(255, 90, 90), col(255, 255, 255), col(60, 50, 90), col(255, 255, 255), col(255, 255, 255), "Rainbow"),
-	skin("Supernova", "Supernova", 7, 0, col(255, 200, 60), col(255, 90, 180), col(90, 30, 80), col(255, 240, 200), col(255, 140, 60), "Flames"),
+	{ Key = "Classic", Name = "Classic" }, -- couleurs d'origine de la foreuse
+	skin("Diamond", col(135, 240, 255), col(255, 255, 255), col(60, 150, 220), col(232, 255, 255), col(175, 250, 255), "Sparkle"),
+	skin("Galaxy", col(110, 60, 200), col(255, 140, 230), col(30, 20, 70), col(205, 185, 255), col(255, 140, 240), "Sparkle"),
+	skin("Rainbow", col(255, 90, 90), col(255, 255, 255), col(60, 50, 90), col(255, 255, 255), col(255, 255, 255), "Rainbow"),
+	skin("Supernova", col(255, 200, 60), col(255, 90, 180), col(90, 30, 80), col(255, 240, 200), col(255, 140, 60), "Flames"),
 }
--- Skins vendus en Robux (passes) : prix indicatif (le vrai prix est lu sur Roblox) et identifiant du passe
-Config.DrillSkins[10].Robux, Config.DrillSkins[10].PassId = 149, 2074575666
-Config.DrillSkins[11].Robux, Config.DrillSkins[11].PassId = 199, 2075043675
-Config.DrillSkins[12].Robux, Config.DrillSkins[12].PassId = 249, 2074203684
 Config.DrillSkinArt = {
 	Sparkle = "rbxassetid://138922153683020",
 	Glow = "rbxassetid://103844906730878",
@@ -586,31 +573,27 @@ Config.Gear = {
 	Shield = { Name = "Monster Shield", Art = "Shield", Robux = 25, ProductId = 3729999814 }, -- consommé quand un monstre attrape le joueur
 }
 
--- COMBINAISONS (SuitService, ColdService) : achetées une par une, en $ ou en Robux.
+-- COMBINAISONS (SuitService, ColdService) : achetées une par une, en $ seulement (3 déc. : plus de prix en Robux).
 -- Grace + FreezeTime = temps avant de geler hors du couloir ; Oxygen = bonus sur l'oxygène de l'œuf (0.1 = +10 %).
 -- Color, Accent, Visor : couleurs du casque et du plastron portés sur l'avatar.
-local function suit(name, art, grace, freeze, oxygen, cost, robux, color, accent, visor)
-	return { Name = name, Art = art, Grace = grace, FreezeTime = freeze, Oxygen = oxygen, Cost = cost, Robux = robux, ProductId = 0, Color = color, Accent = accent, Visor = visor }
+local function suit(name, art, grace, freeze, oxygen, cost, color, accent, visor)
+	return { Name = name, Art = art, Grace = grace, FreezeTime = freeze, Oxygen = oxygen, Cost = cost, Color = color, Accent = accent, Visor = visor }
 end
 Config.Suits = {
-	suit("Flight Suit", "Suit", Config.Cold.Grace, Config.Cold.FreezeTime, 0, 0, 0, col(205, 208, 220), col(120, 126, 145), col(90, 220, 240)),
-	suit("Padded Suit", "SuitPadded", 4, 10, 0.10, 25000, 29, col(240, 130, 50), col(255, 232, 196), col(90, 225, 245)),
-	suit("Thermal Suit", "SuitThermal", 6, 14, 0.20, 750000, 59, col(214, 56, 50), col(255, 205, 60), col(245, 190, 60)),
-	suit("Arctic Suit", "SuitArctic", 8, 20, 0.35, 5e8, 99, col(226, 240, 255), col(70, 150, 240), col(110, 200, 255)),
-	suit("Titan Suit", "SuitTitan", 11, 27, 0.50, 4e10, 149, col(78, 86, 106), col(240, 130, 40), col(245, 150, 50)),
-	suit("Stellar Suit", "SuitStellar", 15, 35, 0.70, 6e12, 249, col(118, 66, 205), col(245, 195, 70), col(245, 200, 80)),
-	suit("Void Suit", "SuitVoid", 20, 45, 1.00, 1e15, 399, col(34, 32, 52), col(80, 240, 230), col(70, 235, 225)),
+	suit("Flight Suit", "Suit", Config.Cold.Grace, Config.Cold.FreezeTime, 0, 0, col(205, 208, 220), col(120, 126, 145), col(90, 220, 240)),
+	suit("Padded Suit", "SuitPadded", 4, 10, 0.10, 25000, col(240, 130, 50), col(255, 232, 196), col(90, 225, 245)),
+	suit("Thermal Suit", "SuitThermal", 6, 14, 0.20, 750000, col(214, 56, 50), col(255, 205, 60), col(245, 190, 60)),
+	suit("Arctic Suit", "SuitArctic", 8, 20, 0.35, 5e8, col(226, 240, 255), col(70, 150, 240), col(110, 200, 255)),
+	suit("Titan Suit", "SuitTitan", 11, 27, 0.50, 4e10, col(78, 86, 106), col(240, 130, 40), col(245, 150, 50)),
+	suit("Stellar Suit", "SuitStellar", 15, 35, 0.70, 6e12, col(118, 66, 205), col(245, 195, 70), col(245, 200, 80)),
+	suit("Void Suit", "SuitVoid", 20, 45, 1.00, 1e15, col(34, 32, 52), col(80, 240, 230), col(70, 235, 225)),
 }
--- Produits Robux des combinaisons (créés le 9 nov. sur Roblox, palier 2 à 7)
-for tier, id in pairs({ [2] = 3729865909, [3] = 3729865920, [4] = 3729865929, [5] = 3729865939, [6] = 3729865950, [7] = 3729865968 }) do
-	Config.Suits[tier].ProductId = id
-end
 function Config.Suit(tier: number?)
 	return Config.Suits[math.clamp(tier or 1, 1, #Config.Suits)]
 end
 
--- Skins de base (BaseSkinService, BaseSkinUI.client) : purement esthétiques.
--- Ring = anneau le plus lointain à avoir atteint pour le débloquer (1 = dès le départ) ; Robux / PassId = vendu comme passe.
+-- Skins de base (shared/BaseSkin, PenService) : purement esthétiques. 3 déc. : on ne les choisit plus, ils suivent le
+-- niveau de l'enclos (Config.Pen.Skins) : chaque agrandissement change la barrière, le panneau et le décor.
 -- Main (barrière, panneau), Trim (poteaux), Glass : couleurs ; sans couleur = celles d'origine de la base. Floor
 -- n'est plus utilisé depuis le 1er déc. : le sol des enclos garde toujours l'herbe de la cour.
 -- 1er déc. : chaque skin a aussi son décor, posé aux deux coins de l'entrée (ReplicatedStorage.Assets.BaseSkinKit,
@@ -631,12 +614,6 @@ Config.BaseSkins = {
 	baseSkin("Gold", 5, col(232, 180, 56), col(255, 238, 176), col(196, 134, 32), col(255, 226, 140)),
 	baseSkin("Rainbow", 7, col(255, 110, 150), col(255, 236, 190), col(120, 230, 90), col(120, 220, 255)),
 }
-for i, n in ipairs({ 1, 2, 3, 4, 5, 6 }) do
-	Config.BaseSkins[i].Ring = n
-end
-Config.BaseSkins[7].Robux, Config.BaseSkins[7].PassId = 199, 2074384534
-Config.BaseSkins[8].Robux, Config.BaseSkins[8].PassId = 299, 2075536455
-Config.BaseSkins[9].Robux, Config.BaseSkins[9].PassId = 399, 2074612468
 Config.BaseSkins[9].Rainbow = true
 Config.BaseSkinRainbowSpeed = 0.06 -- tours de la roue des couleurs par seconde
 function Config.BaseSkin(key: string?)
@@ -2365,7 +2342,7 @@ Config.Guide = {
 }
 
 -- ENCLOS (PenService, shared/PenBuilder, PenUI.client) ----------------------------------------------
--- La base du joueur s'agrandit par niveaux achetés en $ (bouton rouge dans l'enclos). Règles de Chouaib
+-- La base du joueur s'agrandit par niveaux achetés en $ (panneau devant l'enclos). Règles de Chouaib
 -- (26 nov.) : 10 améliorations avant le maximum, +1 place à chaque amélioration, et un prix qui double à
 -- chaque fois.
 -- Prix d'une amélioration = CostBase × 2^(n - 1) × RingIncome de l'anneau le plus loin débloqué (comme les
@@ -2387,10 +2364,15 @@ Config.Pen = {
 	CostBase = 3000,
 	CostGrowth = 2,
 	Levels = {},
-	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base) : il porte un gros
-	-- bouton UPGRADE (2 déc. : plus de nom du propriétaire) ; un clic dessus, ou le bouton UPGRADE de l'écran quand
-	-- on est devant, ouvre l'agrandissement (ShipShops.client)
+	-- skin de la barrière à chaque niveau (Config.BaseSkins) : il change à chaque agrandissement (3 déc.)
+	Skins = { "Station", "Nebula", "Ocean", "Jungle", "Magma", "Frost", "Gold", "Galaxy", "Rainbow", "Rainbow", "Rainbow" },
+	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base). 3 déc. : il montre
+	-- les places (maintenant -> après) et un bouton UPGRADE avec le prix, gris ou vert ; un clic dessus (ou E
+	-- devant lui) achète directement, sans fenêtre (PenUI.client)
 	Sign = Vector3.new(12.5, 0, 21.5),
+	-- (une petite planche INCUBATOR est posée dessous, sur les mêmes poteaux, par MachineService : elle ouvre les
+	-- améliorations de l'incubateur, qui étaient dans l'ancienne fenêtre BIGGER BASE)
+	GrowTime = 0.6, -- secondes : le sol s'étire et la barrière neuve surgit pièce par pièce (PenUI.client)
 	-- décor du skin de la base (shared/BaseSkin) : un modèle à chaque coin de l'entrée, devant la barrière
 	Decor = Vector3.new(21.5, 0, 2.5), -- x : de part et d'autre du centre ; z : devant l'avant de l'enclos
 	DecorScale = 1.25, -- taille du décor (les modèles font environ 7 studs de haut)
@@ -2399,6 +2381,10 @@ for n = 0, Config.Pen.Upgrades do
 	local k = n / Config.Pen.Upgrades
 	local size = Config.Pen.First:Lerp(Config.Pen.Last, k)
 	Config.Pen.Levels[n + 1] = { Size = Vector2.new(math.floor(size.X + 0.5), math.floor(size.Y + 0.5)), Slots = n }
+end
+function Config.PenSkin(level: number?): string
+	local skins = Config.Pen.Skins
+	return skins[math.clamp(math.floor(level or 1), 1, #skins)]
 end
 function Config.PenLevel(level: number?)
 	return Config.Pen.Levels[math.clamp(math.floor(level or 1), 1, #Config.Pen.Levels)]

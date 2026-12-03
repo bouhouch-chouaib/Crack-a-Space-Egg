@@ -49,12 +49,6 @@ function Testers.Grant(d)
 	-- jetpack au niveau où la portée est la plus grande : tous les anneaux à portée
 	d.jetXP = math.max(d.jetXP or 0, Config.JetpackXPTotal(Config.Jetpack.TopLevel))
 	d.ring = #Config.Rings
-	-- skins : ceux en $ ici, ceux en Robux par les passes (considérés comme achetés)
-	d.skins = d.skins or {}
-	for _, s in ipairs(Config.DrillSkins) do
-		d.skins[s.Key] = true
-	end
-	-- (les skins de base gratuits suivent d.ring, mis au dernier anneau juste au-dessus)
 	-- reliques
 	d.relicsFound = d.relicsFound or {}
 	for _, r in ipairs(Config.Relics) do

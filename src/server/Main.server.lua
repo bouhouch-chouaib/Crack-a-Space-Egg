@@ -15,7 +15,6 @@ local WindTunnelService = require(script.Parent.WindTunnelService)
 local ColdService = require(script.Parent.ColdService)
 local CreatureService = require(script.Parent.CreatureService)
 local MonsterService = require(script.Parent.MonsterService)
-local SkinService = require(script.Parent.SkinService)
 local BaseSkinService = require(script.Parent.BaseSkinService)
 local PenService = require(script.Parent.PenService)
 local SuitService = require(script.Parent.SuitService)
@@ -42,8 +41,7 @@ WindTunnelService.Start() -- souffleries : on y farme le niveau du jetpack
 ColdService.Start() -- gel et manque d'oxygène hors du couloir
 CreatureService.Start() -- sac, vente au Trading Post, fusion
 MonsterService.Start() -- un monstre par anneau (3 à 14) : promenade dans le couloir, poursuite au vol d'œuf
-SkinService.Start() -- skins de foreuse (atelier des foreuses)
-BaseSkinService.Start() -- skins de base (anneau atteint ou passes Robux)
+BaseSkinService.Start() -- couleurs de départ des bases (leur skin suit ensuite le niveau de l'enclos, PenService)
 SuitService.Start() -- combinaisons : plus de temps hors du couloir, plus d'oxygène
 GearService.Start() -- objets : batte, tapis volant, bottes, grappin, bouclier
 RelicService.Start() -- reliques des explorateurs perdus

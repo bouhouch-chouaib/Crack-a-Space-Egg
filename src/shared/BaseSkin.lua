@@ -1,6 +1,6 @@
--- Applique un thème (Config.BaseSkins) à une base : sol de l'enclos, barrière de bois, panneau, et le décor du
--- skin aux deux coins de l'entrée (modèles de ReplicatedStorage.Assets.BaseSkinKit, dossier « SkinDecor » de la
--- base). Marche aussi sur les miniatures de la fenêtre BASE SKINS (un modèle avec une copie du sol).
+-- Applique un thème (Config.BaseSkins) à une base : barrière de bois, panneaux, et le décor du skin aux deux
+-- coins de l'entrée (modèles de ReplicatedStorage.Assets.BaseSkinKit, dossier « SkinDecor » de la base).
+-- 3 déc. : le skin n'est plus choisi, il suit le niveau de l'enclos (Config.PenSkin, PenService).
 -- Le rôle de chaque pièce (attribut SkinRole : Floor, Main, Trim, Glass) est posé par tools/build-yard.lua ;
 -- le serveur note une fois sa couleur d'origine (SkinDefault), celle du thème de départ (herbe et bois) :
 -- le client s'en sert aussi pour les miniatures de la fenêtre BASE SKINS et pour le thème arc-en-ciel.
@@ -9,7 +9,7 @@ local Config = require(script.Parent:WaitForChild("Config"))
 
 local BaseSkin = {}
 
-local GROUPS = { "Floor", "Walls", "Annex", "PenSign" }
+local GROUPS = { "Floor", "Walls", "Annex", "PenSign", "IncubatorSign" }
 
 local function parts(base: Instance): { BasePart }
 	local list = {}
