@@ -343,16 +343,10 @@ end
 
 local function refreshDrills()
 	local owned = (player:GetAttribute("Drill") or 1) :: number
-	local current = Config.Drills[owned]
 	for tier, card in ipairs(drillCards) do
 		local drill = Config.Drills[tier]
-		-- dégâts par coup (et, pour la prochaine foreuse seulement, le gain : plus loin il n'a plus de sens), puis
-		-- la chance qu'elle apporte (Config.DrillLuck, 3 déc. : remplace le Scanner)
-		local hit = ("%s damage / hit"):format(hitText(drill.Power))
-		if tier == owned + 1 then
-			hit ..= (" (+%d%%)"):format(math.floor((drill.Power / current.Power - 1) * 100 + 0.5))
-		end
-		setStat(card, hit, ("{Sparkles} x%.1f luck"):format(Config.DrillLuck(tier)))
+		-- dégâts par coup, puis la chance qu'elle apporte (Config.DrillLuck, 3 déc. : remplace le Scanner)
+		setStat(card, ("%s damage / hit"):format(hitText(drill.Power)), ("{Sparkles} x%.1f luck"):format(Config.DrillLuck(tier)))
 		-- taille fixe : mis à l'échelle sur deux lignes, ce texte devenait minuscule
 		card.stat.TextScaled = false
 		card.stat.TextSize = 21
