@@ -7,12 +7,11 @@
 --   DRILLS   : les 15 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
 --              dégâts par coup
 --   SUITS    : les combinaisons (casque et plastron sur un buste, shared/SuitModel)
---   UPGRADES : le scanner (chance des œufs rares)
--- 3 déc. : tout s'achète en $ seulement (plus de petit bouton Robux sur les foreuses et les combinaisons), et
+-- 3 déc. : plus d'onglet UPGRADES (le Scanner est retiré, chaque foreuse apporte de la chance) ; tout s'achète en $ seulement (plus de petit bouton Robux sur les foreuses et les combinaisons), et
 -- plus d'onglet SKINS (skins de foreuse et de base retirés : la base change de skin en grandissant).
 -- (1er déc. : plus d'onglet GEAR ; les battes sont retirées du jeu, tapis, bottes, grappin et bouclier ne se
 -- vendent plus que dans le STORE)
--- Le serveur décide de tout : BuyDrill, BuySuit, BuyUpgrade.
+-- Le serveur décide de tout : BuyDrill, BuySuit.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -107,7 +106,6 @@ end
 local TABS = {
 	{ key = "Drills", text = "DRILLS", art = "UpDrill", color = "Orange" },
 	{ key = "Suits", text = "SUITS", art = "Suit", color = "Blue" },
-	{ key = "Upgrades", text = "UPGRADES", art = "UpScanner", color = "Teal" },
 }
 local pages: { [string]: Frame } = {}
 local rows: { [string]: ScrollingFrame } = {}
@@ -348,12 +346,16 @@ local function refreshDrills()
 	local current = Config.Drills[owned]
 	for tier, card in ipairs(drillCards) do
 		local drill = Config.Drills[tier]
-		-- le gain n'est montré que pour la prochaine foreuse (plus loin, le pourcentage n'a plus de sens)
-		local gain = if tier == owned + 1 then ("+%d%% damage"):format(math.floor((drill.Power / current.Power - 1) * 100 + 0.5)) else nil
-		setStat(card, ("%s damage / hit"):format(hitText(drill.Power)), gain)
+		-- dégâts par coup (et, pour la prochaine foreuse seulement, le gain : plus loin il n'a plus de sens), puis
+		-- la chance qu'elle apporte (Config.DrillLuck, 3 déc. : remplace le Scanner)
+		local hit = ("%s damage / hit"):format(hitText(drill.Power))
+		if tier == owned + 1 then
+			hit ..= (" (+%d%%)"):format(math.floor((drill.Power / current.Power - 1) * 100 + 0.5))
+		end
+		setStat(card, hit, ("{Sparkles} x%.1f luck"):format(Config.DrillLuck(tier)))
 		-- taille fixe : mis à l'échelle sur deux lignes, ce texte devenait minuscule
 		card.stat.TextScaled = false
-		card.stat.TextSize = if gain then 21 else 23
+		card.stat.TextSize = 21
 		tierState(card, tier, owned, drill.Cost)
 	end
 end
@@ -391,30 +393,6 @@ local function refreshSuits()
 	end
 end
 
--- PAGE UPGRADES ----------------------------------------------------------------------------------
-local scanCard = makeCard("Upgrades", 1, "SCANNER", UIKit.Colors.Teal[1], { art = "UpScanner" })
-scanCard.button.MouseButton1Click:Connect(function()
-	if scanCard.mode == "buy" and credits() >= Config.UpgradeCost("Scanner", (player:GetAttribute("Lvl_Scanner") or 0) :: number) then
-		Remotes.BuyUpgrade:FireServer("Scanner")
-	elseif scanCard.mode == "buy" then
-		UIKit.shake(scanCard.button)
-		UIKit.toast("Not enough $!", "bad")
-	end
-end)
-
-local function refreshUpgrades()
-	local l = (player:GetAttribute("Lvl_Scanner") or 0) :: number
-	scanCard.sub.Text = ("LEVEL %d"):format(l)
-	if l >= Config.Upgrades.Scanner.Max then
-		setStat(scanCard, ("{Sparkles} Luck x%.2f"):format(Config.Luck(l)))
-		setButton(scanCard, "max")
-	else
-		local cost = Config.UpgradeCost("Scanner", l)
-		setStat(scanCard, ("{Sparkles} Luck x%.2f"):format(Config.Luck(l)), ("next x%.2f"):format(Config.Luck(l + 1)))
-		setButton(scanCard, "buy", money(cost), credits() >= cost)
-	end
-end
-
 -- MISE À JOUR ------------------------------------------------------------------------------------
 function refreshAll()
 	if currentTab == "Drills" then
@@ -422,7 +400,7 @@ function refreshAll()
 	elseif currentTab == "Suits" then
 		refreshSuits()
 	else
-		refreshUpgrades()
+		refreshSuits()
 	end
 end
 
@@ -496,7 +474,7 @@ player.AttributeChanged:Connect(function(name)
 		end
 		lastDrill = now
 		refreshAll()
-	elseif name == "Credits" or name == "Lvl_Scanner" then
+	elseif name == "Credits" then
 		refreshAll()
 	end
 end)

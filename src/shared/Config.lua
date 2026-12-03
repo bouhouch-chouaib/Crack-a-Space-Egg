@@ -408,10 +408,9 @@ function Config.MonsterPatrol(ring: number, t: number): (Vector3, Vector3)
 	return p, if d.Magnitude > 0.01 then d.Unit else Vector3.zAxis
 end
 
--- Améliorations : coût du niveau n = Base × Growth^n × Config.PriceWobble (voir Config.StepCost)
-Config.Upgrades = {
-	Scanner = { Name = "Scanner", Base = 4000, Growth = 3.5, Max = 20 },
-}
+-- Améliorations : coût du niveau n = Base × Growth^n × Config.PriceWobble (voir Config.StepCost).
+-- 3 déc. : plus aucune (le Scanner est retiré : la chance vient maintenant des foreuses, Config.DrillLuck).
+Config.Upgrades = {}
 -- Prix irréguliers (15 nov.) : d'un niveau au suivant, l'écart n'est jamais le même. Tantôt deux prix
 -- proches (deux achats coup sur coup), tantôt un grand saut (un vrai objectif). Le motif se répète
 -- tous les 6 niveaux ; chaque amélioration le prend à un endroit différent (Shift) pour que deux
@@ -424,7 +423,7 @@ function Config.StepCost(base: number, growth: number, level: number, shift: num
 	local p = 10 ^ (math.floor(math.log10(v)) - 1)
 	return math.floor(v / p + 0.5) * p
 end
-Config.UpgradeOrder = { "Scanner" }
+Config.UpgradeOrder = {}
 
 -- MACHINE À DÉROCHER (docs/Mecaniques.md §7) ---------------------------------------
 -- Les œufs sortent des astéroïdes encore pris dans la roche ; la machine de la base la retire.
@@ -889,8 +888,11 @@ function Config.JetpackFuel(level: number): number
 	return math.max(0.3, (lo + hi) / 2)
 end
 
-function Config.Luck(level: number): number
-	return 1 + 0.05 * level
+-- Chance apportée par la foreuse portée (3 déc. : remplace le Scanner) : +LuckPerDrill à chaque foreuse,
+-- ×1 pour la première, ×2,4 pour la 15e. Multipliée par les potions, l'Index et le groupe (BoostService.LuckMult).
+Config.LuckPerDrill = 0.1
+function Config.DrillLuck(tier: number?): number
+	return 1 + Config.LuckPerDrill * (math.clamp(math.floor(tier or 1), 1, #Config.Drills) - 1)
 end
 
 function Config.UpgradeCost(id: string, level: number): number

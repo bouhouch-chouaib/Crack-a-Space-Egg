@@ -595,9 +595,9 @@ function HatchService.Hatch(player: Player, id: string)
 	-- la suivante du tutoriel sort avec une mutation imposée (Config.Guide.SecondMutation), une seule fois
 	local special = if next(d.index) ~= nil then nil else "first"
 	local tutorialMut = special == nil and (d.guide or 0) < Config.Guide.Steps and not d.guideMut
-	-- mutations (de matière et de taille) : la chance du joueur (scanner, potion, Index, groupe) et le rayon de
+	-- mutations (de matière et de taille) : la chance du joueur (foreuse, potion, Index, groupe) et le rayon de
 	-- la machine les favorisent ; jamais sur la toute première créature (le tutoriel reste simple)
-	local luck = Config.Luck(d.levels.Scanner) * BoostService.LuckMult(d) * Config.MachineMutation((d.machine or {}).Mutation or 0)
+	local luck = Config.DrillLuck(d.drill) * BoostService.LuckMult(d) * Config.MachineMutation((d.machine or {}).Mutation or 0)
 	local size = if special then H.FirstSize else Config.RollPetSize(rng, luck)
 	item.kind = "pet"
 	item.name = c.Name

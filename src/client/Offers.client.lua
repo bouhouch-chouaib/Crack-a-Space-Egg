@@ -1,6 +1,6 @@
 -- Petits bandeaux qui arrivent la première fois qu'une situation se présente (après le tutoriel) :
 --   3 créatures identiques   « Try fusion? » : OUI = devant la machine, avec des flèches (attribut FuseTour)
---   nouveau matériel payable  foreuse ou Scanner : ITEMS ; soufflerie : TUNNEL ; Starter Pack : STORE.
+--   nouveau matériel payable  foreuse : ITEMS ; soufflerie : TUNNEL ; Starter Pack : STORE.
 --                             Le bouton amène le joueur devant le stand et son menu s'ouvre tout seul.
 -- Ils sont discrets (retour de test du 15 nov. : le gros panneau au milieu de l'écran coupait le jeu) :
 -- un petit bandeau en haut de l'écran, qui s'en va tout seul au bout de MINI_TIME secondes.
@@ -239,12 +239,6 @@ local function nextOffer(): Offer?
 	if drill and credits >= drill.Cost and fresh("drill" .. tier) then
 		return { key = "drill" .. tier, art = "UpDrill", title = "New drill!", text = ("%s: $%s"):format(drill.Name, Format.Short(drill.Cost)), button = "ITEMS", go = function()
 			toStand("ItemsStand")
-		end }
-	end
-	local scanner = Config.UpgradeCost("Scanner", attr("Lvl_Scanner"))
-	if attr("Lvl_Scanner") == 0 and credits >= scanner and fresh("scanner") then
-		return { key = "scanner", art = "UpScanner", title = "Scanner!", text = ("More mutations: $%s"):format(Format.Short(scanner)), button = "ITEMS", go = function()
-			toStand("ItemsStand", "Upgrades")
 		end }
 	end
 	local suitTier = attr("Suit") + 1

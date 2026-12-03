@@ -113,7 +113,7 @@ function BoostService.IncomeMult(player: Player, permanent: boolean?): number
 	return m * Config.RelicMult(d and d.relicsFound, "Money") * (1 + Config.IndexBonusTotal(d and d.indexClaimed, "Money"))
 end
 
--- Chance des œufs rares (multiplie celle du scanner), à partir de la sauvegarde du joueur
+-- Chance des œufs rares (multiplie celle de la foreuse, Config.DrillLuck), à partir de la sauvegarde du joueur
 function BoostService.LuckMult(d): number
 	local t = d and d.boosts and d.boosts.Luck
 	local m = if t and t > os.time() then 2 else 1
