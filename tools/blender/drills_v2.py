@@ -16,7 +16,11 @@ ROLES = ("Body", "Trim", "Dark", "Bit", "Glow")
 
 
 def rgb(r, g, b):
-    return (r / 255, g / 255, b / 255, 1)
+    """Couleur sRGB (0-255) vers les valeurs linéaires de Blender : l'import dans Studio redonne la couleur voulue."""
+    def lin(c):
+        c /= 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return (lin(r), lin(g), lin(b), 1)
 
 
 class Kit:
@@ -61,13 +65,15 @@ class Kit:
         geom = bmesh.ops.create_uvsphere(self.bm[role], u_segments=segs, v_segments=max(6, segs // 2), radius=r)
         self._add(role, geom["verts"], Matrix.Translation(at) @ Matrix.Diagonal((*squash, 1)))
 
-    def ring(self, role, R, r, z, segs=24, rsegs=8, x=0.0, y=CY, tilt=None):
-        """Tore horizontal (anneau)."""
+    def ring(self, role, R, r, z, segs=24, rsegs=8, x=0.0, y=CY, tilt=None, arc=None):
+        """Tore horizontal (anneau) ; arc = (début, fin) en radians pour un arc ouvert."""
         bm = self.bm[role]
         rows = []
         m = Matrix.Translation((x, y, z)) @ (tilt or Matrix.Identity(4))
-        for i in range(segs):
-            a = 2 * math.pi * i / segs
+        a0, a1 = arc or (0, 2 * math.pi)
+        count = segs + 1 if arc else segs
+        for i in range(count):
+            a = a0 + (a1 - a0) * i / segs
             row = []
             for j in range(rsegs):
                 b = 2 * math.pi * j / rsegs
@@ -76,8 +82,11 @@ class Kit:
             rows.append(row)
         for i in range(segs):
             for j in range(rsegs):
-                a, b = rows[i], rows[(i + 1) % segs]
+                a, b = rows[i], rows[(i + 1) % count]
                 bm.faces.new((a[j], b[j], b[(j + 1) % rsegs], a[(j + 1) % rsegs]))
+        if arc:
+            bm.faces.new(rows[0][::-1])
+            bm.faces.new(rows[-1])
 
     def spike(self, role, base, tip, r, sides=4, twist=0.0):
         """Pointe ou cristal : pyramide de base « base » vers « tip »."""
@@ -99,6 +108,7 @@ class Kit:
         bm = self.bm[role]
         self.cyl(role, 0.02, shaft, 0, z_top * 0.25, segs=10)
         self.cyl(role, shaft, shaft * 1.15, z_top * 0.25, z_top, segs=10)
+        self.flange(role, z_top, max(r_top, r_tip) * 1.04)
         n = int(turns * steps)
         for s in range(starts):
             prev = None
@@ -124,6 +134,10 @@ class Kit:
                 prev = quad
             bm.faces.new(prev)
 
+    def flange(self, role, z_top, r):
+        """Collerette en haut de la mèche : sa boîte englobante reste centrée sur l'axe, la mèche tourne rond."""
+        self.cyl(role, r, r, z_top - 0.07, z_top, segs=20)
+
     def handlebar(self, z, half=1.35, r=0.09, grip=0.14, grip_len=0.55, role="Trim", sweep=0.0, y=CY):
         """Guidon : barre en travers et deux poignées (sweep > 0 : poignées relevées)."""
         self.bar(role, r, (-half + grip_len, y, z), (half - grip_len, y, z))
@@ -133,8 +147,9 @@ class Kit:
             self.bar("Dark", grip, a, b, segs=10)
             self.ball(role, grip * 1.1, b, segs=8)
 
-    def finish(self, name, colors):
-        """Crée la collection « name » avec un objet par rôle (ceux qui ont de la géométrie)."""
+    def finish(self, name, colors, flip=False):
+        """Crée la collection « name » avec un objet par rôle (ceux qui ont de la géométrie).
+        flip : demi-tour autour de Z, pour l'envoi dans Studio (l'avant du modèle y devient -Z, comme les anciens)."""
         old = bpy.data.collections.get(name)
         if old:
             for o in list(old.objects):
@@ -147,6 +162,8 @@ class Kit:
             if not bm.verts:
                 bm.free()
                 continue
+            if flip:
+                bmesh.ops.transform(bm, matrix=Matrix.Rotation(math.pi, 4, "Z"), verts=bm.verts)
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             mesh = bpy.data.meshes.new(name + "/" + role)
             bm.to_mesh(mesh)
@@ -232,13 +249,205 @@ def drill7(k):
     return dict(Body=rgb(255, 200, 50), Trim=rgb(255, 236, 150), Dark=rgb(120, 78, 24), Bit=rgb(255, 222, 110), Glow=rgb(255, 80, 110))
 
 
+def drill5(k):
+    """Laser Drill : canon fin, lentilles en anneaux, deux griffes de visée, aiguille à anneaux et cœur lumineux."""
+    k.cyl("Glow", 0.03, 0.09, 0, 2.9, segs=8)
+    for i in range(5):
+        zz = 0.55 + i * 0.5
+        k.ring("Bit", 0.16 + i * 0.05, 0.05, zz, segs=16, rsegs=6)
+        k.cyl("Bit", 0.05, 0.16 + i * 0.05, zz - 0.22, zz, segs=12)
+    k.flange("Bit", 2.9, 0.45)
+    z = collar(k, 2.9)
+    k.cyl("Body", 0.5, 0.5, z, z + 2.0, segs=16)
+    for dz in (0.35, 0.85, 1.35):
+        k.ring("Glow", 0.52, 0.06, z + dz, segs=20, rsegs=6)
+    k.cyl("Dark", 0.56, 0.56, z + 1.65, z + 2.05, segs=16)
+    k.cyl("Trim", 0.3, 0.2, z + 2.05, z + 2.4, segs=12)
+    k.ball("Glow", 0.2, (0, CY, z + 2.45), segs=10)
+    # griffes de visée de part et d'autre de l'aiguille
+    for sx in (-1, 1):
+        k.bar("Dark", 0.08, (sx * 0.5, CY, z + 0.2), (sx * 0.85, CY, z - 0.5), segs=8)
+        k.bar("Trim", 0.07, (sx * 0.85, CY, z - 0.5), (sx * 0.5, CY, z - 1.5), segs=8, r1=0.02)
+    k.handlebar(z + 1.85, half=1.3, r=0.08, grip=0.13)
+    return dict(Body=rgb(90, 230, 120), Trim=STEEL, Dark=DARK, Bit=STEEL, Glow=rgb(170, 255, 150))
+
+
+def drill6(k):
+    """Plasma Drill : une boule de plasma dans sa cage, deux bobines, mèche à cœur lumineux."""
+    k.auger("Bit", 2.8, 0.5, 0.14, turns=3, blade=0.3, thick=0.08, shaft=0.13)
+    k.cyl("Glow", 0.05, 0.19, 0.3, 2.75, segs=8)
+    z = collar(k, 2.8)
+    k.cyl("Dark", 0.75, 0.85, z, z + 0.3, segs=16)
+    c = Vector((0, CY, z + 1.15))
+    k.ball("Glow", 0.72, c, segs=16)
+    for i in range(4):
+        a = math.pi / 4 + math.pi / 2 * i
+        x, y = 0.8 * math.cos(a), 0.8 * math.sin(a)
+        k.bar("Trim", 0.08, (x, CY + y, z + 0.3), (x, CY + y, z + 2.0), segs=8)
+    k.cyl("Body", 0.9, 0.7, z + 2.0, z + 2.4, segs=16)
+    k.ring("Body", 0.84, 0.09, c.z, segs=24, rsegs=6)
+    # bobines
+    for sx in (-1, 1):
+        k.bar("Dark", 0.09, (sx * 0.5, CY, z + 2.4), (sx * 0.5, CY, z + 3.0), segs=8)
+        for i in range(3):
+            k.ring("Trim", 0.16, 0.05, z + 2.5 + i * 0.16, segs=12, rsegs=6, x=sx * 0.5)
+        k.ball("Glow", 0.16, (sx * 0.5, CY, z + 3.08), segs=8)
+    k.handlebar(z + 2.2, half=1.45)
+    return dict(Body=rgb(190, 100, 255), Trim=STEEL, Dark=DARK, Bit=STEEL, Glow=rgb(240, 170, 255))
+
+
+def drill8(k):
+    """Crystal Drill : un bouquet de cristaux pour corps, une grande pointe de cristal pour mèche."""
+    k.crystal("Bit", (0, CY, 2.9), (0, CY, 0), 0.5, sides=6, waist=0.3)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 0.5
+        k.crystal("Glow", (0.3 * math.cos(a), CY + 0.3 * math.sin(a), 2.85), (0.48 * math.cos(a), CY + 0.48 * math.sin(a), 1.5), 0.17, sides=5, waist=0.4)
+    k.flange("Bit", 2.9, 0.62)
+    z = collar(k, 2.9)
+    k.cyl("Dark", 0.7, 0.8, z, z + 0.35, segs=6)
+    k.crystal("Body", (0, CY, z + 0.3), (0, CY, z + 2.7), 0.62, sides=6, waist=0.55)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        d = Vector((math.cos(a), math.sin(a), 0))
+        base = Vector((0, CY, z + 0.4)) + d * 0.35
+        k.crystal("Glow" if i % 2 else "Body", base, base + d * 0.75 + Vector((0, 0, 1.0 + 0.3 * (i % 3))), 0.3, sides=5, waist=0.5)
+    k.handlebar(z + 1.0, half=1.5, r=0.09, grip=0.15, sweep=0.15)
+    for sx in (-1, 1):
+        k.crystal("Glow", (sx * 1.5, CY, z + 1.15), (sx * 1.95, CY, z + 1.35), 0.14, sides=5, waist=0.4)
+    return dict(Body=rgb(120, 240, 255), Trim=rgb(240, 252, 255), Dark=rgb(50, 110, 150), Bit=rgb(225, 250, 255), Glow=rgb(170, 250, 255))
+
+
+def drill9(k):
+    """Nova Drill : réacteur à six ailettes, cœur ardent, mèche à trois lames."""
+    k.auger("Bit", 3.0, 0.55, 0.12, turns=2, blade=0.4, thick=0.08, shaft=0.16, starts=3)
+    z = collar(k, 3.0)
+    k.cyl("Body", 0.6, 0.78, z, z + 0.5, segs=6)
+    k.cyl("Body", 0.78, 0.78, z + 0.5, z + 1.6, segs=6)
+    k.cyl("Body", 0.78, 0.45, z + 1.6, z + 2.2, segs=6)
+    k.cyl("Glow", 0.3, 0.3, z + 2.2, z + 2.35, segs=12)
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + math.pi / 6
+        d = Vector((math.cos(a), math.sin(a), 0))
+        p = Vector((0, CY, z + 1.05)) + d * 0.7
+        k.box("Trim", (0.7, 0.1, 1.3), p + d * 0.3, bevel=0.03, rot=Matrix.Rotation(a, 4, "Z"))
+        k.spike("Glow", p + d * 0.6 + Vector((0, 0, 0.65)), p + d * 0.75 + Vector((0, 0, 1.2)), 0.1, sides=4)
+    k.ring("Glow", 0.82, 0.07, z + 0.5, segs=6, rsegs=6)
+    k.ring("Glow", 0.82, 0.07, z + 1.6, segs=6, rsegs=6)
+    k.handlebar(z + 1.9, half=1.55, r=0.1, grip=0.16, sweep=0.2)
+    return dict(Body=rgb(255, 120, 80), Trim=rgb(255, 214, 150), Dark=DARK, Bit=STEEL, Glow=rgb(255, 220, 90))
+
+
+def drill10(k):
+    """Galaxy Drill : un disque de galaxie incliné, des bras en spirale, deux planètes en orbite."""
+    k.auger("Bit", 3.0, 0.5, 0.1, turns=3.5, blade=0.35, thick=0.07, shaft=0.14, starts=2)
+    z = collar(k, 3.0)
+    c = Vector((0, CY, z + 1.2))
+    k.ball("Body", 0.7, c, segs=16, squash=(1, 1, 0.85))
+    k.cyl("Body", 0.4, 0.55, z, z + 0.6, segs=14)
+    tilt = Matrix.Rotation(math.radians(20), 4, "X")
+    for R, role in ((1.0, "Glow"), (1.3, "Trim"), (1.6, "Glow")):
+        k.ring(role, R, 0.07, c.z, segs=32, rsegs=6, tilt=tilt, arc=(0.3 + R, 0.3 + R + 4.6))
+    for a, R, r in ((0.8, 1.3, 0.2), (3.6, 1.6, 0.14)):
+        k.ball("Trim", r, c + tilt.to_3x3() @ Vector((R * math.cos(a), R * math.sin(a), 0)), segs=10)
+    k.ball("Glow", 0.3, c + Vector((0, -0.6, 0.1)), segs=10, squash=(1, 0.5, 1))
+    k.handlebar(z + 2.05, half=1.4, r=0.09, grip=0.15)
+    k.bar("Dark", 0.12, (0, CY, z + 1.7), (0, CY, z + 2.05), segs=8)
+    return dict(Body=rgb(255, 110, 210), Trim=rgb(255, 230, 250), Dark=rgb(70, 40, 110), Bit=rgb(235, 225, 255), Glow=rgb(170, 130, 255))
+
+
+def drill11(k):
+    """Cosmic Drill : grandes ailes, planète à anneau au sommet, antenne, grosse mèche."""
+    k.auger("Bit", 3.1, 0.6, 0.14, turns=3, blade=0.4, thick=0.1, shaft=0.18, starts=2)
+    z = collar(k, 3.1)
+    k.box("Body", (1.3, 1.0, 1.7), (0, CY, z + 0.85), bevel=0.2)
+    k.box("Dark", (0.8, 0.12, 0.9), (0, CY - 0.5, z + 0.9), bevel=0.04)
+    k.box("Glow", (0.6, 0.08, 0.2), (0, CY - 0.57, z + 1.1), bevel=0.02)
+    # ailes en trois plumes
+    for sx in (-1, 1):
+        for i in range(3):
+            base = Vector((sx * 0.6, CY + 0.1, z + 1.3 - i * 0.4))
+            tip = base + Vector((sx * (1.7 - i * 0.35), 0.25, 0.55 - i * 0.25))
+            k.spike("Trim", base, tip, 0.3 - i * 0.04, sides=4, twist=math.pi / 4)
+    # planète et son anneau
+    c = Vector((0, CY, z + 2.3))
+    k.cyl("Dark", 0.25, 0.2, z + 1.7, z + 1.95, segs=10)
+    k.ball("Glow", 0.42, c, segs=12)
+    k.ring("Trim", 0.68, 0.05, c.z, segs=24, rsegs=6, tilt=Matrix.Rotation(math.radians(25), 4, "Y"))
+    k.bar("Dark", 0.04, c + Vector((0, 0, 0.4)), c + Vector((0, 0, 0.95)), segs=6)
+    k.ball("Glow", 0.09, c + Vector((0, 0, 1.0)), segs=6)
+    k.handlebar(z + 1.45, half=1.45, r=0.1, grip=0.16, y=CY + 0.45)
+    return dict(Body=rgb(130, 255, 240), Trim=rgb(240, 255, 252), Dark=rgb(60, 70, 150), Bit=STEEL, Glow=rgb(120, 220, 255))
+
+
+def drill12(k):
+    """Diamond Drill : un gros diamant taillé pour corps, une mèche à pointe de diamant."""
+    k.cyl("Bit", 0.02, 0.5, 0, 0.9, segs=8)
+    k.cyl("Bit", 0.5, 0.3, 0.9, 1.15, segs=8)
+    k.auger("Bit", 3.0, 0.48, 0.3, turns=2, blade=0.25, thick=0.07, shaft=0.17, starts=2)
+    z = collar(k, 3.0)
+    k.cyl("Dark", 0.5, 0.6, z, z + 0.25, segs=8)
+    # diamant : culasse, rondiste, couronne, table
+    k.cyl("Body", 0.25, 1.05, z + 0.2, z + 1.5, segs=8)
+    k.cyl("Trim", 1.05, 1.05, z + 1.5, z + 1.62, segs=8)
+    k.cyl("Body", 1.05, 0.62, z + 1.62, z + 2.1, segs=8)
+    k.cyl("Glow", 0.5, 0.5, z + 2.1, z + 2.16, segs=8)
+    for i in range(4):
+        a = math.pi / 2 * i + math.pi / 4
+        d = Vector((math.cos(a), math.sin(a), 0))
+        p = Vector((0, CY, z + 1.56)) + d * 1.05
+        k.crystal("Glow", p, p + d * 0.45 + Vector((0, 0, 0.35)), 0.12, sides=4, waist=0.4)
+    k.handlebar(z + 2.3, half=1.5, r=0.09, grip=0.15)
+    k.bar("Dark", 0.12, (0, CY, z + 2.1), (0, CY, z + 2.3), segs=8)
+    return dict(Body=rgb(135, 240, 255), Trim=rgb(255, 255, 255), Dark=rgb(60, 150, 220), Bit=rgb(232, 255, 255), Glow=rgb(175, 250, 255))
+
+
+def drill13(k):
+    """Nebula Drill : un nuage de gaz en boules, des étoiles piquées dedans, mèche large et douce."""
+    k.auger("Bit", 2.9, 0.62, 0.2, turns=1.8, blade=0.5, thick=0.14, shaft=0.2, steps=14)
+    z = collar(k, 2.9)
+    c = Vector((0, CY, z + 1.15))
+    k.cyl("Dark", 0.45, 0.6, z, z + 0.55, segs=12)
+    k.ball("Body", 0.75, c, segs=14)
+    puffs = [(-0.6, 0.1, 0.35, 0.5), (0.62, -0.05, 0.2, 0.52), (0.1, 0.3, 0.75, 0.48), (-0.3, -0.35, -0.35, 0.45), (0.4, 0.3, -0.4, 0.42), (-0.15, -0.45, 0.5, 0.4), (0.75, 0.2, 0.75, 0.3), (-0.8, -0.1, -0.2, 0.32)]
+    for i, (x, y, dz, r) in enumerate(puffs):
+        k.ball("Trim" if i % 3 == 2 else "Body", r, c + Vector((x, y, dz)), segs=10)
+    for x, y, dz in ((0.2, -0.75, 0.3), (-0.55, -0.55, 0.75), (0.75, -0.45, -0.2), (-0.2, -0.6, -0.5), (0.95, 0.1, 0.95)):
+        p = c + Vector((x, y, dz))
+        for d in (Vector((1, 0, 0)), Vector((0, 0, 1))):
+            k.spike("Glow", p - d * 0.02, p + d * 0.22, 0.06, sides=4)
+            k.spike("Glow", p + d * 0.02, p - d * 0.22, 0.06, sides=4)
+    k.ring("Dark", 1.2, 0.06, c.z, segs=32, rsegs=6, tilt=Matrix.Rotation(math.radians(-18), 4, "Y"), arc=(0.6, 5.2))
+    k.handlebar(z + 2.2, half=1.4, r=0.09, grip=0.15)
+    k.bar("Dark", 0.12, (0, CY, z + 1.8), (0, CY, z + 2.2), segs=8)
+    return dict(Body=rgb(110, 60, 200), Trim=rgb(255, 140, 230), Dark=rgb(30, 20, 70), Bit=rgb(205, 185, 255), Glow=rgb(255, 140, 240))
+
+
+def drill14(k):
+    """Rainbow Drill : un arc-en-ciel au-dessus de deux nuages, mèche en sucre d'orge."""
+    k.auger("Bit", 2.9, 0.5, 0.14, turns=2.5, blade=0.5, thick=0.12, shaft=0.18, starts=3, steps=14)
+    z = collar(k, 2.9)
+    k.cyl("Dark", 0.5, 0.6, z, z + 0.4, segs=12)
+    up = Matrix.Rotation(math.radians(90), 4, "X")
+    for R, role in ((1.25, "Body"), (1.03, "Trim"), (0.81, "Glow"), (0.59, "Body")):
+        k.ring(role, R, 0.115, z + 0.75, segs=24, rsegs=8, tilt=up, arc=(0, math.pi))
+    # nuages au pied de l'arc
+    for sx in (-1, 1):
+        base = Vector((sx * 0.95, CY, z + 0.7))
+        for x, dz, r in ((0, 0, 0.42), (0.35, -0.08, 0.3), (-0.35, -0.05, 0.32), (0.05, 0.28, 0.3)):
+            k.ball("Trim", r, base + Vector((x, 0, dz)), segs=10, squash=(1, 0.8, 1))
+    k.ball("Glow", 0.22, (0, CY, z + 2.2), segs=10)
+    k.handlebar(z + 0.85, half=1.9, r=0.09, grip=0.15, sweep=0.12)
+    return dict(Body=rgb(255, 90, 90), Trim=rgb(255, 255, 255), Dark=rgb(60, 50, 90), Bit=rgb(255, 255, 255), Glow=rgb(255, 220, 90))
+
+
 def drill15(k):
     """Supernova Drill : un cœur d'étoile, des pointes qui rayonnent, deux anneaux, mèche en flamme torsadée."""
     k.auger("Bit", 3.1, 0.6, 0.12, turns=2.2, blade=0.6, thick=0.09, shaft=0.17, starts=3)
     z = collar(k, 3.1)
-    c = Vector((0, CY, z + 1.15))
+    c = Vector((0, CY, z + 1.05))
+    k.cyl("Dark", 0.45, 0.6, z, z + 0.45, segs=14)
     k.ball("Body", 0.85, c, segs=16)
-    k.ball("Glow", 0.5, c + Vector((0, -0.55, 0)), segs=12, squash=(1, 0.6, 1))
+    k.ball("Glow", 0.42, c + Vector((0, -0.62, 0)), segs=12)
     # pointes de l'étoile
     for i in range(8):
         a = 2 * math.pi * i / 8
@@ -250,17 +459,20 @@ def drill15(k):
     # anneaux inclinés
     k.ring("Glow", 1.25, 0.06, c.z, segs=32, rsegs=6, tilt=Matrix.Rotation(math.radians(24), 4, "X"))
     k.ring("Dark", 1.05, 0.07, c.z, segs=32, rsegs=6, tilt=Matrix.Rotation(math.radians(-30), 4, "Y"))
-    k.handlebar(z + 1.15, half=1.75, r=0.1, grip=0.16, sweep=0.3)
+    k.handlebar(z + 1.05, half=1.75, r=0.1, grip=0.16, sweep=0.3)
     return dict(Body=rgb(255, 200, 60), Trim=rgb(255, 90, 180), Dark=rgb(90, 30, 80), Bit=rgb(255, 240, 200), Glow=rgb(255, 140, 60))
 
 
-RECIPES = {"Drill4": drill4, "Drill7": drill7, "Drill15": drill15}
+RECIPES = {
+    "Drill4": drill4, "Drill5": drill5, "Drill6": drill6, "Drill7": drill7, "Drill8": drill8, "Drill9": drill9,
+    "Drill10": drill10, "Drill11": drill11, "Drill12": drill12, "Drill13": drill13, "Drill14": drill14, "Drill15": drill15,
+}
 
 
-def build(name):
+def build(name, flip=False):
     k = Kit()
     colors = RECIPES[name](k)
-    return k.finish("New_" + name, colors)
+    return k.finish("New_" + name, colors, flip)
 
 
 def build_all():

@@ -451,8 +451,10 @@ Config.Derock = {
 -- (3 déc. : plus de prix en Robux, pour ne pas payer sa progression). Toutes marchent sur tous les anneaux : une
 -- petite foreuse est juste lente.
 -- Power = dégâts par seconde de forage (un œuf sort quand on a fait EggHP de dégâts) ; un coup = Power × DrillTick.
--- Skin, Model : les 4 dernières (3 déc.) sont les meilleurs anciens skins devenus de vraies foreuses : le modèle
--- de la foreuse Model (Assets.Drills.Drill<Model>) aux couleurs et avec l'effet du skin (Config.DrillSkins).
+-- Modèles (Assets.Drills.Drill<n>) : les 3 premières sont l'ancien modèle retaillé ; de la 4 à la 15, un vrai
+-- modèle par foreuse, en rapport avec son nom (3 déc., tools/blender/drills_v2.py ; anciens modèles gardés dans
+-- ServerStorage.DrillsV1). Skin : les 4 dernières sont les meilleurs anciens skins devenus de vraies foreuses,
+-- elles en gardent les couleurs et l'effet (Config.DrillSkins). Model : pour reprendre le modèle d'un autre palier.
 local function drill(name, power, cost, color, skin, model)
 	return { Name = name, Power = power, Cost = cost, Color = color, Skin = skin, Model = model }
 end
@@ -475,10 +477,10 @@ Config.Drills = {
 	drill("Galaxy Drill", 60000, 4e13, Color3.fromRGB(255, 110, 210)),
 	drill("Cosmic Drill", 170000, 2e15, Color3.fromRGB(130, 255, 240)),
 	-- les meilleurs skins, devenus des foreuses (même écart de puissance, environ ×2,8, et de prix que les précédentes)
-	drill("Diamond Drill", 480000, 6e16, Color3.fromRGB(135, 240, 255), "Diamond", 11),
-	drill("Nebula Drill", 1.4e6, 2e18, Color3.fromRGB(190, 110, 255), "Galaxy", 11),
-	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow", 11),
-	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova", 11),
+	drill("Diamond Drill", 480000, 6e16, Color3.fromRGB(135, 240, 255), "Diamond"),
+	drill("Nebula Drill", 1.4e6, 2e18, Color3.fromRGB(190, 110, 255), "Galaxy"),
+	drill("Rainbow Drill", 4e6, 8e19, Color3.fromRGB(255, 120, 160), "Rainbow"),
+	drill("Supernova Drill", 1.1e7, 4e21, Color3.fromRGB(255, 170, 60), "Supernova"),
 }
 -- APPARENCES DE FOREUSE (shared/DrillSkin) ---------------------------------------------
 -- 3 déc. : plus d'onglet SKINS ni de skins à acheter. Il ne reste que les 4 apparences portées par les 4 dernières
