@@ -4,6 +4,8 @@
 --                             Le bouton amène le joueur devant le stand et son menu s'ouvre tout seul.
 -- Ils sont discrets (retour de test du 15 nov. : le gros panneau au milieu de l'écran coupait le jeu) :
 -- un petit bandeau en haut de l'écran, qui s'en va tout seul au bout de MINI_TIME secondes.
+-- 3 déc. : bandeau refait, plus attrayant : fond violet dégradé avec un reflet qui passe, l'objet sur un soleil de
+-- rayons dorés, le prix en vert, et un gros bouton vert UPGRADE qui luit (foreuse et soufflerie).
 -- Et le grand panneau de fin de tutoriel, avec sa récompense (attribut TutorialReward, RewardService).
 -- Croix ou bandeau ignoré : on n'insiste plus pendant cette session ; l'offre revient à la prochaine partie.
 
@@ -47,27 +49,39 @@ local later, laterText = UIKit.priceButton({ parent = card, text = "LATER", colo
 later.Name = "Later"
 laterText.TextSize = 24
 
--- Bandeau discret en haut de l'écran : icône, deux lignes, bouton, croix
-local MW, MH = 440, 60
+-- Bandeau en haut de l'écran : l'objet sur un soleil de rayons, son nom et son prix, un gros bouton, une croix
+local MW, MH = 540, 96
 local mini = new("Frame", { Name = "Mini", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(MW, MH), BackgroundTransparency = 1, Visible = false, Parent = gui })
 UIKit.autoScale(mini)
-local miniCard = new("Frame", { Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UIKit.Panel, Parent = mini }, { UIKit.corner(12), UIKit.stroke(3.5) })
-UIKit.studs(miniCard, 0.5, "Inlets", 22)
-local miniIcon = UIKit.icon("Star", { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(6, 4), ZIndex = 3, Parent = miniCard })
-local miniTitle = UIKit.text({ Size = UDim2.fromOffset(214, 26), Position = UDim2.fromOffset(64, 4), Text = "", TextColor3 = Color3.fromRGB(255, 225, 110), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Stroke = 2.5, Parent = miniCard })
-new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10, Parent = miniTitle })
-local miniBody = UIKit.text({ Size = UDim2.fromOffset(214, 22), Position = UDim2.fromOffset(64, 32), Text = "", TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Stroke = 2, Parent = miniCard })
-new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 9, Parent = miniBody })
-local miniGo, miniGoText = UIKit.priceButton({ parent = miniCard, text = "", color = "Green", size = UDim2.fromOffset(104, 42), position = UDim2.fromOffset(284, 9) })
+local miniCard = new("Frame", { Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true, Parent = mini }, {
+	UIKit.corner(18),
+	UIKit.stroke(4),
+	UIKit.gradient(Color3.fromRGB(120, 80, 230), Color3.fromRGB(46, 30, 120)),
+})
+UIKit.studs(miniCard, 0.55, "Studs", 24)
+UIKit.shine(miniCard, 4)
+local miniFx = new("Frame", { Name = "Fx", Size = UDim2.fromOffset(96, 96), BackgroundTransparency = 1, ZIndex = 2, Parent = miniCard })
+UIKit.glow(miniFx, { color = Color3.fromRGB(255, 220, 110), size = 120, transparency = 0.35, z = 2 })
+UIKit.rays(miniFx, { color = Color3.fromRGB(255, 220, 90), size = 120, speed = 40, transparency = 0.35, z = 2 })
+local miniIcon = UIKit.icon("Star", { Size = UDim2.fromOffset(76, 76), Position = UDim2.fromOffset(10, 10), ZIndex = 4, Parent = miniCard })
+UIKit.float(miniIcon, 3, 6, 2.2)
+local miniTitle = UIKit.text({ Size = UDim2.fromOffset(250, 32), Position = UDim2.fromOffset(100, 8), Text = "", TextColor3 = Color3.fromRGB(255, 225, 110), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Stroke = 3, Parent = miniCard })
+new("UITextSizeConstraint", { MaxTextSize = 28, MinTextSize = 12, Parent = miniTitle })
+local miniBody = UIKit.text({ Size = UDim2.fromOffset(250, 24), Position = UDim2.fromOffset(100, 40), Text = "", TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Stroke = 2.5, Parent = miniCard })
+new("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 10, Parent = miniBody })
+local miniPrice = UIKit.text({ Size = UDim2.fromOffset(250, 26), Position = UDim2.fromOffset(100, 64), Text = "", TextColor3 = UIKit.Money, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Stroke = 2.5, Parent = miniCard })
+new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10, Parent = miniPrice })
+local miniGo, miniGoText = UIKit.priceButton({ parent = miniCard, text = "", color = "Green", size = UDim2.fromOffset(150, 58), position = UDim2.fromOffset(354, 22) })
 miniGo.Name = "Go"
-miniGoText.TextSize = 20
+miniGoText.TextSize = 24
 miniGoText.AutomaticSize = Enum.AutomaticSize.None
-miniGoText.Size = UDim2.fromOffset(96, 28)
-local miniClose = new("TextButton", { Name = "Close", Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(396, 12), BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Text = "", ZIndex = 4, Parent = miniCard }, { UIKit.corner(8), UIKit.stroke(3), UIKit.gradient(UIKit.Colors.Red[1], UIKit.Colors.Red[2]) })
-UIKit.icon("Cross", { Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1), ZIndex = 5, Parent = miniClose })
+miniGoText.Size = UDim2.fromOffset(140, 34)
+UIKit.buttonGlow(miniGo)
+local miniClose = new("TextButton", { Name = "Close", Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(MW - 32, 4), BackgroundColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Text = "", ZIndex = 6, Parent = miniCard }, { UIKit.corner(8), UIKit.stroke(2.5), UIKit.gradient(UIKit.Colors.Red[1], UIKit.Colors.Red[2]) })
+UIKit.icon("Cross", { Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1), ZIndex = 7, Parent = miniClose })
 UIKit.juice(miniClose)
 
-type Offer = { key: string?, art: string, title: string, text: string, button: string, go: (() -> ())?, single: boolean? }
+type Offer = { key: string?, art: string, title: string, text: string, price: number?, button: string, go: (() -> ())?, single: boolean? }
 local shown: Offer? = nil
 local lastEnd = os.clock()
 local waiting: { Offer } = {}
@@ -80,6 +94,7 @@ local function display(o: Offer)
 		miniIcon.Image = UIKit.Art[o.art] or o.art
 		miniTitle.Text = o.title
 		miniBody.Text = o.text
+		miniPrice.Text = if o.price then "$" .. Format.Short(o.price) else ""
 		miniGoText.Text = o.button
 		mini.Position = UDim2.new(0.5, 0, 0, -MH - 20)
 		mini.Visible = true
@@ -237,7 +252,7 @@ local function nextOffer(): Offer?
 	local tier = attr("Drill") + 1
 	local drill = Config.Drills[tier]
 	if drill and credits >= drill.Cost and fresh("drill" .. tier) then
-		return { key = "drill" .. tier, art = "UpDrill", title = "New drill!", text = ("%s: $%s"):format(drill.Name, Format.Short(drill.Cost)), button = "ITEMS", go = function()
+		return { key = "drill" .. tier, art = "UpDrill", title = "New drill!", text = drill.Name, price = drill.Cost, button = "UPGRADE", go = function()
 			toStand("ItemsStand")
 		end }
 	end
@@ -253,7 +268,7 @@ local function nextOffer(): Offer?
 	local level = tunnel and (tunnel:GetAttribute("Tier") or 0) :: number or 0
 	local nextTunnel = Config.Jetpack.Tunnels[level + 1]
 	if level >= 1 and nextTunnel and credits >= nextTunnel.Cost and fresh("tunnel" .. (level + 1)) then
-		return { key = "tunnel" .. (level + 1), art = "WindTunnel", title = "Better wind tunnel!", text = ("%s: $%s"):format(nextTunnel.Name, Format.Short(nextTunnel.Cost)), button = "TUNNEL", go = toTunnel }
+		return { key = "tunnel" .. (level + 1), art = "WindTunnel", title = "Better wind tunnel!", text = nextTunnel.Name, price = nextTunnel.Cost, button = "UPGRADE", go = toTunnel }
 	end
 	if Config.Shop.Featured.Id ~= 0 and fresh("starter") and not player:GetAttribute("StarterBought") and attr("StarterEnds") > os.time() then
 		return { key = "starter", art = "Shop", title = "Starter Pack!", text = "Big bundle for new players", button = "STORE", go = function()

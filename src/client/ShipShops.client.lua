@@ -10,6 +10,7 @@
 --   appuie (E, X à la manette, ou le bouton UPGRADE à l'écran) : marcher dessus ne suffit plus (26 nov.).
 --   3 déc. : devant le panneau de sa base, appuyer achète directement l'agrandissement (PenUI.client, qui dessine
 --   aussi le panneau : places et bouton UPGRADE).
+--   3 déc. : le bouton de la soufflerie passe du rouge au vert quand on peut payer la soufflerie suivante.
 --   En quittant le tapis, ses fenêtres se ferment toutes seules.
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local ContextActionService = game:GetService("ContextActionService")
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Device = require(script.Parent:WaitForChild("Device"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
@@ -105,6 +107,18 @@ task.spawn(function()
 		local pad = button and button:FindFirstChild("Pad")
 		if button and top and top:IsA("BasePart") then
 			table.insert(mats, { part = top, window = button:GetAttribute("Window"), on = false, radius = 3.2, home = top.CFrame, press = true })
+			if name == "TunnelButton" then
+				-- vert quand on peut payer la soufflerie suivante, rouge sinon
+				local RED, GREEN = top.Color, Color3.fromRGB(70, 210, 60)
+				local function paint()
+					local nextTunnel = Config.Jetpack.Tunnels[((player:GetAttribute("TunnelTier") or 0) :: number) + 1]
+					local can = nextTunnel ~= nil and ((player:GetAttribute("Credits") or 0) :: number) >= nextTunnel.Cost
+					top.Color = if can then GREEN else RED
+				end
+				paint()
+				player:GetAttributeChangedSignal("Credits"):Connect(paint)
+				player:GetAttributeChangedSignal("TunnelTier"):Connect(paint)
+			end
 		elseif button and pad and pad:IsA("BasePart") then
 			-- devant le panneau : rien ne s'enfonce
 			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = 4.5, press = true })

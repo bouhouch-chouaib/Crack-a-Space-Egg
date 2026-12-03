@@ -624,7 +624,8 @@ local function decideStep(step: number): Hint?
 		if player:GetAttribute("OnButton") == "TunnelUp" then
 			return { icon = "WindTunnel", text = pressText("machine", "TAP UPGRADE!") }
 		end
-		return { icon = "WindTunnel", text = "RED BUTTON!", target = base and base:FindFirstChild("TunnelButton") }
+		-- (le bouton est vert : on a de quoi payer, ShipShops.client)
+		return { icon = "WindTunnel", text = "GREEN BUTTON!", target = base and base:FindFirstChild("TunnelButton") }
 	end
 	-- s'entraîner dans sa soufflerie jusqu'au niveau voulu : la pastille compte la Speed, comme l'écran
 	if step == 5 then
