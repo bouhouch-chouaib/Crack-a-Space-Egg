@@ -700,6 +700,8 @@ Config.Jetpack = {
 	-- Level : réglé avec tools/eco-sim.luau. Joueur qui passe 40 % de son temps en soufflerie : anneau 2
 	-- vers 12 min, 3 vers 40 min, 4 vers 2 h, 5 vers 5 h, 6 vers 12 h, 7 vers 30 h (on franchit un vide
 	-- un peu avant le niveau du palier, la portée montant entre deux paliers).
+	-- 5 déc. : paliers 9 à 14 plus bas (avant 470, 540, 610, 690, 780, 880 ; TopLevel 910) : le dernier monde
+	-- arrivait vers 330 h ; il arrive maintenant vers 42 h, avec la dernière foreuse (simulateur, 40 % en soufflerie).
 	Tiers = {
 		{ Level = 1, Name = "Rusty Starter", Model = "Jet1", Reach = 44, Color = Color3.fromRGB(205, 130, 80) },
 		{ Level = 18, Name = "Scout Booster", Model = "Jet2", Reach = 63, Color = Color3.fromRGB(90, 190, 255) },
@@ -709,14 +711,14 @@ Config.Jetpack = {
 		{ Level = 270, Name = "Rift Striker", Model = "Jet6", Reach = 140, Color = Color3.fromRGB(60, 240, 230) },
 		{ Level = 362, Name = "Nova Titan", Model = "Jet7", Reach = 171, Color = Color3.fromRGB(255, 200, 60) },
 		{ Level = 412, Name = "Supernova X", Model = "Jet8", Reach = 200, Color = Color3.fromRGB(255, 120, 220) },
-		{ Level = 470, Name = "Storm Breaker", Model = "Jet9", Reach = 255, Color = Color3.fromRGB(255, 225, 90) },
-		{ Level = 540, Name = "Gear Titan", Model = "Jet10", Reach = 310, Color = Color3.fromRGB(240, 170, 80) },
-		{ Level = 610, Name = "Sugar Rush", Model = "Jet11", Reach = 380, Color = Color3.fromRGB(255, 130, 200) },
-		{ Level = 690, Name = "Spore Drifter", Model = "Jet12", Reach = 460, Color = Color3.fromRGB(120, 240, 210) },
-		{ Level = 780, Name = "Sun Idol", Model = "Jet13", Reach = 560, Color = Color3.fromRGB(255, 200, 80) },
-		{ Level = 880, Name = "Wisp Rider", Model = "Jet14", Reach = 680, Color = Color3.fromRGB(120, 240, 220) },
+		{ Level = 465, Name = "Storm Breaker", Model = "Jet9", Reach = 255, Color = Color3.fromRGB(255, 225, 90) },
+		{ Level = 530, Name = "Gear Titan", Model = "Jet10", Reach = 310, Color = Color3.fromRGB(240, 170, 80) },
+		{ Level = 585, Name = "Sugar Rush", Model = "Jet11", Reach = 380, Color = Color3.fromRGB(255, 130, 200) },
+		{ Level = 640, Name = "Spore Drifter", Model = "Jet12", Reach = 460, Color = Color3.fromRGB(120, 240, 210) },
+		{ Level = 698, Name = "Sun Idol", Model = "Jet13", Reach = 560, Color = Color3.fromRGB(255, 200, 80) },
+		{ Level = 760, Name = "Wisp Rider", Model = "Jet14", Reach = 680, Color = Color3.fromRGB(120, 240, 220) },
 	},
-	TopLevel = 910, -- niveau où la portée et les vitesses cessent de monter (les niveaux, eux, continuent)
+	TopLevel = 790, -- niveau où la portée et les vitesses cessent de monter (les niveaux, eux, continuent)
 	MaxReach = 720, -- portée au niveau TopLevel
 	-- Bonus à attraper dans la soufflerie (WindTunnelService, WindTunnel.client), revu le 19 nov. : toutes
 	-- les Every secondes d'entraînement, un gros bouton rond (un doigt et « x2 XP ») apparaît pendant
