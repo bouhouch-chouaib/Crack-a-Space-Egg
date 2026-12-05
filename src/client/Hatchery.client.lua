@@ -683,6 +683,7 @@ local function startCharge(m: Model)
 		duration = left,
 		owner = mine,
 		odds = Config.LuckShown((m:GetAttribute("Ring") or 1) :: number, rarity, m:GetAttribute("HatchOdds") :: number?),
+		chance = m:GetAttribute("HatchOdds") :: number?,
 		luck = m:GetAttribute("HatchLuck") :: number?,
 		-- éclair de chance : un claquement sec, et un coup de tonnerre court derrière lui
 		onStrike = function(i: number)
@@ -953,6 +954,18 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 				d.ZIndex = 34
 			end
 		end
+	end
+	-- et la vraie chance « 1 in N » (5 déc.), colorée comme sous le compteur de l'œuf
+	if odds and odds >= 2 then
+		UIKit.text({
+			Size = UDim2.new(1, 0, 0, 30),
+			Position = UDim2.new(0, 0, 1, 32),
+			Text = "1 in " .. HatchFx.LuckText(odds),
+			TextColor3 = HatchFx.OddsColor(odds),
+			ZIndex = 33,
+			Stroke = 3,
+			Parent = frame,
+		})
 	end
 	UIKit.popIn(frame)
 	task.delay(H.BannerTime, function()

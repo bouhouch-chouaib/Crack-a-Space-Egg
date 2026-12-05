@@ -249,6 +249,7 @@ type Opts = {
 	owner: boolean?,
 	speed: number?,
 	odds: number?, -- nombre final du compteur « x N » (Config.LuckShown ; rien si absent)
+	chance: number?, -- vraie chance « 1 in N » (HatchOdds) : écrite sous le compteur quand il se fige
 	onCrack: ((number) -> ())?,
 	luck: number?, -- chance du joueur à l'éclosion (multiplicateur) : au-dessus de Config.Hatch.Lightning.From, des éclairs
 	onStrike: ((number) -> ())?, -- son de chaque éclair
@@ -378,6 +379,7 @@ function HatchFx.Charge(egg: Model, o: Opts)
 	local oddsIcon: ImageLabel? = nil
 	local oddsHalo: ImageLabel? = nil
 	local oddsSparks: ParticleEmitter? = nil
+	local oddsChance: TextLabel? = nil
 	local oddsStep = 0 -- dernier huitième de la charge franchi
 	local oddsPunch = 0 -- coup de taille, retombe tout seul
 	local oddsLocked = false
@@ -478,6 +480,29 @@ function HatchFx.Charge(egg: Model, o: Opts)
 			if d:IsA("GuiObject") then
 				d.ZIndex = 3
 			end
+		end
+		-- vraie chance « 1 in N » (5 déc.) : sous la pastille, colorée selon sa valeur ; elle apparaît quand le
+		-- compteur se fige, juste avant l'éclatement
+		if o.chance and o.chance >= 2 then
+			local c = Instance.new("TextLabel")
+			c.Name = "Chance"
+			c.BackgroundTransparency = 1
+			c.AnchorPoint = Vector2.new(0.5, 0)
+			c.Position = UDim2.fromOffset(0, 30)
+			c.AutomaticSize = Enum.AutomaticSize.X
+			c.Size = UDim2.fromOffset(0, 32)
+			c.FontFace = Theme.FontHeavy
+			c.TextSize = 30
+			c.TextColor3 = HatchFx.OddsColor(o.chance)
+			c.Text = "1 in " .. HatchFx.LuckText(o.chance)
+			c.Visible = false
+			c.ZIndex = 3
+			c.Parent = anchor
+			local cs = Instance.new("UIStroke")
+			cs.Thickness = 3
+			cs.Color = Color3.fromRGB(10, 14, 24)
+			cs.Parent = c
+			oddsChance = c
 		end
 		oddsPart, oddsPill, oddsText, oddsScale, oddsIcon, oddsHalo, oddsSparks = p, anchor, label, s, icon, halo, e
 	end
@@ -635,6 +660,9 @@ function HatchFx.Charge(egg: Model, o: Opts)
 			if k >= 0.9 and not oddsLocked then
 				oddsLocked = true
 				oddsPunch = 0.6
+				if oddsChance then
+					oddsChance.Visible = true
+				end
 				if oddsSparks then
 					oddsSparks:Emit(40)
 				end
