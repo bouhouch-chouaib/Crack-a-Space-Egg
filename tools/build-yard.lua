@@ -303,7 +303,7 @@ function Build.Build(): string
 			if oldButton then
 				oldButton:Destroy()
 			end
-			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 38), 0) -- 5 déc. : échangé avec la soufflerie, puis tous deux avancés de 14 (soufflerie z = 47)
+			redButton(base, "TunnelButton", "TunnelUp", "rbxassetid://124670815550762", spot(-13, 24), 0) -- 5 déc. : échangé avec la soufflerie (z = 33)
 			-- panneau de la base, à droite de l'entrée : un gros bouton vert UPGRADE (2 déc. : plus de nom du
 			-- propriétaire). Le joueur clique dessus (ShipShops.client pose un bouton cliquable par-dessus celui de sa
 			-- base) ou s'avance devant (zone « Pad ») et appuie : la fenêtre d'agrandissement s'ouvre.

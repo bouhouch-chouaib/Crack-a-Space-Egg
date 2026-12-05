@@ -214,6 +214,7 @@ type Pet = {
 	spinBirth: boolean,
 	floor: BasePart?, -- sol de sa base : ses promenades restent dessus
 	center: Vector3?, -- centre de ses promenades (repère du socle) : son coin de l'enclos
+	frontMax: number?, -- (repère du sol) z le plus avancé de ses promenades : son corps reste derrière l'avant de l'enclos
 }
 
 local pets: { [Model]: Pet } = {}
@@ -253,7 +254,7 @@ local function spot(p: Pet, k: number): Vector3
 		local fp = floor.CFrame:PointToObjectSpace(p.home:PointToWorldSpace(off))
 		local mx = math.max(0, floor.Size.X / 2 - H.Margin - 1)
 		local mz = math.max(0, floor.Size.Z / 2 - H.Margin - 1)
-		local inside = floor.CFrame:PointToWorldSpace(Vector3.new(math.clamp(fp.X, -mx, mx), fp.Y, math.clamp(fp.Z, -mz, mz)))
+		local inside = floor.CFrame:PointToWorldSpace(Vector3.new(math.clamp(fp.X, -mx, mx), fp.Y, math.min(math.clamp(fp.Z, -mz, mz), p.frontMax or mz)))
 		local back = p.home:PointToObjectSpace(inside)
 		off = Vector3.new(back.X, 0, back.Z)
 	end
@@ -292,12 +293,27 @@ local function track(m: Instance)
 	}
 	-- (5 déc.) son coin de l'enclos, tiré de son identifiant (le même chez tous) : les créatures se répartissent
 	-- sur tout l'enclos même si les œufs ont tous été posés au même endroit. Les géantes restent près du socle.
+	-- Toutes gardent l'avant de l'enclos libre (H.FrontClear) : leur corps reste derrière, la soufflerie et son
+	-- bouton se voient de l'allée. Une géante posée devant recule vers le fond, quitte à déborder derrière.
 	local floor = p.floor
-	if floor and h <= H.WanderFullHeight then
+	if floor then
+		local _, box = body:GetBoundingBox()
+		local reach = math.max(box.X, box.Z) / 2 -- elle se tourne : son plus grand rayon
+		local hz = floor.Size.Z / 2
 		local mx = math.max(0, floor.Size.X / 2 - H.Margin - 1)
-		local mz = math.max(0, floor.Size.Z / 2 - H.Margin - 1)
-		local at = floor.CFrame:PointToWorldSpace(Vector3.new((hash(p.seed * 5.3) * 2 - 1) * mx, 0, (hash(p.seed * 7.7) * 2 - 1) * mz))
-		local o = p.home:PointToObjectSpace(at)
+		local mz = math.max(0, hz - H.Margin - 1)
+		p.frontMax = math.max(-hz, hz - H.FrontClear - reach)
+		local x, z
+		if h <= H.WanderFullHeight then
+			local hi = math.max(-mz, math.min(mz, p.frontMax :: number))
+			x = (hash(p.seed * 5.3) * 2 - 1) * mx
+			z = -mz + hash(p.seed * 7.7) * (hi + mz)
+		else
+			local at = floor.CFrame:PointToObjectSpace(p.home.Position)
+			x = at.X
+			z = math.min(at.Z, p.frontMax :: number)
+		end
+		local o = p.home:PointToObjectSpace(floor.CFrame:PointToWorldSpace(Vector3.new(x, 0, z)))
 		p.center = Vector3.new(o.X, 0, o.Z)
 	end
 	local ANIMATED = { Tail = true, WingL = true, WingR = true, Orbit = true }
