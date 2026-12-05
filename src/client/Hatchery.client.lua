@@ -790,48 +790,77 @@ end)
 
 -- rarity : rareté affichée ; species : rang de l'espèce dans l'anneau (son modèle)
 local function hatchBanner(ring: number, rarity: number, name: string, income: number, petSize: number?, special: string?, mutation: string?, odds: number?, species: number?)
+	-- 5 déc. : présentée en plein écran, comme dans la salle noire des œufs rares (HatchCinema) : la créature seule
+	-- au milieu, son nom et sa rareté en haut, ses gains et sa taille en bas, sa chance penchée sur les côtés,
+	-- deux bandes noires. Elle se ferme seule (H.BannerTime) ou d'un clic.
 	local r = rarityOf(rarity)
 	local tier = Config.PetSize(petSize)
 	local mut = Config.Mutation(mutation)
-	local frame = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.38),
-		Size = UDim2.fromOffset(460, 300),
-		BackgroundTransparency = 1,
-		ZIndex = 30,
-		Parent = gui,
-	})
-	UIKit.autoScale(frame)
-	-- la toute première éclosion est une fête : rayons dorés plus grands, éclats, son de récompense
 	local wow = special == "wow" -- la créature rare du tutoriel
 	local fxColor = if wow then Color3.fromRGB(255, 205, 60) elseif mut then mut.Color else r.Color
-	UIKit.rays(frame, { color = fxColor, size = if wow then 900 else 620, transparency = 0.25, z = 30 })
-	UIKit.glow(frame, { color = fxColor, size = if wow then 760 else 500, transparency = if wow then 0.45 else 0.7, z = 30 })
+	-- sa propre interface, au-dessus de tout le reste (HUD, fenêtres)
+	local playerGui = player:WaitForChild("PlayerGui")
+	local old = playerGui:FindFirstChild("PetReveal")
+	if old then
+		old:Destroy()
+	end
+	local screen = new("ScreenGui", {
+		Name = "PetReveal",
+		IgnoreGuiInset = true,
+		ResetOnSpawn = false,
+		DisplayOrder = 50,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = playerGui,
+	})
+	local frame = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.25,
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = 30,
+		Parent = screen,
+	})
+	for _, y in ipairs({ 0, 1 }) do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0, y),
+			Position = UDim2.fromScale(0, y),
+			Size = UDim2.fromScale(1, 0.1),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+			ZIndex = 31,
+			Parent = frame,
+		})
+	end
+	-- rayons et halo derrière la créature
+	UIKit.rays(frame, { color = fxColor, size = if wow then 1000 else 800, transparency = 0.25, position = UDim2.fromScale(0.5, 0.5), z = 31 })
+	UIKit.glow(frame, { color = fxColor, size = if wow then 820 else 640, transparency = if wow then 0.4 else 0.6, position = UDim2.fromScale(0.5, 0.5), z = 31 })
 	if rarity >= 4 or wow or mut then
-		UIKit.sparkles(frame, { count = if wow or mut then 12 else 6 + rarity, color = fxColor, z = 33 })
+		UIKit.sparkles(frame, { count = if wow or mut then 14 else 8 + rarity, color = fxColor, z = 33 })
 	end
 	if mut then
 		-- une mutation : la fête monte d'un cran
-		UIKit.burst(frame, UDim2.fromScale(0.5, 0.42), fxColor)
-		task.delay(0.3, UIKit.burst, frame, UDim2.fromScale(0.2, 0.35), fxColor)
-		task.delay(0.5, UIKit.burst, frame, UDim2.fromScale(0.8, 0.35), fxColor)
+		UIKit.burst(frame, UDim2.fromScale(0.5, 0.5), fxColor)
+		task.delay(0.3, UIKit.burst, frame, UDim2.fromScale(0.3, 0.4), fxColor)
+		task.delay(0.5, UIKit.burst, frame, UDim2.fromScale(0.7, 0.4), fxColor)
 		Sfx.Play("LevelUp", { pitch = 1.15 })
 	end
 	if wow then
-		UIKit.burst(frame, UDim2.fromScale(0.5, 0.42), fxColor)
-		task.delay(0.35, UIKit.burst, frame, UDim2.fromScale(0.25, 0.3), fxColor)
-		task.delay(0.6, UIKit.burst, frame, UDim2.fromScale(0.75, 0.3), fxColor)
+		UIKit.burst(frame, UDim2.fromScale(0.5, 0.5), fxColor)
+		task.delay(0.35, UIKit.burst, frame, UDim2.fromScale(0.3, 0.4), fxColor)
+		task.delay(0.6, UIKit.burst, frame, UDim2.fromScale(0.7, 0.4), fxColor)
 		Sfx.Play("Reward")
 	end
-	-- La créature en 3D qui tourne (ou son image tant qu'elle n'a pas de modèle)
+	-- La créature en 3D qui se balance (ou son image tant qu'elle n'a pas de modèle), au milieu
 	local folder = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("Creatures")
 	local template = folder and folder:FindFirstChild(("R%d_T%d"):format(ring, species or rarity)) :: Model?
 	local img: GuiObject
 	if template then
 		local vp = new("ViewportFrame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.42),
-			Size = UDim2.fromOffset(230, 230),
+			Position = UDim2.fromScale(0.5, 0.52),
+			Size = UDim2.fromScale(0.46, 0.46),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
 			BackgroundTransparency = 1,
 			Ambient = Color3.fromRGB(190, 190, 205),
 			LightColor = Color3.new(1, 1, 1),
@@ -845,9 +874,9 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 		c.Parent = vp
 		local _, size = c:GetBoundingBox()
 		local cam = new("Camera", { FieldOfView = 30, Parent = vp })
-		local dist = math.max(size.X, size.Y, size.Z) * 2.2
+		local dist = math.max(size.X, size.Y, size.Z) * 2.1
 		local mid = Vector3.new(0, size.Y * 0.45, 0)
-		cam.CFrame = CFrame.lookAt(mid + Vector3.new(0, size.Y * 0.25, -dist), mid)
+		cam.CFrame = CFrame.lookAt(mid + Vector3.new(0, size.Y * 0.2, -dist), mid)
 		vp.CurrentCamera = cam
 		local conn
 		conn = RunService.RenderStepped:Connect(function()
@@ -855,129 +884,135 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 				conn:Disconnect()
 				return
 			end
-			c:PivotTo(CFrame.Angles(0, math.sin(os.clock() * 1.4) * 0.7, 0))
+			c:PivotTo(CFrame.Angles(0, math.sin(os.clock() * 1.4) * 0.6, 0))
 		end)
 		img = vp
 	else
 		local art = artOf(ring, name)
-		img = UIKit.icon(
-			art or "Creatures",
-			{
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.42),
-				Size = UDim2.fromOffset(190, 190),
-				ZIndex = 32,
-				Parent = frame,
-			}
-		)
-	end
-	UIKit.float(img, 6, 4, 2)
-	UIKit.text({
-		Size = UDim2.new(1, 0, 0, 34),
-		Position = UDim2.fromOffset(0, -6),
-		Text = if wow then "{Hatch} WOW! SO RARE!" elseif special == "first" then "{Hatch} YOUR FIRST CREATURE!" else "{Hatch} YOU HATCHED",
-		ZIndex = 33,
-		Stroke = 3,
-		Parent = frame,
-	})
-	-- taille : autocollant penché « GIANT! » (plus elle est grande, plus elle rapporte)
-	if tier.Name ~= "" then
-		local sticker = new("Frame", {
-			Name = "Size",
+		img = UIKit.icon(art or "Creatures", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(1, -70, 0, 64),
-			Size = UDim2.fromOffset(150, 48),
-			Rotation = 12,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 34,
-			Parent = frame,
-		}, { UIKit.corner(12), UIKit.stroke(3.5), UIKit.gradient(tier.Color:Lerp(Color3.new(1, 1, 1), 0.3), tier.Color:Lerp(Color3.new(0, 0, 0), 0.25)) })
-		UIKit.studs(sticker, 0.5, "Studs", 16, "button")
-		UIKit.text({ Size = UDim2.new(1, -10, 1, -8), Position = UDim2.fromOffset(5, 4), Text = tier.Name:upper() .. "!", ZIndex = 35, Stroke = 3, Parent = sticker })
-		UIKit.wiggle(sticker, 5, 4)
-		if petSize and petSize >= 1.5 then
-			UIKit.sparkles(sticker, { count = 3, color = tier.Color:Lerp(Color3.new(1, 1, 1), 0.5), size = 16, z = 36 })
-		end
-	end
-	-- mutation : autocollant penché de l'autre côté (« GOLD! x3 »)
-	if mut then
-		local sticker = new("Frame", {
-			Name = "Mutation",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(74, 70),
-			Size = UDim2.fromOffset(170, 52),
-			Rotation = -12,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 34,
-			Parent = frame,
-		}, { UIKit.corner(12), UIKit.stroke(3.5), UIKit.gradient(mut.Color:Lerp(Color3.new(1, 1, 1), 0.35), mut.Color:Lerp(Color3.new(0, 0, 0), 0.2)) })
-		UIKit.studs(sticker, 0.5, "Studs", 16, "button")
-		UIKit.text({ Size = UDim2.new(1, -10, 1, -8), Position = UDim2.fromOffset(5, 4), Text = ("%s! x%s"):format(mut.Name:upper(), tostring(mut.Mult)), ZIndex = 35, Stroke = 3, Parent = sticker })
-		UIKit.wiggle(sticker, 5, 4)
-		UIKit.sparkles(sticker, { count = 4, color = mut.Color:Lerp(Color3.new(1, 1, 1), 0.5), size = 16, z = 36 })
-		if mut.Rainbow then
-			local grad = sticker:FindFirstChildOfClass("UIGradient")
-			if grad then
-				UIKit.rainbowButton(grad)
-			end
-		end
-	end
-	local nameLabel = UIKit.text({
-		Size = UDim2.new(1, 0, 0, 46),
-		Position = UDim2.new(0, 0, 1, -86),
-		Text = ((if mut then mut.Name .. " " else "") .. (if tier.Name ~= "" then tier.Name .. " " else "") .. name):upper(),
-		TextColor3 = (if mut then mut.Color else r.Color):Lerp(Color3.new(1, 1, 1), 0.2),
-		ZIndex = 33,
-		Stroke = 4,
-		Parent = frame,
-	})
-	if rarity >= 5 or mut then
-		UIKit.shinyText(nameLabel, if mut then mut.Color else r.Color)
-	end
-	UIKit.text({
-		Size = UDim2.new(1, 0, 0, 34),
-		Position = UDim2.new(0, 0, 1, -40),
-		Text = "{Cash} " .. money(income) .. "/s  ·  " .. r.Name:upper(),
-		TextColor3 = UIKit.Money,
-		ZIndex = 33,
-		Stroke = 3,
-		Parent = frame,
-	})
-	-- la chance de cette créature, comme sur le compteur de l'œuf (trèfle vert + « x N »)
-	do
-		local row, label, icon = HatchFx.LuckRow(frame, 32)
-		row.Position = UDim2.new(0, 0, 1, -4)
-		row.ZIndex = 33
-		label.ZIndex = 33
-		label.Text = "x" .. HatchFx.LuckText(Config.LuckShown(ring, rarity, odds))
-		icon.ZIndex = 33
-		for _, d in ipairs(icon:GetDescendants()) do
-			if d:IsA("GuiObject") then
-				d.ZIndex = 34
-			end
-		end
-	end
-	-- et la vraie chance « 1 in N » (5 déc.), colorée comme sous le compteur de l'œuf
-	if odds and odds >= 2 then
-		UIKit.text({
-			Size = UDim2.new(1, 0, 0, 30),
-			Position = UDim2.new(0, 0, 1, 32),
-			Text = "1 in " .. HatchFx.LuckText(odds),
-			TextColor3 = HatchFx.OddsColor(odds),
-			ZIndex = 33,
-			Stroke = 3,
+			Position = UDim2.fromScale(0.5, 0.52),
+			Size = UDim2.fromScale(0.36, 0.36),
+			SizeConstraint = Enum.SizeConstraint.RelativeYY,
+			ZIndex = 32,
 			Parent = frame,
 		})
 	end
-	UIKit.popIn(frame)
-	task.delay(H.BannerTime, function()
-		local s = frame:FindFirstChild("AnimScale") :: UIScale?
-		if s then
-			UIKit.tween(s, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	UIKit.popIn(img)
+	local function label(props: { [string]: any }): TextLabel
+		props.ZIndex = props.ZIndex or 34
+		props.Parent = frame
+		local t = UIKit.text(props)
+		UIKit.popIn(t)
+		return t
+	end
+	-- en haut : son nom en grand (mutation comprise) et sa rareté dessous
+	local nameLabel = label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.115),
+		Size = UDim2.fromScale(0.8, 0.1),
+		Text = ((if mut then mut.Name .. " " else "") .. name):upper(),
+		TextColor3 = (if mut then mut.Color else r.Color):Lerp(Color3.new(1, 1, 1), 0.2),
+		Stroke = 5,
+	})
+	UIKit.shinyText(nameLabel, if mut then mut.Color else r.Color)
+	label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.215),
+		Size = UDim2.fromScale(0.4, 0.055),
+		Text = r.Name,
+		TextColor3 = r.Color:Lerp(Color3.new(1, 1, 1), 0.2),
+		Stroke = 3,
+	})
+	-- première créature, ou la rare du tutoriel : dit dans la bande du haut
+	if wow or special == "first" then
+		label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.05),
+			Size = UDim2.fromScale(0.6, 0.06),
+			Text = if wow then "{Hatch} WOW! SO RARE!" else "{Hatch} YOUR FIRST CREATURE!",
+			ZIndex = 35,
+			Stroke = 3,
+		})
+	end
+	-- en bas : ce qu'elle rapporte, et sa taille si elle en a une
+	label({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, if tier.Name ~= "" then 0.8 else 0.885),
+		Size = UDim2.fromScale(0.4, 0.065),
+		Text = "+$" .. money(income) .. "/s",
+		TextColor3 = UIKit.Money,
+		Stroke = 4,
+	})
+	if tier.Name ~= "" then
+		local sizeLabel = label({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 0.885),
+			Size = UDim2.fromScale(0.4, 0.08),
+			Text = tier.Name:upper(),
+			TextColor3 = tier.Color,
+			Stroke = 5,
+		})
+		UIKit.wiggle(sizeLabel, 3, 3)
+	end
+	-- penchées sur les côtés : la vraie chance « 1 in N » à gauche, le compteur de chance « x N » à droite
+	if odds and odds >= 2 then
+		label({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.19, 0.56),
+			Size = UDim2.fromScale(0.26, 0.075),
+			Rotation = -14,
+			Text = "1 in " .. HatchFx.LuckText(odds),
+			TextColor3 = HatchFx.OddsColor(odds),
+			Stroke = 5,
+		})
+	end
+	do
+		local row, luckLabel, icon = HatchFx.LuckRow(frame, 44)
+		row.AnchorPoint = Vector2.new(0.5, 0.5)
+		row.Position = UDim2.fromScale(0.81, 0.46)
+		row.Size = UDim2.fromScale(0.3, 0.07)
+		row.Rotation = 12
+		row.ZIndex = 34
+		luckLabel.ZIndex = 34
+		luckLabel.Text = "x" .. HatchFx.LuckText(Config.LuckShown(ring, rarity, odds))
+		icon.ZIndex = 34
+		for _, d in ipairs(icon:GetDescendants()) do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 35
+			end
 		end
-		task.wait(0.3)
-		frame:Destroy()
+		UIKit.popIn(row)
+	end
+	label({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.95),
+		Size = UDim2.fromScale(0.4, 0.04),
+		Text = "CLICK TO CONTINUE",
+		TextColor3 = Color3.new(1, 1, 1),
+		ZIndex = 35,
+		Stroke = 2,
+	})
+	local closed = false
+	local function close()
+		if closed then
+			return
+		end
+		closed = true
+		UIKit.tween(frame, 0.25, { BackgroundTransparency = 1 })
+		for _, d in ipairs(frame:GetDescendants()) do
+			if d:IsA("GuiObject") then
+				d.Visible = false
+			end
+		end
+		task.wait(0.25)
+		screen:Destroy()
+	end
+	-- un clic juste après l'apparition ne compte pas (le joueur cliquait peut-être encore pour faire éclore)
+	task.delay(0.6, function()
+		frame.MouseButton1Click:Connect(close)
 	end)
+	task.delay(H.BannerTime, close)
 end
 
 Remotes:WaitForChild("Hatched").OnClientEvent

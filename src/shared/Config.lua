@@ -1849,7 +1849,8 @@ Config.Hatch = {
 	-- Aperçu de la créature qui vient d'éclore (bannière « YOU HATCHED », Hatchery.client) : secondes à l'écran
 	-- avant qu'elle se referme (0,3 s de plus pour disparaître : 2 s en tout au plus, 30 nov. ; avant : 3,2 s,
 	-- et 4,6 s pour la créature rare du tutoriel)
-	BannerTime = 1.7,
+	-- 5 déc. : en plein écran maintenant, et un clic la ferme plus tôt : 3 s au plus
+	BannerTime = 3,
 	-- Cinématique des œufs les plus rares (client/HatchCinema), pour leur propriétaire seulement : l'écran passe
 	-- au noir, puis on retrouve l'œuf seul dans une salle noire, sous une lampe. Il se charge et éclate là, la
 	-- caméra plonge dans sa lumière, la créature est présentée (deux plans et son nom), puis on revient à la base
