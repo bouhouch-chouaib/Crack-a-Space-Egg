@@ -2347,10 +2347,11 @@ function Config.RollMutation(r: Random, luck: number): string?
 	end
 	return nil
 end
--- Chance (0 à 1) d'obtenir exactement cette créature : cette espèce dans ce type d'astéroïde, ce palier
--- de taille, cette mutation (ou aucune). C'est le « 1 in X » montré à l'éclosion (HatchFx).
+-- Chance (0 à 1) d'obtenir exactement cette créature : ce type d'astéroïde parmi tous (sa part, Share : 5 déc.,
+-- une roche d'or ne fait que 18 % des astéroïdes), cette espèce dans ce type, ce palier de taille, cette mutation
+-- (ou aucune). C'est le « 1 in X » montré à l'éclosion (HatchFx).
 function Config.HatchOdds(ringIndex: number, rarity: number, rockType: number?, size: number?, mutation: string?, luck: number): number
-	local p = Config.RockChances(ringIndex, rockType)[rarity] or 0
+	local p = (Config.RockChances(ringIndex, rockType)[rarity] or 0) * Config.RockType(rockType).Share
 	local tier = Config.PetSize(size)
 	p *= Config.SizeChances(luck)[table.find(Config.PetSizes, tier) or 1]
 	local chances = Config.MutationChances(luck)
