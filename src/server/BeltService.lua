@@ -53,7 +53,8 @@ end
 
 -- Secondes entre deux naissances d'un type dans un anneau : sa part des Active astéroïdes de la traversée
 local function interval(ringIndex: number, rockType: number): number
-	return travelTime(ringIndex) / math.max(0.01, Config.Rings[ringIndex].Active * Config.RockTypes[rockType].Share)
+	local onScreen = Config.Rings[ringIndex].Active * Config.Belt.CountScale
+	return travelTime(ringIndex) / math.max(0.01, onScreen * Config.RockTypes[rockType].Share)
 end
 
 local function jitter(): number
@@ -180,7 +181,7 @@ end
 local function spawn(ringIndex: number, rockType: number, age: number): boolean
 	local ring = Config.Rings[ringIndex]
 	local size = Config.RockTypes[rockType]
-	local diameter = rng:NextNumber(size.Min, size.Max)
+	local diameter = rng:NextNumber(size.Min, size.Max) * Config.Belt.SizeScale
 	local width = Config.RingWidth(ringIndex)
 	local field = Config.FieldHeight(ringIndex)
 	-- bande de profondeur du type (du bord côté vaisseau vers le fond), sans dépasser de l'anneau

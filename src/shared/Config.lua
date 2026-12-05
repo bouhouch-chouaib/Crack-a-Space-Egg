@@ -243,7 +243,11 @@ Config.Movement = {
 
 -- Tapis d'astéroïdes : ils naissent avant le couloir, le traversent et disparaissent après
 Config.Belt = {
-	MaxActive = 470, -- environ 350 en temps normal avec 14 anneaux
+	MaxActive = 660, -- environ 620 en temps normal avec 14 anneaux (CountScale compris ; 440 avant le 5 déc.)
+	-- 5 déc. : roches plus grosses et plus nombreuses, pour passer plus facilement de l'une à l'autre (téléphones,
+	-- joueurs qui sautent moins précisément). Appliqués par BeltService par-dessus RockTypes (Min, Max) et Rings (Active).
+	SizeScale = 1.25, -- × diamètre de chaque roche
+	CountScale = 1.4, -- × nombre d'astéroïdes visibles en même temps dans chaque anneau
 	SpawnArc = 180, -- studs d'arc entre le point de naissance et le centre du couloir (idem après)
 	-- Hauteur : les astéroïdes s'étalent sur plusieurs étages, plus haut dans les grands anneaux
 	HeightBase = 10, -- ± studs au minimum
