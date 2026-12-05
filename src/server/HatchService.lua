@@ -39,6 +39,8 @@ local H = Config.Hatch
 local HatchService = {}
 -- Appelé au chargement d'une partie, juste avant de reposer les œufs et créatures (branché par PenService)
 HatchService.BeforeBuild = nil :: ((Player) -> ())?
+-- Appelé quand une roche de la base devient un œuf : (joueur, anneau, nombre d'œufs) ; branché par RelicService
+HatchService.RelicHook = nil :: ((Player, number, number) -> ())?
 
 local rng = Random.new()
 local models: { [Player]: { [string]: Model } } = {}
@@ -935,6 +937,10 @@ local function refreshPrompts()
 							egg:SetAttribute("RevealedAt", workspace:GetServerTimeNow())
 						end
 						m = egg
+						-- 5 déc. : la roche est devenue un œuf : tirage de la relique de son anneau (avant : au forage)
+						if HatchService.RelicHook then
+							task.spawn(HatchService.RelicHook, player, item.ring, 1)
+						end
 					else
 						local h, f = rockSize(item, now)
 						fitRock(m, floor, item, h)

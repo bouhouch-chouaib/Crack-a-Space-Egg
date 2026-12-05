@@ -1,5 +1,6 @@
--- Reliques des explorateurs perdus (Config.Relics) : une par anneau, tirage à part à chaque œuf foré
--- (tant qu'on ne l'a pas). Ni le scanner ni les potions n'aident. Une relique trouvée est mise à l'abri
+-- Reliques des explorateurs perdus (Config.Relics) : une par anneau, tirage à part à chaque roche de la base
+-- qui devient un œuf (HatchService.RelicHook ; avant le 5 déc., à chaque œuf foré : trop surprenant en plein
+-- forage), tant qu'on ne l'a pas. Ni le scanner ni les potions n'aident. Une relique trouvée est mise à l'abri
 -- tout de suite (sauvegarde immédiate) et donne son bonus pour toujours (+5 % d'argent ou d'XP de jetpack :
 -- BoostService.IncomeMult et JetXPMult). On ne la vend plus (15 nov.).
 -- Remotes.Relics (RemoteFunction) : ("state") -> { ok, owned, found } (owned : mêmes clés que found, valeur 1)
@@ -12,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
 local GameService = require(script.Parent.GameService)
+local HatchService = require(script.Parent.HatchService)
 local Tracking = require(script.Parent.Tracking)
 local AnnounceService = require(script.Parent.AnnounceService)
 
@@ -19,6 +21,7 @@ local Remotes = ReplicatedStorage.Remotes
 local RelicService = {}
 local rng = Random.new()
 local BEAM_HEIGHT = 900
+local BEAM_TIME = 5 -- secondes de la colonne de lumière, fondu compris (5 déc. ; avant, toute la révélation)
 
 local function state(d)
 	local owned = {}
@@ -64,11 +67,11 @@ local function lightBeam(player: Player, relic)
 	light.Brightness = 4
 	light.Parent = beam
 	beam.Parent = workspace
-	task.delay(Config.RelicReveal - 2, function()
+	task.delay(BEAM_TIME - 1.5, function()
 		sparks.Enabled = false
-		TweenService:Create(beam, TweenInfo.new(2), { Transparency = 1 }):Play()
-		TweenService:Create(light, TweenInfo.new(2), { Brightness = 0 }):Play()
-		task.delay(2.2, function()
+		TweenService:Create(beam, TweenInfo.new(1.5), { Transparency = 1 }):Play()
+		TweenService:Create(light, TweenInfo.new(1.5), { Brightness = 0 }):Play()
+		task.delay(1.6, function()
 			beam:Destroy()
 		end)
 	end)
@@ -88,7 +91,7 @@ local function give(player: Player, d, relic)
 	AnnounceService.Send(player, 3, ("%s found the lost relic: %s!"):format(player.DisplayName, relic.Name), relic.Color, "Star", true)
 end
 
--- Appelé par GameService à chaque foret qui sort des œufs
+-- Appelé par HatchService quand des roches de la base deviennent des œufs
 local function roll(player: Player, ring: number, eggs: number)
 	local d = DataService.Get(player)
 	local relic = Config.RelicOfRing(ring)
@@ -116,7 +119,7 @@ end
 
 function RelicService.Start()
 	Remotes.Relics.OnServerInvoke = onInvoke
-	GameService.RelicHook = roll
+	HatchService.RelicHook = roll
 	-- Studio seulement : (joueur, clé) donne une relique ; l'attribut RelicForce fait réussir chaque tirage
 	if RunService:IsStudio() then
 		local bf = Instance.new("BindableFunction")
