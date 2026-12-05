@@ -518,7 +518,9 @@ Config.DrillPowerMax = 1.1e7 -- la dernière
 -- multiplié par Steps[1], Steps[2], Steps[1]... d'une foreuse à la suivante ; à partir de la foreuse BigFrom, par
 -- BigSteps. Réglés avec tools/eco-sim.luau pour viser la 6e foreuse vers 1 h de jeu et la dernière vers 60 h.
 -- Les souffleries et la base suivent ces prix (Config.Jetpack.Tunnels plus bas, Config.PenCost).
-Config.DrillPrice = { Second = 3500, Start = 50000, Steps = { 4, 6 }, BigFrom = 13, BigSteps = { 4, 6.25 } }
+-- Fixed (5 déc.) : prix imposés à certaines foreuses (la suite du calcul n'en tient pas compte), pour espacer
+-- régulièrement les dernières : 23 et 24 vers 28 h et 35 h au simulateur (avant 27,6 h puis 36,3 h).
+Config.DrillPrice = { Second = 3500, Start = 50000, Steps = { 4, 6 }, BigFrom = 13, BigSteps = { 4, 6.25 }, Fixed = { [23] = 4e18, [24] = 1e19 } }
 local function priceDrills()
 	local P = Config.DrillPrice
 	local first = Config.DrillPowerFirst
@@ -536,7 +538,7 @@ local function priceDrills()
 				local firstStep = if tier >= P.BigFrom then (tier - P.BigFrom) % 2 == 0 else (tier - 4) % 2 == 0
 				cost *= if firstStep then steps[1] else steps[2]
 			end
-			d.Cost = round2(cost)
+			d.Cost = round2(P.Fixed and P.Fixed[tier] or cost)
 		end
 	end
 end
