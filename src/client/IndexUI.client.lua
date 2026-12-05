@@ -141,13 +141,14 @@ local scroll = new("ScrollingFrame", {
 })
 type Card = { button: TextButton, stroke: UIStroke }
 -- sig : ce que le bloc affiche (espèces vues, récompense prise) ; il n'est refait que si ça change
-type Block = { frame: Frame, content: Frame?, sig: string, cards: { [number]: Card } }
+-- foot : l'icône de la traînée au bout de la barre, refaite seule quand on réclame la traînée
+type Block = { frame: Frame, content: Frame?, foot: Frame?, sig: string, cards: { [number]: Card } }
 local blocks: { Block } = {}
 for r in ipairs(Config.Rings) do
 	local f = UIKit.card({ parent = scroll, color = "Dark", name = "Ring" .. r })
 	f.Position = UDim2.fromOffset(EDGE, EDGE + (r - 1) * (BLOCK_H + BLOCK_GAP))
 	f.Size = UDim2.fromOffset(BLOCK_W, BLOCK_H)
-	blocks[r] = { frame = f, content = nil, sig = "", cards = {} }
+	blocks[r] = { frame = f, content = nil, foot = nil, sig = "", cards = {} }
 end
 -- Page des reliques (centre, à la place de la colonne des anneaux)
 local middle = new("Frame", { Name = "RelicPage", Position = UDim2.fromOffset(SCROLL_X + (SCROLL_W - 476) / 2, 0), Size = UDim2.fromOffset(476, ROOT_H), BackgroundTransparency = 1, Visible = false, Parent = root })
@@ -448,7 +449,23 @@ end
 -- vers la queue et une tête ronde lumineuse en haut à droite. Grisée tant que le monde n'est pas complet.
 local TRAIL_DIR = Vector2.new(math.cos(math.rad(35)), -math.sin(math.rad(35))) -- de la queue vers la tête
 local TRAIL_SIDE = Vector2.new(-TRAIL_DIR.Y, TRAIL_DIR.X)
-local function trailIcon(parent: GuiObject, r: number, lit: boolean, size: UDim2, pos: UDim2, z: number): Frame
+-- 5 déc. : chaque traînée a son image (UIKit.TrailArt), assombrie tant que le monde n'est pas complet ; le
+-- dessin ne sert plus que si une traînée n'a pas d'image.
+local function trailIcon(parent: GuiObject, r: number, lit: boolean, size: UDim2, pos: UDim2, z: number): GuiObject
+	local art = UIKit.TrailArt[r]
+	if art then
+		return new("ImageLabel", {
+			Name = "TrailIcon",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = pos,
+			Size = size,
+			BackgroundTransparency = 1,
+			Image = art,
+			ImageColor3 = if lit then WHITE else Color3.fromRGB(95, 100, 118),
+			ZIndex = z,
+			Parent = parent,
+		})
+	end
 	local def = Config.Trails[r]
 	local from = if lit then def.From else def.From:Lerp(Color3.fromRGB(130, 134, 150), 0.8)
 	local to = if lit then def.To else def.To:Lerp(Color3.fromRGB(80, 84, 100), 0.8)
@@ -490,6 +507,9 @@ local function trailIcon(parent: GuiObject, r: number, lit: boolean, size: UDim2
 	return icon
 end
 
+local buildTrailCard: () -> ()
+local buildFoot: (r: number) -> ()
+
 local function buildDetail()
 	clear(detail)
 	local r, slot = selRing, selSlot
@@ -517,9 +537,20 @@ local function buildDetail()
 		Stroke = 2.5,
 		Parent = detail,
 	})
-	-- La traînée de son monde (5 déc., sur le modèle de l'index d'« Animal Index ») : icône dans ses couleurs,
-	-- nom et bonus permanent à côté, gros bouton dessous : CLAIM! (monde complet), EQUIP / UNEQUIP (prise),
-	-- sinon « FIND ALL 6 » grisé. Remplace l'encadré « LIVES IN » (le monde se voit déjà dans la colonne).
+	buildTrailCard()
+end
+
+-- La traînée du monde de la créature choisie (5 déc., sur le modèle de l'index d'« Animal Index ») : icône dans
+-- ses couleurs, nom et bonus permanent à côté, gros bouton dessous : CLAIM! (monde complet), EQUIP / UNEQUIP
+-- (prise), sinon « FIND ALL 6 » grisé. Remplace l'encadré « LIVES IN » (le monde se voit déjà dans la colonne).
+-- Porter, enlever ou réclamer la traînée ne refait que cette carte (et l'icône au bout de la barre de son
+-- monde) : ni les créatures ni les barres de l'Index ne se rechargent.
+buildTrailCard = function()
+	local old = detail:FindFirstChild("TrailCard")
+	if old then
+		old:Destroy()
+	end
+	local r = selRing
 	local trailDef = Config.Trails[r]
 	local n, total = ringCount(r)
 	local done = n >= total
@@ -566,7 +597,8 @@ local function buildDetail()
 				UIKit.burst(W.frame, UDim2.fromScale(at.X / frameSize.X, at.Y / frameSize.Y), GOLD)
 			end
 			busy = false
-			refresh()
+			buildTrailCard()
+			buildFoot(r)
 		end)
 	elseif isClaimed then
 		local on = trailOn == r
@@ -580,7 +612,7 @@ local function buildDetail()
 			busy = true
 			call("trail", r)
 			busy = false
-			refresh()
+			buildTrailCard()
 		end)
 	else
 		local locked = UIKit.priceButton({ parent = box, text = ("FIND ALL %d"):format(total), color = "Grey", size = btnSize, position = btnPos })
@@ -628,13 +660,45 @@ end
 
 -- BLOC D'UN ANNEAU ------------------------------------------------------------------------------
 
--- Ce qu'un bloc affiche : récompense prise ou non, puis vue ou non pour chaque espèce
+-- Ce qu'un bloc affiche : vue ou non pour chaque espèce (la traînée, prise ou portée, n'en fait plus partie :
+-- elle ne refait pas le bloc, voir buildFoot)
 local function signature(r: number): string
-	local s = if claimed[r] then (if trailOn == r then "T" else "C") else "-"
+	local s = ""
 	for slot = 1, #Config.Creatures[r] do
 		s ..= if seen[key(r, slot)] then "1" else "0"
 	end
 	return s
+end
+
+-- La traînée du monde au bout de la barre (5 déc.) : grisée avant, en couleurs une fois le monde complet,
+-- elle se dandine tant qu'elle reste à réclamer. Un clic montre sa carte dans le détail (CLAIM!, EQUIP).
+buildFoot = function(r: number)
+	local b = blocks[r]
+	if b.foot then
+		b.foot:Destroy()
+		b.foot = nil
+	end
+	if not b.content then
+		return
+	end
+	local n, total = ringCount(r)
+	local done = n >= total
+	local foot = new("Frame", { Name = "Foot", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5, Parent = b.content })
+	b.foot = foot
+	local at = UDim2.fromOffset(BAR_X + BAR_W, FOOT_Y + FOOT_H / 2)
+	if done and not claimed[r] then
+		UIKit.glow(foot, { color = Config.Trails[r].From, size = 90, transparency = 0.5, position = at, z = 5, pulse = 1 })
+	end
+	local icon = trailIcon(foot, r, done, UDim2.fromOffset(58, 58), at, 6)
+	if done and not claimed[r] then
+		UIKit.wiggle(icon, 6)
+	end
+	local hit = new("TextButton", { Name = "TrailHit", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = icon.Size, BackgroundTransparency = 1, Text = "", ZIndex = 7, Parent = foot })
+	hit.MouseButton1Click:Connect(function()
+		if selRing ~= r then
+			setPick(r, 1)
+		end
+	end)
 end
 
 local function buildBlock(r: number)
@@ -650,9 +714,9 @@ local function buildBlock(r: number)
 	local ringCfg = Config.Rings[r]
 	local n, total = ringCount(r)
 	local done = n >= total
-	local isClaimed = claimed[r] == true
 	local content = new("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = b.frame })
 	b.content = content
+	b.foot = nil
 
 	-- Monde : nom de l'anneau, son image (ou un fond à sa couleur), pourcentage trouvé
 	local color = ringCfg.Color
@@ -736,19 +800,7 @@ local function buildBlock(r: number)
 	UIKit.tween(fill, 0.5, { Size = UDim2.fromScale(math.max(n / total, 0.02), 1) })
 	UIKit.text({ Size = UDim2.new(1, -8, 1, -4), Position = UDim2.fromOffset(4, 2), Text = ("%d/%d"):format(n, total), ZIndex = 4, Stroke = 2.5, Parent = back })
 
-	-- La traînée du monde au bout de la barre (5 déc.) : grisée avant, en couleurs une fois le monde complet,
-	-- elle se dandine tant qu'elle reste à réclamer. Un clic montre sa carte dans le détail (CLAIM!, EQUIP).
-	local icon = trailIcon(content, r, done, UDim2.fromOffset(58, 58), UDim2.fromOffset(BAR_X + BAR_W, FOOT_Y + FOOT_H / 2), 6)
-	if done and not isClaimed then
-		UIKit.wiggle(icon, 6)
-		UIKit.glow(content, { color = Config.Trails[r].From, size = 90, transparency = 0.5, position = UDim2.fromOffset(BAR_X + BAR_W, FOOT_Y + FOOT_H / 2), z = 5, pulse = 1 })
-	end
-	local hit = new("TextButton", { Name = "TrailHit", AnchorPoint = Vector2.new(0.5, 0.5), Position = icon.Position, Size = icon.Size, BackgroundTransparency = 1, Text = "", ZIndex = 7, Parent = content })
-	hit.MouseButton1Click:Connect(function()
-		if selRing ~= r then
-			setPick(r, 1)
-		end
-	end)
+	buildFoot(r)
 
 	if selRing == r then
 		showPick()

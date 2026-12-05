@@ -184,6 +184,24 @@ for name, id in pairs(Icons.Ids) do
 end
 UIKit.setIconText = Icons.Apply
 
+-- Image de la traînée de chaque monde (Config.Trails, même ordre), générée le 5 déc. (Index)
+UIKit.TrailArt = {
+	"rbxassetid://134247462953542", -- Dust
+	"rbxassetid://130926418820980", -- Ice
+	"rbxassetid://139150400092906", -- Magma
+	"rbxassetid://101394983116873", -- Nebula
+	"rbxassetid://88281145250110", -- Devourer
+	"rbxassetid://92756074299846", -- Rift
+	"rbxassetid://102871285232004", -- Nest
+	"rbxassetid://107963976470948", -- Reef
+	"rbxassetid://89550071976563", -- Storm
+	"rbxassetid://120560555200534", -- Clockwork
+	"rbxassetid://104487802424600", -- Candy
+	"rbxassetid://109232054585637", -- Mushroom
+	"rbxassetid://113831823520314", -- Jade
+	"rbxassetid://132872916046698", -- Phantom
+}
+
 -- THÈME ------------------------------------------------------------------
 UIKit.Font = Theme.Font
 UIKit.Ink = Color3.fromRGB(255, 255, 255)
