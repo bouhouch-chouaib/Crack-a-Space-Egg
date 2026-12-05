@@ -1891,10 +1891,11 @@ Config.Hatch = {
 	-- (1er déc. : selon la rareté affichée ; Secret 38, Eternal 46, Ancient 54)
 	PetHeight = { 5.2, 6.0, 7.4, 9.6, 14.0, 21.0, 30.0, 38.0, 46.0, 54.0 },
 	-- Promenade autour de son socle : rayon (studs) et durée d'un aller (secondes)
-	WanderRadius = 3,
+	-- (5 déc. : 3 -> 10 et 6 -> 7 s, elles vont partout dans l'enclos au lieu de rester l'une dans l'autre)
+	WanderRadius = 10,
 	-- Au-delà de cette hauteur (studs), une créature se promène moins loin (les géantes piétinent sur place)
 	WanderFullHeight = 8,
-	WanderPeriod = 6,
+	WanderPeriod = 7,
 	-- Faire éclore tout de suite contre des Robux (du temps, jamais des œufs ni des créatures).
 	-- Un produit de développeur par rareté (créés le 7 nov. sur Roblox).
 	-- 1er déc. : un seul prix pour tous les œufs (la rareté ne se voit pas avant la fin) : le produit de l'ancien

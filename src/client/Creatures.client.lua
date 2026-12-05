@@ -4,6 +4,7 @@
 -- et une figure qu'elle fait de temps en temps (spin, flip, roar, pounce, charge, sit, pulse, glitch,
 -- flame, dive, strike, slide, stomp), avec étirement et écrasement du corps (squash & stretch).
 -- Elle se promène autour de son socle : va vers un point, s'arrête, regarde autour d'elle, repart.
+-- (5 déc. : bien plus loin qu'avant, sur une bonne partie de l'enclos, sans jamais sortir du sol de la base)
 -- Tout dépend de l'heure du serveur et de l'identifiant de la créature : tous les joueurs la voient
 -- faire la même chose au même endroit, sans réseau.
 -- Les anciennes créatures en pièces gardent leurs groupes animés (Tail, WingL / WingR, Orbit).
@@ -211,6 +212,8 @@ type Pet = {
 	lastStep: number,
 	born: number?, -- vient d'éclore (heure serveur) : elle jaillit de l'œuf
 	spinBirth: boolean,
+	floor: BasePart?, -- sol de sa base : ses promenades restent dessus
+	center: Vector3?, -- centre de ses promenades (repère du socle) : son coin de l'enclos
 }
 
 local pets: { [Model]: Pet } = {}
@@ -236,13 +239,25 @@ end
 
 -- Point visé pendant le k-ième aller (k multiple de 4 : retour au socle)
 local function spot(p: Pet, k: number): Vector3
+	local center = p.center or Vector3.zero
 	if k % 4 == 0 then
-		return Vector3.zero
+		return center
 	end
 	local a = hash(p.seed + k * 7.1) * TAU
 	local giant = math.clamp(H.WanderFullHeight / p.height, 0.25, 1) -- les géantes restent près de leur socle
 	local r = H.WanderRadius * (0.45 + 0.55 * hash(p.seed * 3 + k)) * math.clamp(p.motion.Speed, 0.6, 1.5) * giant
-	return Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	local off = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	-- jamais hors du sol de la base (ni dans la clôture) : le point est ramené à l'intérieur
+	local floor = p.floor
+	if floor and floor.Parent then
+		local fp = floor.CFrame:PointToObjectSpace(p.home:PointToWorldSpace(off))
+		local mx = math.max(0, floor.Size.X / 2 - H.Margin - 1)
+		local mz = math.max(0, floor.Size.Z / 2 - H.Margin - 1)
+		local inside = floor.CFrame:PointToWorldSpace(Vector3.new(math.clamp(fp.X, -mx, mx), fp.Y, math.clamp(fp.Z, -mz, mz)))
+		local back = p.home:PointToObjectSpace(inside)
+		off = Vector3.new(back.X, 0, back.Z)
+	end
+	return off
 end
 
 local function track(m: Instance)
@@ -272,7 +287,19 @@ local function track(m: Instance)
 		lastStep = -1,
 		born = m:GetAttribute("BornAt") :: number?,
 		spinBirth = rarity >= 4,
+		-- la créature est rangée dans base.Hatchery ; le sol est base.Floor
+		floor = m.Parent and m.Parent.Parent and m.Parent.Parent:FindFirstChild("Floor") :: BasePart?,
 	}
+	-- (5 déc.) son coin de l'enclos, tiré de son identifiant (le même chez tous) : les créatures se répartissent
+	-- sur tout l'enclos même si les œufs ont tous été posés au même endroit. Les géantes restent près du socle.
+	local floor = p.floor
+	if floor and h <= H.WanderFullHeight then
+		local mx = math.max(0, floor.Size.X / 2 - H.Margin - 1)
+		local mz = math.max(0, floor.Size.Z / 2 - H.Margin - 1)
+		local at = floor.CFrame:PointToWorldSpace(Vector3.new((hash(p.seed * 5.3) * 2 - 1) * mx, 0, (hash(p.seed * 7.7) * 2 - 1) * mz))
+		local o = p.home:PointToObjectSpace(at)
+		p.center = Vector3.new(o.X, 0, o.Z)
+	end
 	local ANIMATED = { Tail = true, WingL = true, WingR = true, Orbit = true }
 	-- Pièces du corps (étirées avec lui) : toutes celles qui ne sont pas dans un groupe animé,
 	-- même rangées dans un sous-modèle (les modèles générés par l'IA le sont)

@@ -406,7 +406,8 @@ function HatchService.TakePet(player: Player, id: string): any?
 	return nil
 end
 
--- Poser une créature dans la base, à la première place libre (en partant de l'entrée)
+-- Poser une créature dans la base, à la place libre la plus éloignée des autres (5 déc. : avant, la première
+-- en partant de l'entrée, et toutes s'entassaient d'un même côté)
 function HatchService.PlacePet(player: Player, item): boolean
 	local d = DataService.Get(player)
 	local base = Bases.Get(player)
@@ -418,21 +419,21 @@ function HatchService.PlacePet(player: Player, item): boolean
 		return false
 	end
 	local hx, hz = floor.Size.X / 2, floor.Size.Z / 2
-	local best
+	local best: Vector2? = nil
+	local bestGap = -1
 	for z = hz, -hz, -1.5 do
-		for x = 0, hx, 1.5 do
-			for _, sx in ipairs(if x == 0 then { 0 } else { x, -x }) do
-				if HatchService.CanPlace(base, d, sx, z, shown(item)) then
-					best = Vector2.new(sx, z)
-					break
+		for x = -hx, hx, 1.5 do
+			if HatchService.CanPlace(base, d, x, z, shown(item)) then
+				-- distance à l'objet posé le plus proche (un peu de hasard départage les places égales)
+				local gap = math.huge
+				for _, other in ipairs(d.base) do
+					gap = math.min(gap, Vector2.new(other.x - x, other.z - z).Magnitude)
+				end
+				gap = math.min(gap, 1e4) + math.random() * 0.5
+				if gap > bestGap then
+					best, bestGap = Vector2.new(x, z), gap
 				end
 			end
-			if best then
-				break
-			end
-		end
-		if best then
-			break
 		end
 	end
 	if not best then
@@ -471,7 +472,8 @@ end
 -- Une place est libre si elle est sur le sol (loin des murs), loin de la machine, du point
 -- d'apparition et des autres objets posés
 -- rarity : rareté affichée de ce qu'on pose (sa place au sol en dépend)
-function HatchService.CanPlace(base: Model, d, x: number, z: number, rarity: number): (boolean, string?)
+-- overPets : un œuf peut se poser sur une créature (5 déc. : elles se traversent de toute façon)
+function HatchService.CanPlace(base: Model, d, x: number, z: number, rarity: number, overPets: boolean?): (boolean, string?)
 	local floor = floorOf(base)
 	if not floor then
 		return false, "No floor"
@@ -496,6 +498,9 @@ function HatchService.CanPlace(base: Model, d, x: number, z: number, rarity: num
 		end
 	end
 	for _, item in ipairs(d.base) do
+		if overPets and item.kind == "pet" then
+			continue
+		end
 		if Vector2.new(item.x - x, item.z - z).Magnitude < foot + (H.Footprint[shown(item)] or 3) then
 			return false, "Too close!"
 		end
@@ -527,7 +532,7 @@ local function placeEgg(player: Player, _ring: any, _rarity: any, x: any, z: any
 		return
 	end
 	local ring, rarity = d.ready[index].ring, d.ready[index].rarity
-	local ok, why = HatchService.CanPlace(base, d, x, z, Config.RarityOf(ring, rarity))
+	local ok, why = HatchService.CanPlace(base, d, x, z, Config.RarityOf(ring, rarity), true)
 	if not ok then
 		GameService.Notice(player, why or "Not here!", "warn")
 		return

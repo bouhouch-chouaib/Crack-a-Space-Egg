@@ -142,7 +142,9 @@ local function canPlace(base: Model, floor: BasePart, x: number, z: number, _rar
 	end
 	local hatchery = base:FindFirstChild("Hatchery")
 	for _, m in ipairs(hatchery and hatchery:GetChildren() or {}) do
-		if m:IsA("Model") then
+		-- un œuf peut se poser sur une créature (5 déc. : elles se traversent de toute façon) : seuls les œufs et
+		-- les roches comptent
+		if m:IsA("Model") and not m:GetAttribute("Creature") then
 			-- La créature se promène : on mesure depuis son socle
 			local pad = m:FindFirstChild("Pad") :: BasePart?
 			local p = floor.CFrame:PointToObjectSpace(if pad then pad.Position else m:GetPivot().Position)
