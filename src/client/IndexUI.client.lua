@@ -38,9 +38,10 @@ local CARD_W, CARD_H = 146, 160 -- carte d'une créature
 local CARD_X, CARD_GAP = 172, 10 -- première carte d'une ligne, écart entre deux cartes
 local ROW_Y, ROW_GAP = 10, 12 -- les deux lignes de cartes
 local PER_ROW = 3 -- créatures par ligne, de la moins rare à la plus rare
-local FOOT_Y, FOOT_H = 354, 44 -- barre de progression et récompense
-local BAR_X, BAR_W = 12, 330
-local REWARD_X, REWARD_W = 390, 236
+local FOOT_Y, FOOT_H = 354, 44 -- barre de progression, l'icône de la traînée du monde au bout
+local BAR_X, BAR_W = 12, 572
+-- Carte de la traînée (bas du détail, 5 déc.) : celle du monde de la créature choisie
+local TRAIL_Y, TRAIL_H = 322, 216
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local PICK = Color3.fromRGB(255, 235, 120) -- contour de ce qui est choisi (onglet, carte)
@@ -443,6 +444,52 @@ local function percent(p: number): string
 	return if p > 0 and n < 1 then "<1%" else n .. "%"
 end
 
+-- Icône d'une traînée, dessinée à ses deux couleurs (Config.Trails) : trois rubans en diagonale qui s'effacent
+-- vers la queue et une tête ronde lumineuse en haut à droite. Grisée tant que le monde n'est pas complet.
+local TRAIL_DIR = Vector2.new(math.cos(math.rad(35)), -math.sin(math.rad(35))) -- de la queue vers la tête
+local TRAIL_SIDE = Vector2.new(-TRAIL_DIR.Y, TRAIL_DIR.X)
+local function trailIcon(parent: GuiObject, r: number, lit: boolean, size: UDim2, pos: UDim2, z: number): Frame
+	local def = Config.Trails[r]
+	local from = if lit then def.From else def.From:Lerp(Color3.fromRGB(130, 134, 150), 0.8)
+	local to = if lit then def.To else def.To:Lerp(Color3.fromRGB(80, 84, 100), 0.8)
+	local icon = new("Frame", { Name = "TrailIcon", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = size, BackgroundTransparency = 1, ZIndex = z, Parent = parent })
+	local mid = Vector2.new(0.46, 0.56)
+	-- { longueur, épaisseur, décalage sur le côté, recul vers la queue }
+	for _, s in ipairs({ { 0.62, 0.13, -0.17, 0.1 }, { 0.62, 0.13, 0.17, 0.1 }, { 0.9, 0.27, 0, 0 } }) do
+		local c = mid + TRAIL_SIDE * s[3] - TRAIL_DIR * s[4]
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(c.X, c.Y),
+			Size = UDim2.fromScale(s[1], s[2]),
+			Rotation = -35,
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = icon,
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+			new("UIGradient", {
+				Color = ColorSequence.new(to, from),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(1, 0) }),
+			}),
+		})
+	end
+	local head = mid + TRAIL_DIR * 0.38
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(head.X, head.Y),
+		Size = UDim2.fromScale(0.34, 0.34),
+		BackgroundColor3 = WHITE,
+		ZIndex = z + 1,
+		Parent = icon,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		new("UIGradient", { Color = ColorSequence.new(WHITE, from), Rotation = 45 }),
+		new("UIStroke", { Thickness = 2.5, Color = to:Lerp(BLACK, 0.45) }),
+	})
+	return icon
+end
+
 local function buildDetail()
 	clear(detail)
 	local r, slot = selRing, selSlot
@@ -451,43 +498,95 @@ local function buildDetail()
 	local species = Config.Creatures[r][slot]
 	local known = seen[key(r, slot)] == true
 	-- rayons rognés par le panneau (le calque est décalé de 4 px)
-	UIKit.rays(UIKit.fxLayer(detail), { color = rar.Color, size = 330, transparency = 0.55, position = UDim2.fromOffset(DETAIL_CX - 4, 128) })
-	portrait(detail, r, rarity, known, UDim2.fromOffset(244, 236), UDim2.fromOffset(DETAIL_CX, 132), 3)
+	UIKit.rays(UIKit.fxLayer(detail), { color = rar.Color, size = 290, transparency = 0.55, position = UDim2.fromOffset(DETAIL_CX - 4, 108) })
+	portrait(detail, r, rarity, known, UDim2.fromOffset(206, 196), UDim2.fromOffset(DETAIL_CX, 110), 3)
 	if not known then
-		UIKit.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(DETAIL_CX, 132), Size = UDim2.fromOffset(100, 100), Text = "?", TextColor3 = Color3.fromRGB(230, 235, 255), ZIndex = 4, Stroke = 5, Parent = detail })
+		UIKit.text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(DETAIL_CX, 110), Size = UDim2.fromOffset(90, 90), Text = "?", TextColor3 = Color3.fromRGB(230, 235, 255), ZIndex = 4, Stroke = 5, Parent = detail })
 	end
-	local name = UIKit.text({ Size = UDim2.new(1, -16, 0, 38), Position = UDim2.fromOffset(8, 258), Text = if known then species.Name else "???", ZIndex = 4, Stroke = 3.5, Parent = detail })
+	local name = UIKit.text({ Size = UDim2.new(1, -16, 0, 34), Position = UDim2.fromOffset(8, 210), Text = if known then species.Name else "???", ZIndex = 4, Stroke = 3.5, Parent = detail })
 	if known and Config.RarityOf(r, rarity) >= 5 then
 		UIKit.shinyText(name, rar.Color)
 	end
-	UIKit.text({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 300), Text = rar.Name:upper(), TextColor3 = rar.Color:Lerp(WHITE, 0.3), ZIndex = 4, Stroke = 3, Parent = detail })
+	UIKit.text({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 246), Text = rar.Name:upper(), TextColor3 = rar.Color:Lerp(WHITE, 0.3), ZIndex = 4, Stroke = 3, Parent = detail })
 	UIKit.text({
-		Size = UDim2.new(1, -16, 0, 26),
-		Position = UDim2.fromOffset(8, 334),
+		Size = UDim2.new(1, -16, 0, 24),
+		Position = UDim2.fromOffset(8, 278),
 		Text = if known then "{Cash} " .. money(Config.CreatureIncome(r, rarity, 1)) .. "/s in your base" else "{Hatch} Hatch it to reveal it!",
 		TextColor3 = if known then UIKit.Money else Color3.fromRGB(220, 225, 240),
 		ZIndex = 4,
 		Stroke = 2.5,
 		Parent = detail,
 	})
-	-- Où elle vit : l'anneau, sur l'image de son monde (pas le type d'astéroïde : le joueur n'a pas à le savoir)
-	local ringCfg = Config.Rings[r]
-	local color = ringCfg.Color
-	local box = new("Frame", { Name = "Where", Position = UDim2.fromOffset(10, 376), Size = UDim2.fromOffset(DETAIL_W - 20, 162), BackgroundColor3 = WHITE, ClipsDescendants = true, ZIndex = 4, Parent = detail }, {
+	-- La traînée de son monde (5 déc., sur le modèle de l'index d'« Animal Index ») : icône dans ses couleurs,
+	-- nom et bonus permanent à côté, gros bouton dessous : CLAIM! (monde complet), EQUIP / UNEQUIP (prise),
+	-- sinon « FIND ALL 6 » grisé. Remplace l'encadré « LIVES IN » (le monde se voit déjà dans la colonne).
+	local trailDef = Config.Trails[r]
+	local n, total = ringCount(r)
+	local done = n >= total
+	local isClaimed = claimed[r] == true
+	local box = new("Frame", { Name = "TrailCard", Position = UDim2.fromOffset(10, TRAIL_Y), Size = UDim2.fromOffset(DETAIL_W - 20, TRAIL_H), BackgroundColor3 = WHITE, ClipsDescendants = true, ZIndex = 4, Parent = detail }, {
 		UIKit.corner(12),
 		UIKit.stroke(3),
-		UIKit.gradient(color:Lerp(WHITE, 0.35), color:Lerp(BLACK, 0.5)),
+		UIKit.gradient(Color3.fromRGB(58, 62, 80), Color3.fromRGB(30, 32, 44)),
 	})
-	local art = Config.WorldArt[r]
-	if art then
-		new("ImageLabel", { Name = "Art", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = art, ScaleType = Enum.ScaleType.Crop, ZIndex = 5, Parent = box }, { UIKit.corner(12) })
-		new("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLACK, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 6, Parent = box }, { UIKit.corner(12) })
-	else
-		UIKit.studs(box, 0.6)
+	UIKit.rays(box, { color = trailDef.From, size = 200, transparency = if done then 0.45 else 0.8, position = UDim2.fromOffset(58, 66), z = 5 })
+	trailIcon(box, r, done, UDim2.fromOffset(112, 112), UDim2.fromOffset(54, 70), 6)
+	local tName = UIKit.text({ Size = UDim2.fromOffset(136, 52), Position = UDim2.fromOffset(112, 22), Text = trailDef.Name, TextColor3 = trailDef.From:Lerp(WHITE, 0.25), ZIndex = 7, Stroke = 3, Parent = box })
+	if isClaimed then
+		UIKit.shinyText(tName, trailDef.From)
 	end
-	UIKit.text({ Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 14), Text = "{Sparkles} LIVES IN", TextColor3 = GOLD, ZIndex = 7, Stroke = 3, Parent = box })
-	UIKit.text({ Size = UDim2.new(1, -16, 0, 44), Position = UDim2.fromOffset(8, 48), Text = ringCfg.Name:upper(), ZIndex = 7, Stroke = 4, Parent = box })
-	UIKit.text({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 104), Text = ("RING %d"):format(r), TextColor3 = color:Lerp(WHITE, 0.6), ZIndex = 7, Stroke = 3, Parent = box })
+	local kind, amount = Config.IndexBonus(r)
+	local bonus = if kind == "Luck" then "{Sparkles} +%d%% luck" elseif kind == "Money" then "{Cash} +%d%% money" else "{Jetpack} +%d%% XP"
+	UIKit.text({
+		Size = UDim2.fromOffset(136, 30),
+		Position = UDim2.fromOffset(112, 78),
+		Text = bonus:format(math.floor(amount * 100 + 0.5)),
+		TextColor3 = if kind == "Money" then UIKit.Money elseif kind == "Luck" then GOLD else Color3.fromRGB(150, 225, 255),
+		ZIndex = 7,
+		Stroke = 3,
+		Parent = box,
+	})
+	local btnSize, btnPos = UDim2.new(1, -24, 0, 62), UDim2.new(0, 12, 1, -76)
+	if done and not isClaimed then
+		local claim = UIKit.priceButton({ parent = box, text = "CLAIM!", color = "Green", size = btnSize, position = btnPos })
+		claim.Name = "Claim"
+		UIKit.buttonGlow(claim, Color3.fromRGB(150, 255, 120))
+		UIKit.wiggle(claim, 2)
+		local busy = false
+		claim.MouseButton1Click:Connect(function()
+			if busy then
+				return
+			end
+			busy = true
+			-- centre du bouton dans la fenêtre, pour l'explosion d'étincelles
+			local at = claim.AbsolutePosition + claim.AbsoluteSize / 2 - W.frame.AbsolutePosition
+			local frameSize = W.frame.AbsoluteSize
+			local res = call("claim", r)
+			if res and res.ok and frameSize.X > 0 and frameSize.Y > 0 then
+				UIKit.burst(W.frame, UDim2.fromScale(at.X / frameSize.X, at.Y / frameSize.Y), GOLD)
+			end
+			busy = false
+			refresh()
+		end)
+	elseif isClaimed then
+		local on = trailOn == r
+		local wear = UIKit.priceButton({ parent = box, text = if on then "UNEQUIP" else "EQUIP", color = if on then "Red" else "White", size = btnSize, position = btnPos })
+		wear.Name = "Trail"
+		local busy = false
+		wear.MouseButton1Click:Connect(function()
+			if busy then
+				return
+			end
+			busy = true
+			call("trail", r)
+			busy = false
+			refresh()
+		end)
+	else
+		local locked = UIKit.priceButton({ parent = box, text = ("FIND ALL %d"):format(total), color = "Grey", size = btnSize, position = btnPos })
+		locked.Name = "Locked"
+		locked.Active = false
+	end
 end
 
 -- CRÉATURE CHOISIE ------------------------------------------------------------------------------
@@ -637,63 +736,19 @@ local function buildBlock(r: number)
 	UIKit.tween(fill, 0.5, { Size = UDim2.fromScale(math.max(n / total, 0.02), 1) })
 	UIKit.text({ Size = UDim2.new(1, -8, 1, -4), Position = UDim2.fromOffset(4, 2), Text = ("%d/%d"):format(n, total), ZIndex = 4, Stroke = 2.5, Parent = back })
 
-	-- Récompense au bout de la barre : bouton CLAIM! quand le monde est complet ; ensuite le bouton de sa traînée
-	-- (la porter, l'enlever) ; avant, ce qu'il rapporte : sa traînée et son bonus permanent (Config.IndexBonus)
+	-- La traînée du monde au bout de la barre (5 déc.) : grisée avant, en couleurs une fois le monde complet,
+	-- elle se dandine tant qu'elle reste à réclamer. Un clic montre sa carte dans le détail (CLAIM!, EQUIP).
+	local icon = trailIcon(content, r, done, UDim2.fromOffset(58, 58), UDim2.fromOffset(BAR_X + BAR_W, FOOT_Y + FOOT_H / 2), 6)
 	if done and not isClaimed then
-		local claim = UIKit.priceButton({ parent = content, text = "CLAIM!", color = "Green", size = UDim2.fromOffset(REWARD_W, FOOT_H), position = UDim2.fromOffset(REWARD_X, FOOT_Y) })
-		claim.Name = "Claim"
-		UIKit.buttonGlow(claim, Color3.fromRGB(150, 255, 120))
-		UIKit.wiggle(claim, 2)
-		local busy = false
-		claim.MouseButton1Click:Connect(function()
-			if busy then
-				return
-			end
-			busy = true
-			-- centre du bouton dans la fenêtre, pour l'explosion d'étincelles
-			local at = claim.AbsolutePosition + claim.AbsoluteSize / 2 - W.frame.AbsolutePosition
-			local frameSize = W.frame.AbsoluteSize
-			local res = call("claim", r)
-			if res and res.ok and frameSize.X > 0 and frameSize.Y > 0 then
-				UIKit.burst(W.frame, UDim2.fromScale(at.X / frameSize.X, at.Y / frameSize.Y), GOLD)
-			end
-			busy = false
-			refresh()
-		end)
-	elseif isClaimed then
-		local on = trailOn == r
-		local wear = UIKit.priceButton({ parent = content, text = if on then "{Star} TRAIL ON" else "USE TRAIL", color = if on then "Blue" else "Dark", size = UDim2.fromOffset(REWARD_W, FOOT_H), position = UDim2.fromOffset(REWARD_X, FOOT_Y) })
-		wear.Name = "Trail"
-		local busy = false
-		wear.MouseButton1Click:Connect(function()
-			if busy then
-				return
-			end
-			busy = true
-			call("trail", r)
-			busy = false
-			refresh()
-		end)
-	else
-		local gold = UIKit.Colors.Gold
-		local box = new("Frame", { Name = "Reward", Position = UDim2.fromOffset(REWARD_X, FOOT_Y), Size = UDim2.fromOffset(REWARD_W, FOOT_H), BackgroundColor3 = WHITE, ZIndex = 3, Parent = content }, {
-			UIKit.corner(10),
-			UIKit.stroke(3),
-			UIKit.gradient(gold[1]:Lerp(BLACK, 0.55), gold[2]:Lerp(BLACK, 0.65)),
-		})
-		local kind, amount = Config.IndexBonus(r)
-		local bonus = if kind == "Luck" then "{Sparkles} +%d%% luck" elseif kind == "Money" then "{Cash} +%d%% money" else "{Jetpack} +%d%% jet XP"
-		local trailDef = Config.Trails[r]
-		UIKit.text({ Size = UDim2.new(1, -28, 0, 19), Position = UDim2.fromOffset(22, 3), Text = "{Star} " .. (if trailDef then trailDef.Name else "Trail"), TextColor3 = if trailDef then trailDef.From else WHITE, ZIndex = 5, Stroke = 2.5, Parent = box })
-		UIKit.text({ Size = UDim2.new(1, -28, 0, 19), Position = UDim2.fromOffset(22, 22), Text = bonus:format(math.floor(amount * 100 + 0.5)), ZIndex = 5, Stroke = 2.5, Parent = box })
+		UIKit.wiggle(icon, 6)
+		UIKit.glow(content, { color = Config.Trails[r].From, size = 90, transparency = 0.5, position = UDim2.fromOffset(BAR_X + BAR_W, FOOT_Y + FOOT_H / 2), z = 5, pulse = 1 })
 	end
-	-- Le cadeau entre la barre et la récompense (grisé une fois pris)
-	local gift = UIKit.icon("Rewards", { Name = "Gift", Position = UDim2.fromOffset(REWARD_X - 31, FOOT_Y - 1), Size = UDim2.fromOffset(46, 46), ZIndex = 6, Parent = content })
-	if isClaimed then
-		gift.ImageColor3 = Color3.fromRGB(110, 115, 130)
-	else
-		UIKit.float(gift, 2, 5, 2.4)
-	end
+	local hit = new("TextButton", { Name = "TrailHit", AnchorPoint = Vector2.new(0.5, 0.5), Position = icon.Position, Size = icon.Size, BackgroundTransparency = 1, Text = "", ZIndex = 7, Parent = content })
+	hit.MouseButton1Click:Connect(function()
+		if selRing ~= r then
+			setPick(r, 1)
+		end
+	end)
 
 	if selRing == r then
 		showPick()
