@@ -22,6 +22,7 @@ local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local HatchFx = require(script.Parent:WaitForChild("HatchFx"))
+local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
 
 local C = Config.Hatch.Cinema
 local player = Players.LocalPlayer
@@ -498,7 +499,7 @@ function Cinema.Start(egg: Model, dur: number): Model?
 end
 
 -- Met la créature en scène pendant que l'écran est blanc : elle, sa lumière, ses faisceaux et son titre
-local function present(s: State, info: { ring: number, rarity: number, tier: number?, size: number?, mutation: string?, name: string? })
+local function present(s: State, info: { ring: number, rarity: number, tier: number?, size: number?, mutation: string?, name: string?, income: number?, odds: number? })
 	local rarity = Config.Rarities[info.rarity]
 	local mut = Config.Mutation(info.mutation)
 	local col: Color3 = if mut then mut.Color elseif rarity then rarity.Color else WHITE
@@ -567,42 +568,72 @@ local function present(s: State, info: { ring: number, rarity: number, tier: num
 		glow = 1.3,
 		zOffset = -s.petH * 0.9,
 	}):Emit()
-	-- titre : sa rareté (et sa mutation, sa taille) puis son nom en grand, juste au-dessus de la bande du bas.
-	-- Il n'apparaît qu'à la coupe sur le deuxième plan.
+	-- textes autour d'elle (5 déc.) : en haut son nom en grand (mutation comprise) et sa rareté dessous ; en bas ce
+	-- qu'elle rapporte et sa taille ; penchée sur le côté, sa vraie chance « 1 in N ». Elle reste seule au milieu.
+	-- Tout apparaît à la coupe sur le deuxième plan.
 	local g = ensureGui()
 	local tier = Config.PetSize(info.size)
-	local tags = { if rarity then rarity.Name:upper() else "" }
-	if mut then
-		table.insert(tags, mut.Name:upper())
+	local function label(props: { [string]: any }): TextLabel
+		props.Visible = false
+		props.ZIndex = 3
+		props.Parent = g
+		return UIKit.text(props)
 	end
-	if tier.Name ~= "" then
-		table.insert(tags, tier.Name:upper())
-	end
-	local tagLine = UIKit.text({
-		Name = "Rarity",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.79),
-		Size = UDim2.fromScale(0.5, 0.05),
-		Text = table.concat(tags, "  ·  "),
-		TextColor3 = col:Lerp(WHITE, 0.25),
-		Stroke = 3,
-		Visible = false,
-		ZIndex = 3,
-		Parent = g,
-	})
-	local name = UIKit.text({
+	local name = label({
 		Name = "Title",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.885),
-		Size = UDim2.fromScale(0.8, 0.09),
-		Text = (info.name or ""):upper(),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.115),
+		Size = UDim2.fromScale(0.8, 0.1),
+		Text = ((if mut then mut.Name .. " " else "") .. (info.name or "")):upper(),
 		Stroke = 5,
-		Visible = false,
-		ZIndex = 3,
-		Parent = g,
 	})
 	UIKit.shinyText(name, col)
-	s.title = { tagLine, name }
+	s.title = { name }
+	if rarity then
+		table.insert(s.title, label({
+			Name = "Rarity",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0.215),
+			Size = UDim2.fromScale(0.4, 0.055),
+			Text = rarity.Name,
+			TextColor3 = rarity.Color:Lerp(WHITE, 0.2),
+			Stroke = 3,
+		}))
+	end
+	if info.income then
+		table.insert(s.title, label({
+			Name = "Income",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, if tier.Name ~= "" then 0.8 else 0.885),
+			Size = UDim2.fromScale(0.4, 0.065),
+			Text = "+$" .. Format.Short(info.income) .. "/s",
+			TextColor3 = UIKit.Money,
+			Stroke = 4,
+		}))
+	end
+	if tier.Name ~= "" then
+		table.insert(s.title, label({
+			Name = "Size",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 0.885),
+			Size = UDim2.fromScale(0.4, 0.08),
+			Text = tier.Name:upper(),
+			TextColor3 = tier.Color,
+			Stroke = 5,
+		}))
+	end
+	if info.odds and info.odds >= 2 then
+		table.insert(s.title, label({
+			Name = "Odds",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.2, 0.56),
+			Size = UDim2.fromScale(0.26, 0.075),
+			Rotation = -14,
+			Text = "1 in " .. HatchFx.LuckText(info.odds),
+			TextColor3 = HatchFx.OddsColor(info.odds),
+			Stroke = 5,
+		}))
+	end
 	-- la chorale (« Ahhhh... ») s'élève pendant que le blanc se dissipe sur la créature
 	s.choir = Sfx.Play("Choir")
 	s.phase = "present"
@@ -612,7 +643,7 @@ end
 -- L'œuf vient d'éclater (HatchFx.Burst est lancé par l'appelant) : la caméra plonge dans la lumière qui en
 -- sort, l'écran devient blanc, puis le blanc se dissipe sur la présentation de la créature ; done est appelé
 -- au retour à la base (la bannière peut s'afficher).
-function Cinema.Reveal(info: { ring: number, rarity: number, tier: number?, size: number?, mutation: string?, name: string? }, done: () -> ())
+function Cinema.Reveal(info: { ring: number, rarity: number, tier: number?, size: number?, mutation: string?, name: string?, income: number?, odds: number? }, done: () -> ())
 	local s = state
 	if not s or s.phase ~= "charge" or s.leaving then
 		task.spawn(done)
