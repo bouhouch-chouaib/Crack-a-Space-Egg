@@ -23,11 +23,12 @@ local WIDTH, HEIGHT = 400, 440
 local MAX_ROWS = 40 -- au-delà, on garde les plus précieuses (chaque ligne a son aperçu 3D)
 
 local gui = new("ScreenGui", { Name = "Inventory", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5, Parent = player:WaitForChild("PlayerGui") })
--- 5 déc. : au milieu du bord droit (avant en haut à droite), la jauge du jetpack juste dessous (Hud.client)
+-- 5 déc. : au milieu du bord droit (avant en haut à droite), la jauge du jetpack juste dessous (Hud.client) ;
+-- le bouton et la jauge ensemble sont centrés en hauteur
 local holder = new("Frame", {
 	Name = "Holder",
 	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -18, 0.5, -20),
+	Position = UDim2.new(1, -18, 0.5, -160),
 	Size = UDim2.fromOffset(BUTTON, BUTTON),
 	BackgroundTransparency = 1,
 	Parent = gui,
@@ -186,7 +187,7 @@ local function confirmSell(row: Frame, price: number, onYes: () -> ())
 	local no = button(box, "NO", "Red", 192, 54, 140)
 	yes.ZIndex, no.ZIndex = 9, 9
 	UIKit.popIn(box)
-	Sfx.Play("Warning")
+	Sfx.Play("Click") -- 5 déc. : le son des boutons (avant, une alerte)
 	yes.MouseButton1Click:Connect(onYes)
 	no.MouseButton1Click:Connect(function()
 		box:Destroy()

@@ -237,7 +237,7 @@ end)
 
 -- JAUGES (bord droit) ---------------------------------------------------------
 -- 5 déc. : sous le bouton des créatures (Inventory.client), qui est au milieu du bord droit
-local gauges = group("Gauges", Vector2.new(1, 0), UDim2.new(1, -18, 0.5, 40), UDim2.fromOffset(200, 300))
+local gauges = group("Gauges", Vector2.new(1, 0), UDim2.new(1, -18, 0.5, -100), UDim2.fromOffset(200, 300))
 new("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
