@@ -224,10 +224,18 @@ local XP_COLORS = { Color3.fromRGB(150, 235, 255), Color3.fromRGB(110, 210, 255)
 
 local PURPLE = Color3.fromRGB(200, 120, 255)
 local PURPLE_LIGHT = Color3.fromRGB(235, 190, 255)
+local PURPLE_DEEP = Color3.fromRGB(150, 60, 255)
+-- le x3 rare brille en doré au lieu du violet (5 déc.)
+local BOOST_GOLD = Color3.fromRGB(255, 205, 60)
+local GOLD_LIGHT = Color3.fromRGB(255, 240, 170)
+local GOLD_DEEP = Color3.fromRGB(240, 150, 20)
 
--- Le joueur brille en violet le temps d'un gain doublé : contour et voile violets, lumière, étincelles,
--- aura de puissance (flammes violettes en 4 calques derrière lui) et tourbillon qui s'ouvre
-local function shinePurple()
+-- Le joueur brille le temps d'un gain boosté : contour et voile, lumière, étincelles, aura de puissance
+-- (flammes en 4 calques derrière lui) et tourbillon qui s'ouvre. Violet pour le x2, doré pour le x3.
+local function shineBoost(gold: boolean)
+	local MAIN = if gold then BOOST_GOLD else PURPLE
+	local LIGHT = if gold then GOLD_LIGHT else PURPLE_LIGHT
+	local DEEP = if gold then GOLD_DEEP else PURPLE_DEEP
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not character or not hrp then
@@ -236,13 +244,13 @@ local function shinePurple()
 	local hl = Instance.new("Highlight")
 	hl.Name = "BoostShine"
 	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.FillColor = PURPLE
+	hl.FillColor = MAIN
 	hl.FillTransparency = 0.25
-	hl.OutlineColor = PURPLE_LIGHT
+	hl.OutlineColor = LIGHT
 	hl.OutlineTransparency = 0
 	hl.Parent = character
 	local light = Instance.new("PointLight")
-	light.Color = PURPLE
+	light.Color = MAIN
 	light.Range = 18
 	light.Brightness = 4
 	light.Shadows = false
@@ -251,7 +259,7 @@ local function shinePurple()
 	at.Parent = hrp
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = UIKit.Art.FxSparkle
-	e.Color = ColorSequence.new(Color3.new(1, 1, 1), PURPLE)
+	e.Color = ColorSequence.new(Color3.new(1, 1, 1), MAIN)
 	e.LightEmission = 1
 	e.LightInfluence = 0
 	e.Enabled = false
@@ -269,7 +277,7 @@ local function shinePurple()
 	local aura = LayeredFx.new(at, {
 		kind = "Flame",
 		size = 6.2,
-		colors = { Color3.fromRGB(150, 60, 255), PURPLE_LIGHT },
+		colors = { DEEP, LIGHT },
 		lifetime = 1.3,
 		loop = 0.6,
 		fade = 0.3,
@@ -280,7 +288,7 @@ local function shinePurple()
 	local swirl = LayeredFx.new(at, {
 		kind = "PowerUp",
 		size = 7.5,
-		colors = { Color3.fromRGB(150, 60, 255), PURPLE_LIGHT },
+		colors = { DEEP, LIGHT },
 		lifetime = 0.7,
 		locked = true,
 		zOffset = -2,
@@ -293,15 +301,15 @@ local function shinePurple()
 	Debris:AddItem(at, 1.6)
 end
 
-local function popXP(amount: number, tier: number, i: number, boosted: boolean?)
+local function popXP(amount: number, tier: number, i: number, boosted: boolean?, goldBoost: boolean?)
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp then
 		return
 	end
-	-- gain doublé par le bonus x2 : bulles violettes et plus grosses
+	-- gain boosté : bulles plus grosses, violettes pour le x2, dorées pour le x3
 	local gold = boosted == true
-	local color = if gold then PURPLE else XP_COLORS[math.clamp(tier, 1, #XP_COLORS)]
+	local color = if gold then (if goldBoost then BOOST_GOLD else PURPLE) else XP_COLORS[math.clamp(tier, 1, #XP_COLORS)]
 	local big = (1 + (tier - 1) * 0.12) * (if gold then 1.35 else 1)
 	-- part du corps du joueur dans une direction au hasard, monte en s'écartant
 	local a = math.random() * math.pi * 2
@@ -354,8 +362,10 @@ ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TunnelXP").OnClientEvent
 		return
 	end
 	tier = if type(tier) == "number" then tier else 1
+	-- x3 attrapé : le serveur garde TunnelBoostMult sur le joueur jusqu'au bonus suivant
+	local goldBoost = boosted == true and ((player:GetAttribute("TunnelBoostMult") or 2) :: number) >= 3
 	if boosted then
-		shinePurple()
+		shineBoost(goldBoost)
 	end
 	-- plus la soufflerie est haut de gamme, plus il y a de bulles dans la seconde (2 à 9)
 	-- nombres entiers qui, additionnés, font l'XP gagnée
@@ -364,7 +374,7 @@ ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TunnelXP").OnClientEvent
 	local base = gain // count
 	local extra = gain - base * count
 	for i = 0, count - 1 do
-		task.delay(i / count, popXP, base + (if i < extra then 1 else 0), tier, i, boosted)
+		task.delay(i / count, popXP, base + (if i < extra then 1 else 0), tier, i, boosted, goldBoost)
 	end
 end)
 
@@ -473,17 +483,18 @@ local function grab()
 	if ok and type(res) == "table" and res.ok then
 		Sfx.Play("Coin", { pitch = 1.5 })
 		cameraImpact()
-		UIKit.burst(flash, at, PURPLE)
-		-- tourbillon en 4 calques là où on a tapé
+		local gold = offerMult >= 3
+		UIKit.burst(flash, at, if gold then BOOST_GOLD else PURPLE)
+		-- tourbillon en 4 calques là où on a tapé (doré pour le x3)
 		LayeredFx.Screen(boostGui, {
 			kind = "PowerUp",
-			colors = { Color3.fromRGB(150, 60, 255), PURPLE_LIGHT },
+			colors = if gold then { GOLD_DEEP, GOLD_LIGHT } else { PURPLE_DEEP, PURPLE_LIGHT },
 			duration = 0.7,
 			size = UDim2.fromScale(0.65, 0.65),
 			position = at,
 			zIndex = 8,
 		})
-		UIKit.flyText(boostGui, ("x%d XP!"):format(offerMult), at, PURPLE_LIGHT)
+		UIKit.flyText(boostGui, ("x%d XP!"):format(offerMult), at, if gold then GOLD_LIGHT else PURPLE_LIGHT)
 	end
 end
 bubble.MouseButton1Click:Connect(grab)

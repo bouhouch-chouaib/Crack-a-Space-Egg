@@ -447,7 +447,8 @@ local drillSlot = makeSlot("Drill", drillModel, "Orange", 1, 0, function()
 	Sfx.Play("Click")
 	setDrillOut(not drillOut)
 end, function()
-	return player:GetAttribute("Drill") ~= nil
+	-- caché pendant l'entraînement dans la soufflerie (InTunnel) : on ne fore pas en volant
+	return player:GetAttribute("Drill") ~= nil and not player:GetAttribute("InTunnel")
 end, function()
 	return drillOut
 end)
@@ -509,6 +510,12 @@ player.AttributeChanged:Connect(function(name)
 	elseif name == "Drill" then
 		-- nouvelle foreuse : son aperçu change, et le bouton apparaît au chargement de la sauvegarde
 		mount(drillSlot.preview, drillModel())
+		rebind()
+	elseif name == "InTunnel" then
+		-- on entre dans la soufflerie : la foreuse est rangée et son bouton disparaît
+		if player:GetAttribute("InTunnel") and drillOut then
+			setDrillOut(false)
+		end
 		rebind()
 	end
 end)
