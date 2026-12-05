@@ -91,6 +91,10 @@ Config.Map = {
 	RingWidth = 64, -- épaisseur de l'anneau 1 : un vrai champ, pas une ligne
 	RingGap = 55, -- vide entre les anneaux 1 et 2 (bord à bord) : chaque biome bien séparé
 	RingGrowth = 1.22, -- épaisseur et vide grandissent de 22 % à chaque anneau
+	-- 5 déc. : les deux premiers vides, réduits pour un début plus facile (avant : 55 et 67). Choisis pour qu'on
+	-- les franchisse au niveau 10 et au niveau 22 du jetpack (portée ≥ vide + 5 %, la règle de tools/eco-sim).
+	-- Les vides suivants restent RingGap × RingGrowth^(i - 1).
+	FirstGaps = { 51, 61 },
 	RelaySize = 30, -- relais de pression, au milieu des vides assez larges entre deux anneaux
 	RelayMinGap = math.huge, -- relais retirés (7 nov.) : c'est le carburant du jetpack qui décide quels vides on traverse
 	BuoySpacing = 60,
@@ -116,7 +120,8 @@ Config.Map = {
 -- joueur sort un œuf d'un astéroïde de son anneau, il fonce droit sur lui (plus de jauge de bruit ni
 -- d'astéroïdes gardés) et le poursuit jusqu'à la ligne rouge de la cour (29 nov.) ; il ne la passe pas :
 -- il s'écrase contre la barrière qui s'allume en travers de la sortie et retourne dans son anneau.
--- Need = vitesse du jetpack (Speed, l'XP totale du jetpack) qu'il faut pour le semer (18 nov.) :
+-- Need = vitesse du jetpack (Speed, l'XP totale du jetpack) qu'il faut pour le semer (18 nov.) ;
+-- 5 déc. : anneaux 2 à 4 baissés à environ 3 fois la Speed qu'on a en arrivant (4K, 50K, 500K avant : 10 fois) :
 -- avec assez de Speed, il va un peu moins vite que le joueur (Speed du monstre : 0,82 à 0,98 depuis le
 -- 29 nov., pour plus de pression ; 0,6 à 0,95 avant) ; en dessous, il
 -- va d'autant plus vite que le joueur en manque (jusqu'à MaxFactor fois la vitesse du joueur).
@@ -129,9 +134,9 @@ Config.Monsters = {
 		-- les deux premiers apprennent la poursuite sans faire mal, dès le premier œuf : petits, lents
 		-- (Need = 0 : toujours semable)
 		[1] = { Name = "Dust Skitter", Model = "DustSkitter", Speed = 0.82, Size = 9, Need = 0, Color = Color3.fromRGB(255, 200, 90), Move = "Walk", Foot = 0.27 },
-		[2] = { Name = "Frost Slink", Model = "FrostSlink", Speed = 0.88, Size = 12, Need = 4e3, Color = Color3.fromRGB(120, 230, 255), Move = "Crawl" },
-		[3] = { Name = "Cinder Maw", Model = "CinderMaw", Speed = 0.92, Size = 16, Need = 50e3, Color = Color3.fromRGB(255, 120, 40), Move = "Crawl" },
-		[4] = { Name = "Nebula Stalker", Model = "NebulaStalker", Speed = 0.92, Size = 20, Need = 500e3, Color = Color3.fromRGB(190, 110, 255), Move = "Float" },
+		[2] = { Name = "Frost Slink", Model = "FrostSlink", Speed = 0.88, Size = 12, Need = 1e3, Color = Color3.fromRGB(120, 230, 255), Move = "Crawl" },
+		[3] = { Name = "Cinder Maw", Model = "CinderMaw", Speed = 0.92, Size = 16, Need = 5e3, Color = Color3.fromRGB(255, 120, 40), Move = "Crawl" },
+		[4] = { Name = "Nebula Stalker", Model = "NebulaStalker", Speed = 0.92, Size = 20, Need = 150e3, Color = Color3.fromRGB(190, 110, 255), Move = "Float" },
 		[5] = { Name = "Devourer", Model = "Devourer", Speed = 0.92, Size = 26, Need = 7e6, Color = Color3.fromRGB(150, 255, 90), Move = "Crawl" },
 		[6] = { Name = "Rift Watcher", Model = "Watcher", Speed = 0.95, Size = 30, Need = 100e6, Color = Color3.fromRGB(90, 230, 255), Move = "Float" },
 		[7] = { Name = "Nest Queen", Model = "Queen", Speed = 0.95, Size = 34, Need = 1.5e9, Color = Color3.fromRGB(255, 170, 60), Move = "Float" },
@@ -372,7 +377,7 @@ end
 
 -- Vide (bord à bord) entre l'anneau i et l'anneau i + 1
 function Config.RingGapAfter(i: number): number
-	return Config.Map.RingGap * Config.Map.RingGrowth ^ (i - 1)
+	return Config.Map.FirstGaps[i] or Config.Map.RingGap * Config.Map.RingGrowth ^ (i - 1)
 end
 
 -- Distance entre le bout du quai et le centre de l'anneau i
@@ -707,7 +712,8 @@ Config.Jetpack = {
 	-- jauge de carburant de plus en plus stylée (Hud). Reach = portée d'un vol à ce niveau (studs, d'un
 	-- bord à l'autre, en poussant tout le carburant) ; entre deux paliers elle monte petit à petit.
 	-- Le vide entre l'anneau k-1 et l'anneau k fait 55 × 1,22^(k-2) studs : le palier k le franchit
-	-- avec 15 % de marge (le palier 1 ne quitte pas l'anneau 1).
+	-- avec 15 % de marge (le palier 1 ne quitte pas l'anneau 1). Sauf les deux premiers (Config.Map.FirstGaps,
+	-- 5 déc.) : franchis aux niveaux 10 et 22, avant les paliers 2 et 3.
 	-- Level : réglé avec tools/eco-sim.luau. Joueur qui passe 40 % de son temps en soufflerie : anneau 2
 	-- vers 12 min, 3 vers 40 min, 4 vers 2 h, 5 vers 5 h, 6 vers 12 h, 7 vers 30 h (on franchit un vide
 	-- un peu avant le niveau du palier, la portée montant entre deux paliers).
