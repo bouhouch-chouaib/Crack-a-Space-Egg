@@ -435,7 +435,19 @@ ContextActionService:BindAction("PadRewards", function(name, state, input)
 end, false, Device.Pad.Rewards)
 
 -- TÉLÉPHONE : le joystick de Roblox est en bas à gauche ; on monte l'argent en haut à gauche et les
--- gros boutons juste dessous, pour que le pouce ne les cache pas
+-- gros boutons juste dessous, pour que le pouce ne les cache pas.
+-- 5 déc. : sur les petits téléphones (Galaxy A06, 800 × 360), la colonne descendait jusque sur le joystick :
+-- elle passe alors à droite de l'argent, en haut.
+-- Haut du joystick de Roblox (dans les mêmes coordonnées que le HUD), s'il est affiché
+local function thumbstickTop(): number?
+	local touchGui = player.PlayerGui:FindFirstChild("TouchGui")
+	local stick = touchGui
+		and (touchGui:FindFirstChild("ThumbstickStart", true) or touchGui:FindFirstChild("ThumbstickFrame", true)) :: GuiObject?
+	if stick and stick.Visible and stick.AbsoluteSize.Y > 10 then
+		return stick.AbsolutePosition.Y - gui.AbsolutePosition.Y
+	end
+	return nil
+end
 local function layout()
 	local kind = Device.Kind()
 	for _, tag in ipairs(padTags) do
@@ -446,7 +458,14 @@ local function layout()
 		moneyGroup.AnchorPoint = Vector2.new(0, 0)
 		moneyGroup.Position = UDim2.fromOffset(12, 8)
 		menu.AnchorPoint = Vector2.new(0, 0)
-		menu.Position = UDim2.fromOffset(20, 8 + moneyGroup.Size.Y.Offset * scale + 6)
+		local top = 8 + moneyGroup.Size.Y.Offset * scale + 6
+		local stick = thumbstickTop()
+		if stick and top + menu.Size.Y.Offset * scale > stick - 6 then
+			-- à droite de l'argent (le texte de l'argent et la barre du jetpack s'arrêtent vers 380)
+			menu.Position = UDim2.fromOffset(12 + 380 * scale + 10, 8)
+		else
+			menu.Position = UDim2.fromOffset(20, top)
+		end
 	else
 		moneyGroup.AnchorPoint = Vector2.new(0, 1)
 		moneyGroup.Position = UDim2.new(0, 18, 1, -18)
@@ -458,6 +477,11 @@ end
 Device.Changed:Connect(layout)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
 layout()
+-- le joystick de Roblox arrive avec le personnage
+player.CharacterAdded:Connect(function()
+	task.delay(1, layout)
+end)
+task.delay(1.5, layout)
 
 -- MISE À JOUR ---------------------------------------------------------------
 player.AttributeChanged:Connect(function(name)

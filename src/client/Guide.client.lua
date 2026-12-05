@@ -144,6 +144,15 @@ local skipAsk = UIKit.text({
 	Parent = skip,
 })
 local skipArmed = 0
+-- 5 déc. : au doigt, la croix faisait 18 px à l'écran sur un téléphone (34 × échelle 0,55) : trop petit.
+-- Elle double au tactile (environ 36 px), et revient à 34 à la souris et à la manette.
+local function sizeSkip()
+	local s = if Device.IsTouch() then 66 else 34
+	skip.Size = UDim2.fromOffset(s, s)
+	skip.Position = UDim2.new(1, s * 0.24, 0, -s * 0.41)
+end
+sizeSkip()
+Device.Changed:Connect(sizeSkip)
 
 -- main qui montre le geste (maintenir le clic / toucher le bouton FORER / toucher le sol)
 -- (tactile : un doigt ; souris : la souris ; manette : un rond avec le nom de la touche, plus bas)

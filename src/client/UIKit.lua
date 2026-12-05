@@ -83,6 +83,9 @@ local function padOpened(w: PadWindow)
 	table.insert(padStack, w)
 	if #padStack == 1 then
 		ContextActionService:BindActionAtPriority("UIKitClose", padClose, false, 3000, Device.Pad.Cancel)
+		-- Téléphone : joystick et bouton de saut de Roblox cachés tant qu'une fenêtre est ouverte (5 déc. : le saut
+		-- passait par-dessus les onglets de droite du STORE)
+		GuiService.TouchControlsEnabled = false
 	end
 	selectIn(w)
 end
@@ -98,6 +101,7 @@ local function padClosed(w: PadWindow)
 	end
 	if #padStack == 0 then
 		ContextActionService:UnbindAction("UIKitClose")
+		GuiService.TouchControlsEnabled = true
 	else
 		selectIn(padStack[#padStack])
 	end
@@ -1064,7 +1068,24 @@ function UIKit.window(props: { name: string, title: string, color: string, size:
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	UIKit.autoScale(holder)
+	-- Échelle écran, bornée par la place réelle (5 déc.) : sur un petit téléphone (Galaxy A06), l'échelle
+	-- minimale de autoScale (0,55) faisait dépasser la fenêtre en haut et coupait la croix. La croix dépasse
+	-- d'environ 42 au-dessus de la fenêtre ; la navigation de côté (sideNav) ajoute sa largeur (attribut NavW).
+	local fit = new("UIScale", { Parent = holder })
+	local function refit()
+		local v = Workspace.CurrentCamera.ViewportSize
+		local s = math.clamp(math.min(v.X / 1280, v.Y / 760), 0.55, 1.25)
+		local room = gui.AbsoluteSize
+		if room.Y > 0 then
+			local navW = (holder:GetAttribute("NavW") or 0) :: number
+			s = math.min(s, (room.Y - 12) / (size.Y + 56), (room.X - 12) / (size.X + navW + 24))
+		end
+		fit.Scale = s
+	end
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refit)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	holder:GetAttributeChangedSignal("NavW"):Connect(refit)
+	refit()
 	-- Le support porte l'échelle écran ; le « rig » porte l'animation (un seul UIScale par objet)
 	local rig = new("Frame", { Name = "Rig", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = holder })
 	local motion = new("UIScale", { Name = "Motion", Parent = rig })
@@ -1256,6 +1277,7 @@ export type Nav = { frame: Frame, set: (key: string) -> (), show: (key: string, 
 function UIKit.sideNav(win: Window, items: { NavItem }, onClick: (key: string) -> ()): Nav
 	local W = 124
 	win.holder.Position = win.holder.Position - UDim2.fromOffset(W / 2, 0)
+	win.holder:SetAttribute("NavW", W) -- pour que la fenêtre et sa navigation tiennent à l'écran
 	local nav = new("Frame", {
 		Name = "Nav",
 		Size = UDim2.new(0, W, 1, -96),
