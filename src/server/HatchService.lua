@@ -135,7 +135,7 @@ local function buildEgg(player: Player, floor: BasePart, item): Model?
 	m:SetAttribute("Owner", player.UserId)
 	m:SetAttribute("ItemId", item.id)
 	m:SetAttribute("HatchAt", item.hatchAt)
-	m:SetAttribute("HatchTime", item.hatchTotal or H.Time[shown(item)] or 60)
+	m:SetAttribute("HatchTime", item.hatchTotal or 60)
 	m:SetAttribute("EggName", Config.EggName(item.ring, item.rarity))
 	m:SetAttribute("Ring", item.ring)
 	m:SetAttribute("Rarity", shown(item))
@@ -542,9 +542,26 @@ local function placeEgg(player: Player, _ring: any, _rarity: any, x: any, z: any
 	nextId += 1
 	-- le tout premier œuf du joueur éclot en quelques secondes
 	local first = next(d.index) == nil and #d.base == 0
-	-- durée selon la rareté affichée ; passe « Fast Hatch » et moteur de l'incubateur (Turbo Motor, Config.Machine)
-	local speed = Config.Machine.Tracks.Speed.PerLevel ^ ((d.machine or {}).Speed or 0)
-	local total = if first then H.FirstTime else math.ceil((H.Time[Config.RarityOf(ring, rarity)] or 60) * BoostService.HatchTimeMult(player) * speed)
+	-- première roche de cet anneau (aucune créature de l'anneau dans l'Index, aucune roche de l'anneau déjà posée) :
+	-- toujours H.FirstOfRing secondes, et une créature sans mutation (Hatch)
+	local firstOfRing = true
+	for key in pairs(d.index) do
+		if string.match(key, "^(%d+):") == tostring(ring) then
+			firstOfRing = false
+			break
+		end
+	end
+	for _, other in ipairs(d.base) do
+		if other.kind == "egg" and other.ring == ring then
+			firstOfRing = false
+			break
+		end
+	end
+	-- 5 déc. : même fourchette pour toutes les raretés, au hasard (H.RockTime) ; seul le passe « Fast Hatch » raccourcit
+	local total = if first
+		then H.FirstTime
+		elseif firstOfRing then H.FirstOfRing
+		else math.ceil(rng:NextInteger(H.RockTime[1], H.RockTime[2]) * BoostService.HatchTimeMult(player))
 	-- pendant le tutoriel, on n'attend jamais longtemps : il refait la boucle deux fois de suite
 	if (d.guide or 0) < Config.Guide.Steps then
 		total = math.min(total, Config.Guide.EggTime)
@@ -559,6 +576,7 @@ local function placeEgg(player: Player, _ring: any, _rarity: any, x: any, z: any
 		z = z,
 		hatchAt = os.time() + total,
 		hatchTotal = total,
+		firstOfRing = if firstOfRing then true else nil,
 	}
 	table.insert(d.base, item)
 	build(player, item)
@@ -603,12 +621,15 @@ function HatchService.Hatch(player: Player, id: string)
 	-- mutations (de matière et de taille) : la chance du joueur (foreuse, potion, Index, groupe) et le rayon de
 	-- la machine les favorisent ; jamais sur la toute première créature (le tutoriel reste simple)
 	local luck = Config.DrillLuck(d.drill) * BoostService.LuckMult(d) * Config.MachineMutation((d.machine or {}).Mutation or 0)
-	local size = if special then H.FirstSize else Config.RollPetSize(rng, luck)
+	-- première créature d'un anneau : toute simple elle aussi (taille normale, pas de mutation)
+	local plain = special ~= nil or item.firstOfRing == true
+	item.firstOfRing = nil
+	local size = if plain then H.FirstSize else Config.RollPetSize(rng, luck)
 	item.kind = "pet"
 	item.name = c.Name
 	item.size = math.floor(size * 100 + 0.5) / 100
 	item.weight = math.floor(rng:NextNumber(c.Weight[1], c.Weight[2]) * 10 + 0.5) / 10
-	item.mut = if special then nil elseif tutorialMut then Config.Guide.SecondMutation else Config.RollMutation(rng, luck)
+	item.mut = if plain then nil elseif tutorialMut then Config.Guide.SecondMutation else Config.RollMutation(rng, luck)
 	if tutorialMut then
 		d.guideMut = true
 	end

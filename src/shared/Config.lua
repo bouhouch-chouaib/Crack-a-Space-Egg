@@ -1773,9 +1773,12 @@ end
 -- qui dépend de la rareté (le temps passe aussi hors ligne). La créature née reste dans la base
 -- et rapporte des $ chaque seconde, d'autant plus qu'elle est rare et grande.
 Config.Hatch = {
-	-- Secondes d'incubation par rareté affichée (Common -> Ancient, Config.RarityOf)
-	-- (raccourcis le 15 nov. : les œufs des deux derniers rangs d'un anneau sont maintenant courants)
-	Time = { 20, 40, 75, 120, 200, 300, 480, 720, 960, 1200 },
+	-- Secondes d'incubation d'une roche (5 déc.) : la même fourchette pour toutes les raretés, tirée au hasard à la
+	-- pose (le temps ne trahit plus ce qu'il y a dedans). La première roche de chaque anneau : FirstOfRing secondes,
+	-- et sa créature sort sans mutation ni taille spéciale. Seul le passe Fast Hatch raccourcit le temps.
+	-- (avant : de 20 s pour une Common à 20 min pour une Ancient)
+	RockTime = { 30, 60 },
+	FirstOfRing = 30,
 	-- Œufs en incubation + créatures posées en même temps dans une base
 	Slots = 10,
 	-- Hauteur du corps de l'œuf posé (studs) selon la rareté : les rares sont plus gros
