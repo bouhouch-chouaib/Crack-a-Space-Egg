@@ -3,8 +3,8 @@
 -- le joueur dans SA soufflerie achetée : il flotte sur place, jetpack en vol plané (attribut
 -- InTunnel lu par Jetpack.client). Saut tenu = monter plus haut.
 -- Les achats et l'XP sont gérés par le serveur (WindTunnelService) ; ici rien ne compte.
--- Chaque seconde d'entraînement, des « +XP » jaillissent du joueur : d'autant plus nombreux, gros et
--- dorés que la soufflerie est haut de gamme (Remotes.TunnelXP : XP gagnée, boosts compris, et palier).
+-- Chaque seconde d'entraînement, des « +XP » bleu clair jaillissent du joueur : d'autant plus nombreux et
+-- gros que la soufflerie est haut de gamme (Remotes.TunnelXP : XP gagnée, boosts compris, et palier).
 -- Bonus à attraper (Config.Jetpack.Boost) : de temps en temps un gros bouton « x2 » apparaît quelques
 -- secondes (attribut TunnelBoostOffer) ; cliqué à temps, l'XP est doublée un court moment (TunnelBoostEnd).
 -- Effets en 4 calques (LayeredFx) : tourbillon violet là où on tape, puis aura de flammes violettes et
@@ -220,7 +220,8 @@ end)
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local OUTLINE = Color3.fromRGB(22, 22, 32)
-local XP_COLORS = { Color3.fromRGB(150, 235, 255), Color3.fromRGB(110, 210, 255), Color3.fromRGB(140, 255, 200), Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 140, 220), Color3.fromRGB(190, 150, 255), Color3.fromRGB(255, 225, 90) }
+-- gains normaux en bleu clair, quelle que soit la soufflerie : le violet du x2 et le doré du x3 ressortent (5 déc.)
+local XP_BLUE = Color3.fromRGB(140, 220, 255)
 
 local PURPLE = Color3.fromRGB(200, 120, 255)
 local PURPLE_LIGHT = Color3.fromRGB(235, 190, 255)
@@ -309,7 +310,7 @@ local function popXP(amount: number, tier: number, i: number, boosted: boolean?,
 	end
 	-- gain boosté : bulles plus grosses, violettes pour le x2, dorées pour le x3
 	local gold = boosted == true
-	local color = if gold then (if goldBoost then BOOST_GOLD else PURPLE) else XP_COLORS[math.clamp(tier, 1, #XP_COLORS)]
+	local color = if gold then (if goldBoost then BOOST_GOLD else PURPLE) else XP_BLUE
 	local big = (1 + (tier - 1) * 0.12) * (if gold then 1.35 else 1)
 	-- part du corps du joueur dans une direction au hasard, monte en s'écartant
 	local a = math.random() * math.pi * 2
