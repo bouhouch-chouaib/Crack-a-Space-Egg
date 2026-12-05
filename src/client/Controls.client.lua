@@ -153,6 +153,18 @@ end)
 -- à portée (attribut local DrillHeld). Roche à portée : attribut local RockNear (bouton et guide), 5 fois par seconde.
 local lastNear = 0
 
+-- Dans le vaisseau (zone sûre : cour, bases, stands ; attributs SafeMin / SafeMax de Ship) : pas de forage,
+-- donc pas de « Too far! » à chaque clic sur une créature ou un stand (5 déc.)
+local function inShip(pos: Vector3): boolean
+	local ship = workspace:FindFirstChild("Ship")
+	local mn = ship and ship:GetAttribute("SafeMin")
+	local mx = ship and ship:GetAttribute("SafeMax")
+	if typeof(mn) ~= "Vector3" or typeof(mx) ~= "Vector3" then
+		return false
+	end
+	return pos.X >= mn.X and pos.X <= mx.X and pos.Z >= mn.Z and pos.Z <= mx.Z
+end
+
 -- BOUCLE PAR IMAGE ----------------------------------------------------------
 
 RunService.RenderStepped:Connect(function()
@@ -176,7 +188,7 @@ RunService.RenderStepped:Connect(function()
 		and not player:GetAttribute("PlacingEgg")
 		and game:GetService("GuiService").SelectedObject == nil
 	local asked = drilling or player:GetAttribute("DrillHeld") == true or padDrill
-	local wantDrill = asked and not full
+	local wantDrill = asked and not full and not inShip(hrp.Position)
 	local hitPart, hitPos, tooFar = nil, nil, nil
 	if wantDrill then
 		hitPart, hitPos, tooFar = findTarget(if drilling then pointer else nil)
