@@ -391,9 +391,9 @@ local function refreshHint()
 	local kind = Device.Kind()
 	hint.Visible = player:GetAttribute("Guide") == nil
 	local text = if kind == "Touch"
-		then "{Tap} Hold DRILL near an asteroid   ·   Hold jump to fly, steer to glide"
-		elseif kind == "Gamepad" then ("Hold %s near an asteroid to drill   ·   Hold %s to fly   ·   D-pad: menus"):format(Device.Key("drill"), Device.Key("jump"))
-		else "{Mouse} Hold click on an asteroid to drill   ·   Hold Space to fly, steer to glide"
+		then "{Tap} Land on an asteroid, hold DRILL   ·   Hold jump to fly, steer to glide"
+		elseif kind == "Gamepad" then ("Land on an asteroid, hold %s to drill   ·   Hold %s to fly   ·   D-pad: menus"):format(Device.Key("drill"), Device.Key("jump"))
+		else "{Mouse} Land on an asteroid, hold click to drill   ·   Hold Space to fly, steer to glide"
 	UIKit.setIconText(hint, text)
 end
 player:GetAttributeChangedSignal("Guide"):Connect(refreshHint)

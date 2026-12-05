@@ -510,7 +510,7 @@ local function rockHint(): Hint
 			hold = "drill",
 		}
 	end
-	return { icon = "Jetpack", text = "FLY TO ROCK!", target = rock }
+	return { icon = "Jetpack", text = "LAND ON ROCK!", target = rock }
 end
 
 -- Rapporter la roche dans son enclos (elle s'y dépose toute seule) ; tant qu'un monstre le poursuit, la consigne

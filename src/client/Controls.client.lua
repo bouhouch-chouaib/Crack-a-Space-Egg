@@ -43,8 +43,6 @@ local lastWarn = 0
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
-local onlyParams = RaycastParams.new()
-onlyParams.FilterType = Enum.RaycastFilterType.Include
 
 local belt = workspace:WaitForChild("World"):WaitForChild("Belt")
 
@@ -59,59 +57,49 @@ local function rockUnder(screen: Vector2, character: Model): (BasePart?, Vector3
 	return nil, nil
 end
 
--- Point de la surface d'une roche le plus proche du joueur (rayon du joueur vers son centre)
-local function surfacePoint(rock: BasePart, from: Vector3): Vector3
-	onlyParams.FilterDescendantsInstances = { rock }
-	local dir = rock.Position - from
-	local hit = workspace:Raycast(from, dir, onlyParams)
-	return if hit then hit.Position else rock.Position
-end
-
--- Aide à la visée : la roche la plus proche à portée (pour les clics à côté et les enfants)
-local function nearestInRange(from: Vector3): (BasePart?, Vector3?)
-	local best, bestPoint, bestDist = nil, nil, math.huge
-	for _, model in ipairs(belt:GetChildren()) do
-		local rock = model:FindFirstChild("Asteroid")
-		if rock and rock:IsA("BasePart") and (rock:GetAttribute("HP") or 0) > 0 then
-			local s = rock.Size
-			local rough = (rock.Position - from).Magnitude - math.max(s.X, s.Y, s.Z) / 2
-			if rough <= Config.DrillRange then
-				local point = surfacePoint(rock, from)
-				local d = (point - from).Magnitude
-				if d <= Config.DrillRange and d < bestDist then
-					best, bestPoint, bestDist = rock, point, d
-				end
-			end
-		end
-	end
-	return best, bestPoint
-end
-
--- Cible du forage : la roche visée si elle est à portée, sinon la plus proche à portée.
--- Renvoie aussi la roche visée trop loin (pour le message).
-local function findTarget(screen: Vector2?): (BasePart?, Vector3?, BasePart?)
+-- Roche sur laquelle le joueur est posé (5 déc. : on ne fore plus que celle-là) : rayon sous ses pieds,
+-- jusqu'à Config.DrillStand studs plus bas. Renvoie la roche et le point touché.
+local function rockBelow(): (BasePart?, Vector3?)
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not character or not hrp then
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not hrp or not hum then
+		return nil, nil
+	end
+	rayParams.FilterDescendantsInstances = { character }
+	local depth = hum.HipHeight + hrp.Size.Y / 2 + Config.DrillStand
+	local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -depth, 0), rayParams)
+	if not hit then
+		return nil, nil
+	end
+	-- la roche est le modèle enfant direct du tapis (les picots et décors en font partie)
+	local node: Instance? = hit.Instance
+	while node and node.Parent ~= belt do
+		node = node.Parent
+	end
+	local rock = node and node:FindFirstChild("Asteroid")
+	if rock and rock:IsA("BasePart") and (rock:GetAttribute("HP") or 0) > 0 then
+		return rock, hit.Position
+	end
+	return nil, nil
+end
+
+-- Cible du forage : la roche sous ses pieds (le clic vise un point dessus pour l'animation).
+-- Renvoie aussi la roche visée quand on n'est pas posé dessus (pour le message).
+local function findTarget(screen: Vector2?): (BasePart?, Vector3?, BasePart?)
+	local character = player.Character
+	if not character then
 		return nil, nil, nil
 	end
 	local aimed, aimedPoint = nil, nil
 	if screen then
 		aimed, aimedPoint = rockUnder(screen, character)
 	end
-	if aimed and aimedPoint then
-		if (aimedPoint - hrp.Position).Magnitude <= Config.DrillRange then
-			return aimed, aimedPoint, nil
-		end
-		-- Visée trop loin : on garde quand même la plus proche à portée si on en a une
-		local near, nearPoint = nearestInRange(hrp.Position)
-		if near then
-			return near, nearPoint, nil
-		end
-		return nil, nil, aimed
+	local below, belowPoint = rockBelow()
+	if below then
+		return below, if aimed == below then aimedPoint else belowPoint, nil
 	end
-	local near, nearPoint = nearestInRange(hrp.Position)
-	return near, nearPoint, nil
+	return nil, nil, aimed
 end
 
 local function isPointer(input: InputObject): boolean
@@ -178,7 +166,7 @@ RunService.RenderStepped:Connect(function()
 	local full = carrying()
 	if os.clock() - lastNear > 0.2 then
 		lastNear = os.clock()
-		player:SetAttribute("RockNear", not full and nearestInRange(hrp.Position) ~= nil)
+		player:SetAttribute("RockNear", not full and rockBelow() ~= nil)
 	end
 
 	-- Foreuse : clic / doigt sur la roche, bouton DRILL (téléphone) ou gâchette RT / RB (manette) :
@@ -194,7 +182,7 @@ RunService.RenderStepped:Connect(function()
 		hitPart, hitPos, tooFar = findTarget(if drilling then pointer else nil)
 		if not hitPart and os.clock() - lastWarn > 2.5 then
 			lastWarn = os.clock()
-			UIKit.toast(if tooFar then "{Jetpack} Too far! Fly closer" else "{Jetpack} No asteroid in reach! Fly to a rock", "warn")
+			UIKit.toast(if tooFar then "{Jetpack} Land on it to drill!" else "{Jetpack} Land on an asteroid to drill!", "warn")
 		end
 	end
 	target = hitPart

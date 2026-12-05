@@ -658,7 +658,9 @@ function Config.BaseSkin(key: string?)
 end
 
 -- Forage
-Config.DrillRange = 32 -- studs entre le joueur et la surface de l'astéroïde
+-- 5 déc. : on ne fore que la roche sur laquelle on est posé (avant : DrillRange = 32 studs, on forait de loin).
+-- DrillStand = studs sous les pieds où l'on cherche la roche (Controls.client), et marge côté serveur.
+Config.DrillStand = 3
 Config.DrillTick = 0.25 -- secondes entre deux coups envoyés au serveur
 Config.DrillSlack = 12 -- marge de portée côté serveur (latence + défilement)
 -- Sauvetage : si la roche sous le joueur casse ou disparaît, il a ce temps pour se rattraper ;

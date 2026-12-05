@@ -179,10 +179,11 @@ local function onDrill(player: Player, target: any, at: any)
 		return
 	end
 	local pos = BeltService.Position(a, workspace:GetServerTimeNow())
-	-- Distance à la surface, au plus large de la roche (les formes allongées ne sont pas pénalisées)
+	-- Distance à la surface, au plus large de la roche (les formes allongées ne sont pas pénalisées).
+	-- 5 déc. : il faut être posé dessus (centre du joueur à environ 3 studs de la surface, + DrillStand)
 	local s = a.part.Size
 	local reach = (hrp.Position - pos).Magnitude - math.max(s.X, s.Y, s.Z) / 2
-	if reach > Config.DrillRange + Config.DrillSlack then
+	if reach > 3 + Config.DrillStand + Config.DrillSlack then
 		return
 	end
 	-- État de forage pour l'animation chez tous les clients (le point d'impact n'est que visuel :
@@ -409,8 +410,60 @@ end
 
 -- CHUTE DANS LE VIDE ---------------------------------------------------------
 
--- Tomber dans le Vide tue le joueur : il réapparaît à sa base et perd l'œuf porté (§13).
+-- Tomber dans le Vide (5 déc.) : le joueur est remis sur le dernier astéroïde où il s'est posé et garde son
+-- œuf (avant : mort, retour à la base, œuf perdu). Si cette roche a disparu, sur la plus proche de l'endroit
+-- où elle était ; s'il ne s'est posé sur aucune roche depuis le vaisseau, au bout du quai.
 -- Le carburant du jetpack (Config.Jetpack.Tiers) décide jusqu'où on peut aller sans tomber.
+local lastRock: { [Player]: { a: any, pos: Vector3 } } = {}
+Players.PlayerRemoving:Connect(function(player)
+	lastRock[player] = nil
+end)
+
+-- Dans la boîte du vaisseau (attributs SafeMin / SafeMax de Ship, publiés par ColdService)
+local function inShip(pos: Vector3): boolean
+	local ship = workspace:FindFirstChild("Ship")
+	local mn = ship and ship:GetAttribute("SafeMin")
+	local mx = ship and ship:GetAttribute("SafeMax")
+	if typeof(mn) ~= "Vector3" or typeof(mx) ~= "Vector3" then
+		return false
+	end
+	return pos.X >= mn.X and pos.X <= mx.X and pos.Z >= mn.Z and pos.Z <= mx.Z
+end
+
+-- Retenir la roche où le joueur est posé (centre du joueur à quelques studs de sa surface)
+local function noteRock(player: Player, hrp: BasePart)
+	if inShip(hrp.Position) then
+		lastRock[player] = nil
+		return
+	end
+	local a, pos = BeltService.NearestAsteroid(hrp.Position, 150)
+	if a and pos then
+		local s = a.part.Size
+		if (hrp.Position - pos).Magnitude - math.max(s.X, s.Y, s.Z) / 2 <= 8 then
+			lastRock[player] = { a = a, pos = pos }
+		end
+	end
+end
+
+-- Remettre le joueur tombé sur sa dernière roche (ou la plus proche de là où elle était)
+local function backOnRock(player: Player, character: Model): boolean
+	local last = lastRock[player]
+	if not last then
+		return false
+	end
+	local a, pos = nil, nil
+	if BeltService.Alive(last.a) then
+		a, pos = last.a, BeltService.Position(last.a, workspace:GetServerTimeNow())
+	else
+		a, pos = BeltService.NearestAsteroid(last.pos, 400)
+	end
+	if not a or not pos then
+		return false
+	end
+	character:SetPrimaryPartCFrame(CFrame.new(pos + Vector3.new(0, a.part.Size.Y / 2 + 4, 0)))
+	return true
+end
+
 local function watchFalls()
 	Players.RespawnTime = Config.Map.RespawnTime
 	while true do
@@ -419,6 +472,9 @@ local function watchFalls()
 			local hrp = root(player)
 			local d = DataService.Get(player)
 			local character = player.Character
+			if hrp and hrp.Position.Y >= Config.Map.FallY then
+				noteRock(player, hrp)
+			end
 			if hrp and d and character and hrp.Position.Y < Config.Map.FallY then
 				hrp.AssemblyLinearVelocity = Vector3.zero
 				local grace = BeltService.Grace[player]
@@ -426,6 +482,10 @@ local function watchFalls()
 					-- Sa roche a cassé ou disparu sous lui : on le sauve, il garde ses œufs
 					BeltService.Grace[player] = nil
 					character:SetPrimaryPartCFrame(CFrame.new(0, 4, Config.Map.FrontZ - 6))
+					notice(player, "{Lifebuoy} SAVED!", "info")
+				elseif backOnRock(player, character) then
+					-- 5 déc. : il garde son œuf ; seul le temps de la chute est perdu
+					Tracking.Death(player, "Fall", d.cargo[1])
 					notice(player, "{Lifebuoy} SAVED!", "info")
 				elseif not character:GetAttribute("VoidDead") then
 					local lost = #d.cargo
