@@ -1065,6 +1065,18 @@ function HatchService.Start()
 				payOffline(player)
 			elseif cmd == "skip" then
 				return tostring(HatchService.SkipEgg(player, arg))
+			elseif cmd == "drop" then -- ("drop", "anneau:rang") : retire de la base les œufs de ce type (test raté)
+				for i = #d.base, 1, -1 do
+					local item = d.base[i]
+					if item.kind == "egg" and (item.ring .. ":" .. item.rarity) == arg then
+						local m = models[player] and models[player][item.id]
+						if m then
+							m:Destroy()
+							models[player][item.id] = nil
+						end
+						table.remove(d.base, i)
+					end
+				end
 			elseif cmd == "finish" then
 				for _, item in ipairs(d.base) do
 					if item.kind == "egg" then
