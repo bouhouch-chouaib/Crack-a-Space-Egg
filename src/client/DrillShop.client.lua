@@ -391,8 +391,6 @@ end
 function refreshAll()
 	if currentTab == "Drills" then
 		refreshDrills()
-	elseif currentTab == "Suits" then
-		refreshSuits()
 	else
 		refreshSuits()
 	end

@@ -794,9 +794,9 @@ local function priceTunnels()
 		if k == 1 then
 			t.Cost = J.TunnelFirst
 		else
-			local drill = Config.Drills[k + 1] or Config.Drills[#Config.Drills]
+			local nextDrill = Config.Drills[k + 1] or Config.Drills[#Config.Drills]
 			local gap = if k + 1 >= Config.DrillPrice.BigFrom then J.BigGap else J.TunnelGap
-			t.Cost = round2(drill.Cost * (if k % 2 == 0 then gap else 1 / gap))
+			t.Cost = round2(nextDrill.Cost * (if k % 2 == 0 then gap else 1 / gap))
 		end
 	end
 end
