@@ -284,11 +284,12 @@ function UIKit.icon(art: string, props: { [string]: any }?): ImageLabel
 end
 
 -- Échelle de l'interface selon la taille de l'écran (téléphone → grand écran)
-function UIKit.autoScale(root: GuiObject | ScreenGui)
+-- factor (facultatif) : taille en plus, multipliée (ex. 0,8 pour un coin d'écran plus discret)
+function UIKit.autoScale(root: GuiObject | ScreenGui, factor: number?)
 	local scale = new("UIScale", { Parent = root })
 	local function update()
 		local v = Workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(v.X / 1280, v.Y / 760), 0.55, 1.25)
+		scale.Scale = math.clamp(math.min(v.X / 1280, v.Y / 760), 0.55, 1.25) * (factor or 1)
 	end
 	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
 	update()

@@ -24,14 +24,15 @@ local gui = new("ScreenGui", {
 })
 
 -- Un groupe par coin de l'écran, chacun à l'échelle de l'écran
-local function group(name: string, anchor: Vector2, pos: UDim2, size: UDim2): Frame
+local function group(name: string, anchor: Vector2, pos: UDim2, size: UDim2, factor: number?): Frame
 	local f = new("Frame", { Name = name, AnchorPoint = anchor, Position = pos, Size = size, BackgroundTransparency = 1, Parent = gui })
-	UIKit.autoScale(f)
+	UIKit.autoScale(f, factor)
 	return f
 end
 
 -- STATS (en bas à gauche) : le niveau du jetpack et sa barre d'XP au-dessus, l'argent en énorme dessous -------
-local moneyGroup = group("Money", Vector2.new(0, 1), UDim2.new(0, 18, 1, -18), UDim2.fromOffset(420, 180))
+-- 5 déc. : 20 % plus petit qu'avant, plus discret
+local moneyGroup = group("Money", Vector2.new(0, 1), UDim2.new(0, 18, 1, -18), UDim2.fromOffset(420, 180), 0.8)
 local speedIcon = UIKit.icon("Jetpack", { Size = UDim2.fromOffset(72, 72), Position = UDim2.fromOffset(16, 0), ZIndex = 2, Parent = moneyGroup })
 local JET_COLOR = Color3.fromRGB(110, 235, 255)
 local speedText = UIKit.text({
@@ -235,11 +236,12 @@ task.spawn(function()
 end)
 
 -- JAUGES (bord droit) ---------------------------------------------------------
-local gauges = group("Gauges", Vector2.new(1, 0.5), UDim2.new(1, -18, 0.5, 0), UDim2.fromOffset(200, 300))
+-- 5 déc. : sous le bouton des créatures (Inventory.client), qui est au milieu du bord droit
+local gauges = group("Gauges", Vector2.new(1, 0), UDim2.new(1, -18, 0.5, 40), UDim2.fromOffset(200, 300))
 new("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Right,
-	VerticalAlignment = Enum.VerticalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Top,
 	SortOrder = Enum.SortOrder.LayoutOrder,
 	Padding = UDim.new(0, 8),
 	Parent = gauges,

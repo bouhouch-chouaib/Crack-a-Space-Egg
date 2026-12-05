@@ -23,10 +23,11 @@ local WIDTH, HEIGHT = 400, 440
 local MAX_ROWS = 40 -- au-delà, on garde les plus précieuses (chaque ligne a son aperçu 3D)
 
 local gui = new("ScreenGui", { Name = "Inventory", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5, Parent = player:WaitForChild("PlayerGui") })
+-- 5 déc. : au milieu du bord droit (avant en haut à droite), la jauge du jetpack juste dessous (Hud.client)
 local holder = new("Frame", {
 	Name = "Holder",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -18, 0, 14),
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -18, 0.5, -20),
 	Size = UDim2.fromOffset(BUTTON, BUTTON),
 	BackgroundTransparency = 1,
 	Parent = gui,
@@ -86,8 +87,8 @@ UIKit.icon("Creatures", { Size = UDim2.fromScale(0.86, 0.86), Position = UDim2.f
 
 local drop = new("Frame", {
 	Name = "Drop",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, 0, 0, BUTTON + 10),
+	AnchorPoint = Vector2.new(1, 0.5), -- il s'ouvre à gauche du bouton, centré sur lui
+	Position = UDim2.new(0, -10, 0.5, 0),
 	Size = UDim2.fromOffset(WIDTH, 0),
 	BackgroundColor3 = UIKit.Panel,
 	ClipsDescendants = true,

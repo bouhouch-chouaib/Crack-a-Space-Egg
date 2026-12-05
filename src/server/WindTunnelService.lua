@@ -36,7 +36,8 @@ local WindTunnelService = {}
 local B = J.Boost
 local nextOffer: { [Player]: number } = {} -- os.clock() de la prochaine offre (nil = pas en train de s'entraîner)
 local offerUntil: { [Player]: number } = {}
-local boostNext: { [Player]: boolean } = {} -- bonus attrapé : le prochain gain est multiplié
+local boostNext: { [Player]: number } = {} -- bonus attrapé : le prochain gain est multiplié par ce nombre
+local offerMult: { [Player]: number } = {} -- multiplicateur du bonus proposé : x2, ou le x3 rare (5 déc.)
 
 -- Le bonus x2 est proposé à un joueur qui s'entraîne dans sa soufflerie : il apparaît toutes les
 -- Every secondes (d'une apparition à la suivante) et reste Offer secondes. (25 nov. : aussi pendant le
@@ -56,6 +57,9 @@ local function stepBoost(player: Player, training: boolean)
 	elseif now >= nextOffer[player] - 0.05 then
 		nextOffer[player] = now + B.Every
 		offerUntil[player] = now + B.Offer
+		-- de temps en temps, le x3 rare (plus petit et plus rapide chez le client) à la place du x2
+		offerMult[player] = if math.random() < B.Rare.Chance then B.Rare.Mult else B.Mult
+		player:SetAttribute("TunnelBoostMult", offerMult[player])
 		player:SetAttribute("TunnelBoostOffer", workspace:GetServerTimeNow() + B.Offer)
 	end
 end
@@ -66,7 +70,7 @@ local function grabBoost(player: Player): boolean
 		return false
 	end
 	offerUntil[player] = nil
-	boostNext[player] = true
+	boostNext[player] = offerMult[player] or B.Mult
 	player:SetAttribute("TunnelBoostOffer", nil)
 	return true
 end
@@ -336,10 +340,11 @@ local function tick()
 			stepBoost(player, training)
 			if t then
 				if training then
-					local boosted = boostNext[player] == true
+					local mult = boostNext[player]
+					local boosted = mult ~= nil
 					boostNext[player] = nil
 					-- XP gagnée (boosts compris), palier, bonus x2 : le client fait jaillir des « +XP » du joueur
-					Remotes.TunnelXP:FireClient(player, addXP(player, d, J.Tunnels[t.tier].XP * (if boosted then B.Mult else 1)), t.tier, boosted)
+					Remotes.TunnelXP:FireClient(player, addXP(player, d, J.Tunnels[t.tier].XP * (mult or 1)), t.tier, boosted)
 					GameService.Quest(player, "tunnel", 1)
 				end
 			elseif hum.FloorMaterial == Enum.Material.Air and (character:GetAttribute("Jet") or 0) ~= 0 then
@@ -386,7 +391,7 @@ function WindTunnelService.Start()
 		if type(i) == "number" then
 			refresh(i, player)
 		end
-		nextOffer[player], offerUntil[player], boostNext[player] = nil, nil, nil
+		nextOffer[player], offerUntil[player], boostNext[player], offerMult[player] = nil, nil, nil, nil
 	end)
 	task.spawn(function()
 		while true do

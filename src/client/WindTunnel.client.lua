@@ -384,7 +384,7 @@ local boostGui = new("ScreenGui", { Name = "TunnelBoost", ResetOnSpawn = false, 
 local flash = new("Frame", { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, Parent = boostGui })
 local BOOST_SIZE = 215
 local holder = new("Frame", { Name = "Holder", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(BOOST_SIZE, BOOST_SIZE), BackgroundTransparency = 1, Visible = false, Parent = boostGui })
-UIKit.autoScale(holder)
+local holderScale = UIKit.autoScale(holder)
 UIKit.rays(holder, { color = PURPLE_LIGHT, size = BOOST_SIZE * 2, speed = 70, transparency = 0.3, z = 1 })
 UIKit.glow(holder, { color = PURPLE, size = BOOST_SIZE * 1.8, transparency = 0.35, z = 1, pulse = 2.2 })
 -- le bouton : un rond (le reste de l'interface a des angles vifs, lui se détache)
@@ -408,7 +408,7 @@ new("Frame", { Name = "Rim", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDi
 })
 -- le doigt qui tape (il s'enfonce en rythme pour dire « touche-moi ») et le texte en dessous
 local finger = UIKit.icon("Tap", { Name = "Finger", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.56, 0.56), ZIndex = 4, Parent = bubble })
-UIKit.text({ Name = "Big", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.3), Position = UDim2.fromScale(0.5, 0.76), Text = ("x%d XP"):format(BOOST.Mult), TextColor3 = Color3.fromRGB(255, 240, 140), ZIndex = 5, Stroke = 5, Parent = bubble })
+local bigText = UIKit.text({ Name = "Big", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.3), Position = UDim2.fromScale(0.5, 0.76), Text = ("x%d XP"):format(BOOST.Mult), TextColor3 = Color3.fromRGB(255, 240, 140), ZIndex = 5, Stroke = 5, Parent = bubble })
 -- temps restant pour l'attraper : une barre qui se vide sous le bouton
 local timeBack = new("Frame", { Name = "Time", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.new(0.7, 0, 0, 12), Position = UDim2.new(0.5, 0, 1, 14), BackgroundColor3 = Color3.fromRGB(25, 30, 48), ZIndex = 2, Parent = holder }, { UIKit.corner(), UIKit.stroke(3) })
 local timeFill = new("Frame", { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = PURPLE_LIGHT, BorderSizePixel = 0, ZIndex = 3, Parent = timeBack })
@@ -418,6 +418,12 @@ UIKit.juice(bubble)
 
 local offerEnds = 0
 local grabbing = false
+-- bonus proposé : x2 violet, ou x3 rare (Config.Jetpack.Boost.Rare, attribut TunnelBoostMult) doré, plus petit
+-- et plus rapide
+local offerMult = BOOST.Mult
+local bubbleGrad = bubble:FindFirstChildOfClass("UIGradient") :: UIGradient
+local PURPLE_GRAD = bubbleGrad.Color
+local GOLD_GRAD = ColorSequence.new(Color3.fromRGB(255, 235, 130), Color3.fromRGB(245, 150, 20))
 -- déplacement du bouton : position (part de l'écran) et vitesse (part de l'écran par seconde)
 local boostPos = Vector2.new(0.5, 0.4)
 local boostVel = Vector2.zero
@@ -477,7 +483,7 @@ local function grab()
 			position = at,
 			zIndex = 8,
 		})
-		UIKit.flyText(boostGui, ("x%d XP!"):format(BOOST.Mult), at, PURPLE_LIGHT)
+		UIKit.flyText(boostGui, ("x%d XP!"):format(offerMult), at, PURPLE_LIGHT)
 	end
 end
 bubble.MouseButton1Click:Connect(grab)
@@ -487,7 +493,14 @@ local function showOffer(ends: number)
 	-- il part d'un endroit au hasard, dans une direction au hasard, et rebondit sur les bords
 	boostPos = Vector2.new(0.25 + math.random() * 0.5, 0.3 + math.random() * 0.3)
 	local a = math.random() * math.pi * 2
-	boostVel = Vector2.new(math.cos(a), math.sin(a)) * BOOST.Speed
+	local mult = player:GetAttribute("TunnelBoostMult")
+	offerMult = if type(mult) == "number" then mult else BOOST.Mult
+	local rare = offerMult == BOOST.Rare.Mult
+	bigText.Text = ("x%d XP"):format(offerMult)
+	bubbleGrad.Color = if rare then GOLD_GRAD else PURPLE_GRAD
+	local vp = workspace.CurrentCamera.ViewportSize
+	holderScale.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.55, 1.25) * (if rare then BOOST.Rare.Size else 1)
+	boostVel = Vector2.new(math.cos(a), math.sin(a)) * (if rare then BOOST.Rare.Speed else BOOST.Speed)
 	holder.Position = UDim2.fromScale(boostPos.X, boostPos.Y)
 	local kind = Device.Kind()
 	keyTag.Visible = kind == "Gamepad"
