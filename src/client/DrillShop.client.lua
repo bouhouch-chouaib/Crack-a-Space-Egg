@@ -7,7 +7,7 @@
 --   DRILLS   : les 25 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
 --              dégâts par coup
 -- 5 déc. : plus d'onglet SUITS (combinaisons retirées : tout le monde a la même protection contre le froid,
--- Config.Cold ; le casque porté suit le palier du jetpack, SuitService)
+-- Config.Cold ; plus de casque ni de plastron sur l'avatar, seul le jetpack se voit)
 -- 3 déc. : plus d'onglet UPGRADES (le Scanner est retiré, chaque foreuse apporte de la chance) ; tout s'achète en $ seulement (plus de petit bouton Robux sur les foreuses et les combinaisons), et
 -- plus d'onglet SKINS (skins de foreuse et de base retirés : la base change de skin en grandissant).
 -- (1er déc. : plus d'onglet GEAR ; les battes sont retirées du jeu, tapis, bottes, grappin et bouclier ne se

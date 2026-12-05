@@ -82,7 +82,7 @@ local function default()
 		tips = {}, -- ["clé"] = true : tutoriels au bon moment déjà montrés (Config.Guide.Tips)
 		feedback = { day = 0, count = 0 }, -- retours envoyés aujourd'hui (FeedbackService)
 		pen = 1, -- niveau de l'enclos (Config.Pen, PenService) : taille de la base et places en plus
-		suit = 1, -- palier de combinaison (Config.Suits)
+		suit = 1, -- ne sert plus (combinaisons retirées le 5 déc.)
 		shields = 0, -- boucliers anti-monstre en réserve (produit Robux)
 		relicsFound = {}, -- ["clé"] = true : reliques trouvées (RelicService) : chacune donne son bonus pour toujours
 		lastSeen = 0, -- os.time() de la dernière sauvegarde : sert au revenu hors ligne (HatchService)

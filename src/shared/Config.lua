@@ -634,26 +634,6 @@ Config.Gear = {
 	Shield = { Name = "Monster Shield", Art = "Shield", Robux = 25, ProductId = 3729999814 }, -- consommé quand un monstre attrape le joueur
 }
 
--- COMBINAISONS (SuitService) : 5 déc., elles ne s'achètent plus et ne protègent plus (protection fixe : Config.Cold,
--- Config.Oxygen). Il reste le casque et le plastron portés sur l'avatar, qui suivent le palier du jetpack :
--- paliers 1-2 sans casque, puis une combinaison de plus tous les 2 paliers (Config.SuitForJetTier).
--- Color, Accent, Visor : couleurs du casque et du plastron. (Le champ « suit » des sauvegardes ne sert plus.)
-local function suit(name, art, color, accent, visor)
-	return { Name = name, Art = art, Color = color, Accent = accent, Visor = visor }
-end
-Config.Suits = {
-	suit("Flight Suit", "Suit", col(205, 208, 220), col(120, 126, 145), col(90, 220, 240)),
-	suit("Padded Suit", "SuitPadded", col(240, 130, 50), col(255, 232, 196), col(90, 225, 245)),
-	suit("Thermal Suit", "SuitThermal", col(214, 56, 50), col(255, 205, 60), col(245, 190, 60)),
-	suit("Arctic Suit", "SuitArctic", col(226, 240, 255), col(70, 150, 240), col(110, 200, 255)),
-	suit("Titan Suit", "SuitTitan", col(78, 86, 106), col(240, 130, 40), col(245, 150, 50)),
-	suit("Stellar Suit", "SuitStellar", col(118, 66, 205), col(245, 195, 70), col(245, 200, 80)),
-	suit("Void Suit", "SuitVoid", col(34, 32, 52), col(80, 240, 230), col(70, 235, 225)),
-}
-function Config.SuitForJetTier(jetTier: number): number
-	return math.clamp(1 + math.floor((jetTier - 1) / 2), 1, #Config.Suits)
-end
-
 -- Skins de base (shared/BaseSkin, PenService) : purement esthétiques. 3 déc. : on ne les choisit plus, ils suivent le
 -- niveau de l'enclos (Config.Pen.Skins) : chaque agrandissement change la barrière, le panneau et le décor.
 -- Main (barrière, panneau), Trim (poteaux), Glass : couleurs ; sans couleur = celles d'origine de la base. Floor

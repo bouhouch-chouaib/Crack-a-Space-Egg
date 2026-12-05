@@ -71,9 +71,6 @@
         "BaseSkin": {
           "$className": "RemoteFunction"
         },
-        "BuySuit": {
-          "$className": "RemoteEvent"
-        },
         "Gear": {
           "$className": "RemoteEvent"
         },
