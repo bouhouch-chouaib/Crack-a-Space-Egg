@@ -14,6 +14,9 @@
 -- Les monstres, le froid et les chutes ne sont pas simulés (un vrai joueur perd quelques voyages).
 -- 3 déc. : la chance vient des foreuses (Config.DrillLuck, plus de Scanner), la base s'agrandit (Config.PenCost,
 -- une place de plus par niveau) ; plus d'achats de l'incubateur (il n'a plus de bouton dans le jeu).
+-- 5 déc. : bonus des mondes complétés dans l'Index (chance, argent, XP : Config.IndexBonus), reliques (+5 %
+-- d'argent ou d'XP, tirées quand une roche de la base devient un œuf), x3 doré de la soufflerie (Boost.Rare),
+-- et la chance agit aussi sur la taille des créatures (Config.RollPetSize), comme dans le jeu.
 
 local STUDIO_ARGS = { 0.4, 25 } -- dans Studio : part du temps dans la soufflerie, foreuse où s'arrêter
 
@@ -94,8 +97,9 @@ end
 
 -- Générateur à la manière de Random (Config.RollMutation attend r:NextNumber())
 local dice = {
-	NextNumber = function(_self): number
-		return math.random()
+	NextNumber = function(_self, a: number?, b: number?): number
+		local x = math.random()
+		return if a and b then a + x * (b - a) else x
 	end,
 }
 
@@ -118,17 +122,6 @@ local function expected(ring: number, rock: number): number
 	return sum * sizeAvg * mutAvg
 end
 
-local function petSize(): number
-	local x = math.random()
-	for _, t in ipairs(Config.PetSizes) do
-		x -= t.Chance
-		if x <= 0 then
-			return t.Min + math.random() * (t.Max - t.Min)
-		end
-	end
-	return 1
-end
-
 -- Anneau le plus lointain que ce niveau de jetpack permet d'atteindre
 local function farthest(level: number): number
 	local reach = Config.JetpackReach(level)
@@ -143,18 +136,40 @@ local function farthest(level: number): number
 	return ring
 end
 
-type Run = { rings: { number }, drills: { number }, tunnels: { number }, pens: { number }, marks: { [number]: { level: number, income: number } } }
+type Run = {
+	rings: { number },
+	drills: { number },
+	tunnels: { number },
+	pens: { number },
+	index: { number },
+	relics: { number },
+	marks: { [number]: { level: number, income: number } },
+}
 local MARKS = { 600, 1800, 3600, 2 * 3600, 5 * 3600, 10 * 3600, 24 * 3600, 48 * 3600, 72 * 3600, 120 * 3600, 180 * 3600, 250 * 3600, 350 * 3600, 480 * 3600, 640 * 3600, 900 * 3600, 1300 * 3600 }
 
 local function play(): Run
 	local t, credits, xp = 0, 0, 0
 	local drill, tunnel, pen = 1, 0, 1
 	local pets: { number } = {} -- revenus des créatures posées
-	local pending: { { at: number, income: number } } = {} -- œufs en incubation
+	local pending: { { at: number, income: number, ring: number } } = {} -- œufs en incubation
 	local seen: { [string]: boolean } = {}
+	local ringSeen: { [number]: number } = {} -- espèces trouvées par anneau (Index)
+	local claimed: { [string]: boolean } = {} -- mondes complétés (clé texte, comme d.indexClaimed)
+	local relics: { [string]: boolean } = {} -- reliques trouvées (comme d.relicsFound)
 	local tunnelTime = 0
-	local run: Run = { rings = {}, drills = { 0 }, tunnels = {}, pens = { 0 }, marks = {} }
+	local run: Run = { rings = {}, drills = { 0 }, tunnels = {}, pens = { 0 }, index = {}, relics = {}, marks = {} }
 	local nextMark = 1
+
+	-- bonus permanents, comme BoostService (sans passes ni potions)
+	local function moneyMult(): number
+		return Config.RelicMult(relics, "Money") * (1 + Config.IndexBonusTotal(claimed, "Money"))
+	end
+	local function xpMult(): number
+		return Config.RelicMult(relics, "XP") * (1 + Config.IndexBonusTotal(claimed, "JetXP"))
+	end
+	local function luck(): number
+		return Config.DrillLuck(drill) * (1 + Config.IndexBonusTotal(claimed, "Luck"))
+	end
 
 	local function income(): number
 		local sum = 0
@@ -170,6 +185,12 @@ local function play(): Run
 		while i <= #pending do
 			if pending[i].at <= t + dt then
 				local v = pending[i].income
+				-- la roche devient un œuf : tirage de la relique de son anneau (RelicService)
+				local relic = Config.RelicOfRing(pending[i].ring)
+				if relic and not relics[relic.Key] and math.random() * relic.Chance < 1 then
+					relics[relic.Key] = true
+					run.relics[relic.Ring] = pending[i].at
+				end
 				table.remove(pending, i)
 				if #pets < H.Slots + Config.PenLevel(pen).Slots then
 					table.insert(pets, v)
@@ -183,7 +204,7 @@ local function play(): Run
 				i += 1
 			end
 		end
-		credits += income() * dt
+		credits += income() * moneyMult() * dt
 		t += dt
 		while nextMark <= #MARKS and t >= MARKS[nextMark] do
 			run.marks[nextMark] = { level = (Config.JetpackLevel(xp)), income = income() }
@@ -231,9 +252,12 @@ local function play(): Run
 		local level = Config.JetpackLevel(xp)
 		-- soufflerie : par tranches d'une minute, jusqu'à sa part du temps
 		if tunnel >= 1 and tunnelTime < TUNNEL_SHARE * t then
-			-- un gain (une seconde) doublé par bonus attrapé ; un bonus toutes les Every secondes
-			local boost = 1 + BOOST_GRAB * (J.Boost.Mult - 1) / J.Boost.Every
-			xp += J.Tunnels[tunnel].XP * 60 * boost
+			-- un gain (une seconde) multiplié par bonus attrapé ; un bonus toutes les Every secondes,
+			-- x3 doré une fois sur Rare.Chance, x2 sinon
+			local rare = J.Boost.Rare
+			local avgMult = (1 - rare.Chance) * J.Boost.Mult + rare.Chance * rare.Mult
+			local boost = 1 + BOOST_GRAB * (avgMult - 1) / J.Boost.Every
+			xp += J.Tunnels[tunnel].XP * 60 * boost * xpMult()
 			tunnelTime += 60
 			pass(60)
 			shop()
@@ -253,27 +277,36 @@ local function play(): Run
 			end
 		end
 		pass(bestTime)
-		xp += bestFlight * J.FlightXP
+		xp += bestFlight * J.FlightXP * xpMult()
 		if not run.rings[best] then
 			run.rings[best] = t
 		end
 		local rarity = pick(Config.RockChances(best, bestRock))
-		local mutation = Config.RollMutation(dice :: any, Config.DrillLuck(drill))
+		local mutation = Config.RollMutation(dice :: any, luck())
+		local size = Config.RollPetSize(dice :: any, luck())
 		if first then
 			rarity = Config.Guide.FirstRarity
 			mutation = nil
+			size = 1
 			first = false
 		end
-		local value = Config.CreatureIncome(best, rarity, petSize(), mutation)
+		local value = Config.CreatureIncome(best, rarity, size, mutation)
 		local key = best .. ":" .. rarity
 		if not seen[key] then
 			seen[key] = true
 			credits += math.max(Config.IndexReward.NewMin, value * Config.IndexReward.NewSeconds)
+			-- toutes les espèces du monde trouvées : son bonus permanent (réclamé tout de suite)
+			ringSeen[best] = (ringSeen[best] or 0) + 1
+			if ringSeen[best] >= #Config.Creatures[best] then
+				claimed[tostring(best)] = true
+				run.index[best] = t
+			end
 		end
 		-- (1er déc.) plus de machine : la roche est posée dans la base et incube selon sa rareté affichée,
 		-- plus vite avec le Turbo Motor de l'incubateur
-		local incubation = H.Time[Config.RarityOf(best, rarity)]
-		table.insert(pending, { at = t + incubation, income = value })
+		-- 5 déc. : même fourchette d'incubation pour toutes les raretés (H.RockTime)
+		local incubation = math.random(H.RockTime[1], H.RockTime[2])
+		table.insert(pending, { at = t + incubation, income = value, ring = best })
 		shop()
 	end
 	return run
@@ -305,6 +338,15 @@ for k, ring in ipairs(Config.Rings) do
 	print(("%d %-20s %s        Lv %d"):format(k, ring.Name, clock(column(function(r)
 		return r.rings[k]
 	end)), J.Tiers[k].Level))
+end
+print("")
+print("MONDE                  Index complet   relique")
+for k, ring in ipairs(Config.Rings) do
+	print(("%d %-20s %s          %s"):format(k, ring.Name, clock(column(function(r)
+		return r.index[k]
+	end)), clock(column(function(r)
+		return r.relics[k]
+	end))))
 end
 print("")
 print("FOREUSE                achetée à     prix")
