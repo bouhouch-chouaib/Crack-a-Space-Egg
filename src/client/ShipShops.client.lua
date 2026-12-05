@@ -22,6 +22,8 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Device = require(script.Parent:WaitForChild("Device"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+local Format = require(game:GetService("ReplicatedStorage").Shared:WaitForChild("Format"))
+local Icons = require(game:GetService("ReplicatedStorage").Shared:WaitForChild("Icons"))
 
 local player = Players.LocalPlayer
 local IDLE = "rbxassetid://507766388" -- animations R15 de base de Roblox
@@ -110,10 +112,37 @@ task.spawn(function()
 			if name == "TunnelButton" then
 				-- vert quand on peut payer la soufflerie suivante, rouge sinon
 				local RED, GREEN = top.Color, Color3.fromRGB(70, 210, 60)
+				-- 5 déc. : son prix flotte au-dessus du bouton (« UPGRADE » / « BUY » et le montant), vert si on peut
+				-- payer ; on le sait sans ouvrir la fenêtre, même quand de grandes créatures cachent le panneau du tube
+				-- (accroché à un point au-dessus du bouton : le décalage d'un BillboardGui posé sur ce disque couché
+				-- n'avait pas d'effet, le prix restait collé au sol)
+				local anchor = Instance.new("Attachment")
+				anchor.Name = "PriceAt"
+				anchor.Parent = top
+				anchor.WorldPosition = top.Position + Vector3.new(0, 5, 0)
+				local price = Instance.new("BillboardGui")
+				price.Name = "TunnelPrice"
+				price.Adornee = anchor
+				price.Size = UDim2.fromScale(12, 4.6)
+				price.MaxDistance = 90
+				price.LightInfluence = 0
+				price.Parent = player:WaitForChild("PlayerGui")
+				local head = UIKit.text({ Size = UDim2.fromScale(1, 0.45), Text = "", TextColor3 = Color3.new(1, 1, 1), Stroke = 2.5, Parent = price })
+				local cost = UIKit.text({ Size = UDim2.fromScale(1, 0.55), Position = UDim2.fromScale(0, 0.45), Text = "", Stroke = 3, Parent = price })
 				local function paint()
-					local nextTunnel = Config.Jetpack.Tunnels[((player:GetAttribute("TunnelTier") or 0) :: number) + 1]
+					local tier = (player:GetAttribute("TunnelTier") or 0) :: number
+					local nextTunnel = Config.Jetpack.Tunnels[tier + 1]
 					local can = nextTunnel ~= nil and ((player:GetAttribute("Credits") or 0) :: number) >= nextTunnel.Cost
 					top.Color = if can then GREEN else RED
+					if nextTunnel then
+						Icons.Apply(head, if tier >= 1 then "{ArrowUp} UPGRADE" else "{WindTunnel} BUY")
+						cost.Text = "$" .. Format.Short(nextTunnel.Cost)
+						cost.TextColor3 = if can then Color3.fromRGB(120, 255, 120) else Color3.fromRGB(255, 110, 110)
+					else
+						Icons.Apply(head, "")
+						Icons.Apply(cost, "{Star} MAX LEVEL")
+						cost.TextColor3 = Color3.fromRGB(255, 220, 90)
+					end
 				end
 				paint()
 				player:GetAttributeChangedSignal("Credits"):Connect(paint)

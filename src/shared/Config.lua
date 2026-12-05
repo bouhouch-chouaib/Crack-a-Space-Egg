@@ -740,9 +740,11 @@ Config.Jetpack = {
 	TunnelHeight = 20,
 	-- dans le repère du sol de la base : devant l'enclos, à gauche de l'entrée (1er déc. : enclos en rang, la
 	-- soufflerie est sur le parvis) ; le signe de x vient de l'attribut TunnelSide de la base. 5 déc. : la soufflerie
-	-- et son bouton (TunnelButton, tools/build-yard.lua) échangent leurs places : le bouton près de l'enclos (z = 24),
-	-- la soufflerie plus loin sur le parvis.
-	TunnelOffset = Vector3.new(-13, 0, 33),
+	-- et son bouton (TunnelButton, tools/build-yard.lua) échangent leurs places : le bouton près de l'enclos,
+	-- la soufflerie plus loin sur le parvis. Puis tous deux avancent de 14 studs (bouton z = 38, soufflerie z = 47) :
+	-- les grandes créatures au bord de l'enclos cachaient l'entraînement (une géante déborde jusqu'à z = 30).
+	-- Pas plus loin : la machine de fusion commence à z = 54 devant la base 6.
+	TunnelOffset = Vector3.new(-13, 0, 47),
 	-- 4 déc. (Chouaib) : 23 souffleries au lieu de 13 (une de moins que les foreuses), aux écarts plus petits.
 	-- XP par seconde : TunnelXP[1] pour la première, puis multipliée par le même nombre à chaque soufflerie
 	-- (environ ×2,8) jusqu'à TunnelXP[2] pour la dernière, arrondie à deux chiffres. Prix : voir plus bas.
