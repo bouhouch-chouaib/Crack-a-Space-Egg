@@ -202,8 +202,9 @@ Config.Monsters = {
 
 Config.Cold = {
 	Margin = 6, -- studs de tolérance au-delà des bouées et du bord du vaisseau
-	Grace = 3, -- secondes hors zone avant que le gel commence
-	FreezeTime = 7, -- secondes pour geler complètement (après le répit)
+	-- 5 déc. : plus de combinaisons à acheter, tout le monde a ce répit (celui de l'ancienne Padded Suit)
+	Grace = 4, -- secondes hors zone avant que le gel commence
+	FreezeTime = 10, -- secondes pour geler complètement (après le répit)
 	FarDistance = 40, -- studs hors zone : au-delà, pas de répit et gel 2× plus rapide
 	Thaw = 0.6, -- dégel par seconde une fois revenu dans la zone
 	FrozenTime = 2.2, -- secondes dans le bloc de glace avant le retour à la base
@@ -223,7 +224,8 @@ Config.Cold = {
 -- Un peu plus de temps pour les anneaux lointains, mais bien moins que la distance en plus : plus on va
 -- loin, plus il faut un bon jetpack pour revenir à temps.
 Config.Oxygen = {
-	Time = { 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110 },
+	-- 5 déc. : +10 % pour tous (ancien bonus de la Padded Suit), un peu plus vers les anneaux lointains
+	Time = { 50, 55, 61, 67, 73, 80, 87, 94, 101, 108, 115, 122, 129, 136 },
 	Low = 0.3, -- part restante sous laquelle l'alerte rouge commence
 	-- studs ajoutés à la boîte du vaisseau pour « de retour à bord » : négatif = un peu à l'intérieur du bord,
 	-- car les roches de l'anneau 1 frôlent le vaisseau (sinon le compte à rebours ne partirait pas)
@@ -632,23 +634,24 @@ Config.Gear = {
 	Shield = { Name = "Monster Shield", Art = "Shield", Robux = 25, ProductId = 3729999814 }, -- consommé quand un monstre attrape le joueur
 }
 
--- COMBINAISONS (SuitService, ColdService) : achetées une par une, en $ seulement (3 déc. : plus de prix en Robux).
--- Grace + FreezeTime = temps avant de geler hors du couloir ; Oxygen = bonus sur l'oxygène de l'œuf (0.1 = +10 %).
--- Color, Accent, Visor : couleurs du casque et du plastron portés sur l'avatar.
-local function suit(name, art, grace, freeze, oxygen, cost, color, accent, visor)
-	return { Name = name, Art = art, Grace = grace, FreezeTime = freeze, Oxygen = oxygen, Cost = cost, Color = color, Accent = accent, Visor = visor }
+-- COMBINAISONS (SuitService) : 5 déc., elles ne s'achètent plus et ne protègent plus (protection fixe : Config.Cold,
+-- Config.Oxygen). Il reste le casque et le plastron portés sur l'avatar, qui suivent le palier du jetpack :
+-- paliers 1-2 sans casque, puis une combinaison de plus tous les 2 paliers (Config.SuitForJetTier).
+-- Color, Accent, Visor : couleurs du casque et du plastron. (Le champ « suit » des sauvegardes ne sert plus.)
+local function suit(name, art, color, accent, visor)
+	return { Name = name, Art = art, Color = color, Accent = accent, Visor = visor }
 end
 Config.Suits = {
-	suit("Flight Suit", "Suit", Config.Cold.Grace, Config.Cold.FreezeTime, 0, 0, col(205, 208, 220), col(120, 126, 145), col(90, 220, 240)),
-	suit("Padded Suit", "SuitPadded", 4, 10, 0.10, 25000, col(240, 130, 50), col(255, 232, 196), col(90, 225, 245)),
-	suit("Thermal Suit", "SuitThermal", 6, 14, 0.20, 750000, col(214, 56, 50), col(255, 205, 60), col(245, 190, 60)),
-	suit("Arctic Suit", "SuitArctic", 8, 20, 0.35, 5e8, col(226, 240, 255), col(70, 150, 240), col(110, 200, 255)),
-	suit("Titan Suit", "SuitTitan", 11, 27, 0.50, 4e10, col(78, 86, 106), col(240, 130, 40), col(245, 150, 50)),
-	suit("Stellar Suit", "SuitStellar", 15, 35, 0.70, 6e12, col(118, 66, 205), col(245, 195, 70), col(245, 200, 80)),
-	suit("Void Suit", "SuitVoid", 20, 45, 1.00, 1e15, col(34, 32, 52), col(80, 240, 230), col(70, 235, 225)),
+	suit("Flight Suit", "Suit", col(205, 208, 220), col(120, 126, 145), col(90, 220, 240)),
+	suit("Padded Suit", "SuitPadded", col(240, 130, 50), col(255, 232, 196), col(90, 225, 245)),
+	suit("Thermal Suit", "SuitThermal", col(214, 56, 50), col(255, 205, 60), col(245, 190, 60)),
+	suit("Arctic Suit", "SuitArctic", col(226, 240, 255), col(70, 150, 240), col(110, 200, 255)),
+	suit("Titan Suit", "SuitTitan", col(78, 86, 106), col(240, 130, 40), col(245, 150, 50)),
+	suit("Stellar Suit", "SuitStellar", col(118, 66, 205), col(245, 195, 70), col(245, 200, 80)),
+	suit("Void Suit", "SuitVoid", col(34, 32, 52), col(80, 240, 230), col(70, 235, 225)),
 }
-function Config.Suit(tier: number?)
-	return Config.Suits[math.clamp(tier or 1, 1, #Config.Suits)]
+function Config.SuitForJetTier(jetTier: number): number
+	return math.clamp(1 + math.floor((jetTier - 1) / 2), 1, #Config.Suits)
 end
 
 -- Skins de base (shared/BaseSkin, PenService) : purement esthétiques. 3 déc. : on ne les choisit plus, ils suivent le

@@ -1,6 +1,6 @@
 -- Achats Robux (produits de développeur). Un seul ProcessReceipt pour tout le jeu :
 -- chaque produit connu dans Config est relié ici à ce qu'il donne.
--- Foreuses (Config.Drills[i].ProductId), combinaisons (Config.Suits[i].ProductId), « Hatch now » (Config.Hatch.Skip[rareté]), potions,
+-- Foreuses (Config.Drills[i].ProductId), « Hatch now » (Config.Hatch.Skip[rareté]), potions,
 -- paquets d'argent et offre du moment (Config.Shop). Les passes sont lus par BoostService.
 -- Règle : jamais d'œufs ni de créatures contre des Robux.
 

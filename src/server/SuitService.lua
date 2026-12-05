@@ -1,18 +1,13 @@
--- Combinaisons (Config.Suits) : on tient plus longtemps hors du couloir et on a plus d'oxygène (ColdService lit d.suit).
--- Achetées une par une, en $ ou en Robux (MonetizationService).
--- Porter une combinaison (à partir de la deuxième) met un casque et un plastron sur l'avatar, visibles par tous.
--- Remotes.BuySuit (RemoteEvent) : achète la combinaison suivante. Publié sur le joueur : Suit (palier, GameService.Sync).
+-- Combinaisons (Config.Suits) : 5 déc., plus rien à acheter ni de protection en plus (Config.Cold, Config.Oxygen).
+-- Il reste l'apparence : à partir du palier 3 du jetpack (attribut JetTier, GameService.Sync), un casque et un
+-- plastron sur l'avatar, visibles par tous, de plus en plus beaux (Config.SuitForJetTier).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local DataService = require(script.Parent.DataService)
-local GameService = require(script.Parent.GameService)
-local Tracking = require(script.Parent.Tracking)
-local SuitModel = require(ReplicatedStorage.Shared.SuitModel) -- casque et plastron (aussi montrés dans l'atelier)
+local SuitModel = require(ReplicatedStorage.Shared.SuitModel) -- casque et plastron
 
-local Remotes = ReplicatedStorage.Remotes
 local SuitService = {}
 
 -- Le casque couvre la tête : les chapeaux et cheveux dépasseraient, on les cache
@@ -29,20 +24,19 @@ local function hideHeadwear(character: Model)
 end
 
 local function equip(player: Player)
-	local d = DataService.Get(player)
 	local character = player.Character
 	local head = character and character:FindFirstChild("Head") :: BasePart?
 	local torso = character and (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: BasePart?
-	if not d or not character or not head or not torso then
+	if not character or not head or not torso then
 		return
 	end
 	local old = character:FindFirstChild("EquippedSuit")
 	if old then
 		old:Destroy()
 	end
-	local tier = math.clamp(d.suit or 1, 1, #Config.Suits)
+	local tier = Config.SuitForJetTier((player:GetAttribute("JetTier") or 1) :: number)
 	if tier <= 1 then
-		return -- la combinaison de départ, c'est l'avatar tel quel
+		return -- au début, c'est l'avatar tel quel
 	end
 	local model = Instance.new("Model")
 	model.Name = "EquippedSuit"
@@ -74,45 +68,17 @@ local function onCharacter(player: Player, character: Model)
 	end)
 end
 
-local function buy(player: Player)
-	local d = DataService.Get(player)
-	if not d then
-		return
-	end
-	local tier = (d.suit or 1) + 1
-	local nextSuit = Config.Suits[tier]
-	if not nextSuit then
-		return
-	end
-	if d.credits < nextSuit.Cost then
-		GameService.Notice(player, "Not enough $", "warn")
-		return
-	end
-	d.credits -= nextSuit.Cost
-	d.suit = tier
-	Tracking.Funnel(player, "Suits", tier, nextSuit.Name)
-	GameService.Sync(player)
-	equip(player)
-end
-
--- Combinaison achetée en Robux (MonetizationService). On ne redescend jamais.
-function SuitService.Grant(player: Player, tier: number): boolean
-	local d = DataService.Get(player)
-	if not d or not Config.Suits[tier] then
-		return false
-	end
-	if tier > (d.suit or 1) then
-		d.suit = tier
-		Tracking.Funnel(player, "Suits", tier, Config.Suits[tier].Name)
-		GameService.Sync(player)
-		equip(player)
-	end
-	return true
-end
-
 function SuitService.Start()
-	Remotes.BuySuit.OnServerEvent:Connect(buy)
 	local function added(player: Player)
+		-- nouveau palier de jetpack : la combinaison change peut-être
+		local worn = Config.SuitForJetTier((player:GetAttribute("JetTier") or 1) :: number)
+		player:GetAttributeChangedSignal("JetTier"):Connect(function()
+			local now = Config.SuitForJetTier((player:GetAttribute("JetTier") or 1) :: number)
+			if now ~= worn then
+				worn = now
+				equip(player)
+			end
+		end)
 		player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)
 		end)
@@ -124,8 +90,6 @@ function SuitService.Start()
 	for _, player in ipairs(Players:GetPlayers()) do
 		added(player)
 	end
-	-- la partie arrive souvent après le personnage
-	DataService.Loaded:Connect(equip)
 end
 
 return SuitService

@@ -6,12 +6,13 @@
 -- Un onglet par famille d'outils :
 --   DRILLS   : les 25 foreuses (la vraie foreuse ; les 4 dernières sont les meilleurs anciens skins) et leurs
 --              dégâts par coup
---   SUITS    : les combinaisons (casque et plastron sur un buste, shared/SuitModel)
+-- 5 déc. : plus d'onglet SUITS (combinaisons retirées : tout le monde a la même protection contre le froid,
+-- Config.Cold ; le casque porté suit le palier du jetpack, SuitService)
 -- 3 déc. : plus d'onglet UPGRADES (le Scanner est retiré, chaque foreuse apporte de la chance) ; tout s'achète en $ seulement (plus de petit bouton Robux sur les foreuses et les combinaisons), et
 -- plus d'onglet SKINS (skins de foreuse et de base retirés : la base change de skin en grandissant).
 -- (1er déc. : plus d'onglet GEAR ; les battes sont retirées du jeu, tapis, bottes, grappin et bouclier ne se
 -- vendent plus que dans le STORE)
--- Le serveur décide de tout : BuyDrill, BuySuit.
+-- Le serveur décide de tout : BuyDrill.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +22,6 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
 local DrillSkin = require(ReplicatedStorage.Shared:WaitForChild("DrillSkin"))
-local SuitModel = require(ReplicatedStorage.Shared:WaitForChild("SuitModel"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -105,7 +105,6 @@ end
 -- ONGLETS ----------------------------------------------------------------------------------------
 local TABS = {
 	{ key = "Drills", text = "DRILLS", art = "UpDrill", color = "Orange" },
-	{ key = "Suits", text = "SUITS", art = "Suit", color = "Blue" },
 }
 local pages: { [string]: Frame } = {}
 local rows: { [string]: ScrollingFrame } = {}
@@ -354,46 +353,9 @@ local function refreshDrills()
 	end
 end
 
--- PAGE SUITS -------------------------------------------------------------------------------------
-local suitCards: { Card } = {}
-for tier, s in ipairs(Config.Suits) do
-	local card = makeCard("Suits", tier, s.Name, s.Color)
-	card.sub.Text = ("SUIT %d"):format(tier)
-	suitCards[tier] = card
-	-- le vrai casque et le vrai plastron, sur un buste tourné de trois quarts vers nous
-	local model = SuitModel.Preview(tier)
-	model:PivotTo(CFrame.Angles(0, math.pi - 0.5, 0))
-	frameModel(card.view, model, 0.9, "Suits")
-	card.button.MouseButton1Click:Connect(function()
-		if card.mode == "buy" then
-			if credits() >= s.Cost then
-				Remotes.BuySuit:FireServer()
-			else
-				UIKit.shake(card.button)
-				UIKit.toast("Not enough $!", "bad")
-			end
-		elseif card.mode == "locked" then
-			UIKit.shake(card.button)
-		end
-	end)
-end
-
-local function refreshSuits()
-	local owned = (player:GetAttribute("Suit") or 1) :: number
-	for tier, card in ipairs(suitCards) do
-		local s = Config.Suits[tier]
-		setStat(card, ("{Freezing} %ds"):format(s.Grace + s.FreezeTime), ("{Oxygen} +%d%%"):format(math.floor(s.Oxygen * 100 + 0.5)))
-		tierState(card, tier, owned, s.Cost)
-	end
-end
-
 -- MISE À JOUR ------------------------------------------------------------------------------------
 function refreshAll()
-	if currentTab == "Drills" then
-		refreshDrills()
-	else
-		refreshSuits()
-	end
+	refreshDrills()
 end
 
 local function showTab(key: string)
@@ -411,8 +373,6 @@ local function showTab(key: string)
 	-- la rangée s'ouvre sur l'objet suivant à acheter
 	if key == "Drills" then
 		scrollTo(key, math.min(((player:GetAttribute("Drill") or 1) :: number) + 1, #Config.Drills))
-	elseif key == "Suits" then
-		scrollTo(key, math.min(((player:GetAttribute("Suit") or 1) :: number) + 1, #Config.Suits))
 	else
 		scrollTo(key, 1)
 	end
@@ -441,22 +401,11 @@ RunService.RenderStepped:Connect(function()
 end)
 
 local lastDrill = (player:GetAttribute("Drill") or 1) :: number
-local lastSuit = (player:GetAttribute("Suit") or 1) :: number
 player.AttributeChanged:Connect(function(name)
 	if not win.isOpen() then
 		return
 	end
-	if name == "Suit" then
-		local now = (player:GetAttribute("Suit") or 1) :: number
-		local card = suitCards[now]
-		if now > lastSuit and card then
-			UIKit.burst(card.frame, UDim2.fromScale(0.5, 0.4), Config.Suits[now].Accent)
-			UIKit.flyText(card.frame, "NEW SUIT!", UDim2.fromOffset(60, 80), Config.Suits[now].Accent)
-			UIKit.bump(card.frame, 0.1)
-		end
-		lastSuit = now
-		refreshAll()
-	elseif name == "Drill" then
+	if name == "Drill" then
 		local now = (player:GetAttribute("Drill") or 1) :: number
 		local card = drillCards[now]
 		if now > lastDrill and card then
@@ -471,11 +420,10 @@ player.AttributeChanged:Connect(function(name)
 	end
 end)
 
-local function open(tab: string?)
+local function open()
 	lastDrill = (player:GetAttribute("Drill") or 1) :: number
-	lastSuit = (player:GetAttribute("Suit") or 1) :: number
 	win.open(function()
-		showTab(tab or "Drills")
+		showTab("Drills")
 	end)
 end
 
@@ -494,12 +442,12 @@ Remotes.OpenShop.OnClientEvent:Connect(function(which: string?)
 		open()
 	end
 end)
-UIKit.Open.Event:Connect(function(what: string, tab: string?)
+UIKit.Open.Event:Connect(function(what: string)
 	if what == "DrillShop" then
 		if win.isOpen() then
 			win.close()
 		else
-			open(tab)
+			open()
 		end
 	elseif what == "Close" then
 		win.close()
