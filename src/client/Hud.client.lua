@@ -183,8 +183,7 @@ local function refreshBadges()
 	end
 end
 
--- Emplacement en haut à droite : les deux carrés d'inventaire (Inventory.client) y sont, et la jauge
--- d'oxygène (OxygenFx) s'accroche à ce groupe
+-- Emplacement en haut à droite (5 déc. : la jauge d'oxygène qui s'y accrochait est retirée du jeu)
 group("Egg", Vector2.new(1, 0), UDim2.new(1, -18, 0, 14), UDim2.fromOffset(280, 92))
 
 -- POTIONS ACTIVES (en bas à droite) : icône qui flotte et temps restant ---------

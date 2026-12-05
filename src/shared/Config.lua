@@ -109,7 +109,7 @@ Config.Map = {
 }
 
 -- GEL HORS DU COULOIR (ColdService, ColdFx.client) ---------------------------------------------
--- Hors du couloir (entre les bouées) et hors du vaisseau, il n'y a plus d'oxygène et le froid gagne :
+-- Hors du couloir (entre les bouées) et hors du vaisseau, le froid gagne :
 -- après quelques secondes de répit, le gel monte ; trop loin, il monte tout de suite et 2× plus vite.
 -- À 100 %, le joueur est pris dans un bloc de glace puis renvoyé à sa base (il perd ses œufs).
 -- MONSTRES (un par anneau, docs/Mecaniques.md §13 et §0) -------------------------------------
@@ -121,6 +121,8 @@ Config.Map = {
 -- d'astéroïdes gardés) et le poursuit jusqu'à la ligne rouge de la cour (29 nov.) ; il ne la passe pas :
 -- il s'écrase contre la barrière qui s'allume en travers de la sortie et retourne dans son anneau.
 -- Need = vitesse du jetpack (Speed, l'XP totale du jetpack) qu'il faut pour le semer (18 nov.) ;
+-- 5 déc. : anneaux 9 à 14 recalés sur les nouveaux paliers de jetpack : on sème le monstre environ 10 niveaux
+-- avant de pouvoir aller au monde suivant (avant : 70e9, 700e9, 9e12, 150e12, 3.5e15, 40e15).
 -- 5 déc. : anneaux 2 à 4 baissés à environ 3 fois la Speed qu'on a en arrivant (4K, 50K, 500K avant : 10 fois) :
 -- avec assez de Speed, il va un peu moins vite que le joueur (Speed du monstre : 0,82 à 0,98 depuis le
 -- 29 nov., pour plus de pression ; 0,6 à 0,95 avant) ; en dessous, il
@@ -141,12 +143,12 @@ Config.Monsters = {
 		[6] = { Name = "Rift Watcher", Model = "Watcher", Speed = 0.95, Size = 30, Need = 100e6, Color = Color3.fromRGB(90, 230, 255), Move = "Float" },
 		[7] = { Name = "Nest Queen", Model = "Queen", Speed = 0.95, Size = 34, Need = 1.5e9, Color = Color3.fromRGB(255, 170, 60), Move = "Float" },
 		[8] = { Name = "Abyss Angler", Model = "AbyssAngler", Speed = 0.95, Size = 38, Need = 8e9, Color = Color3.fromRGB(60, 230, 210), Move = "Float" },
-		[9] = { Name = "Storm Hydra", Model = "StormHydra", Speed = 0.95, Size = 42, Need = 70e9, Color = Color3.fromRGB(255, 230, 90), Move = "Walk", Foot = 0.4 },
-		[10] = { Name = "Gear Spider", Model = "GearSpider", Speed = 0.96, Size = 46, Need = 700e9, Color = Color3.fromRGB(240, 170, 80), Move = "Walk", Foot = 0.45 },
-		[11] = { Name = "Sour Worm", Model = "SourWorm", Speed = 0.96, Size = 50, Need = 9e12, Color = Color3.fromRGB(255, 110, 190), Move = "Crawl" },
-		[12] = { Name = "Spore Behemoth", Model = "SporeBehemoth", Speed = 0.96, Size = 54, Need = 150e12, Color = Color3.fromRGB(110, 240, 210), Move = "Walk", Foot = 0.5 },
-		[13] = { Name = "Temple Colossus", Model = "TempleColossus", Speed = 0.98, Size = 58, Need = 3.5e15, Color = Color3.fromRGB(255, 200, 80), Move = "Walk", Foot = 0.5 },
-		[14] = { Name = "Phantom King", Model = "PhantomKing", Speed = 0.98, Size = 64, Need = 40e15, Color = Color3.fromRGB(120, 240, 220), Move = "Float" },
+		[9] = { Name = "Storm Hydra", Model = "StormHydra", Speed = 0.95, Size = 42, Need = 53e9, Color = Color3.fromRGB(255, 230, 90), Move = "Walk", Foot = 0.4 },
+		[10] = { Name = "Gear Spider", Model = "GearSpider", Speed = 0.96, Size = 46, Need = 390e9, Color = Color3.fromRGB(240, 170, 80), Move = "Walk", Foot = 0.45 },
+		[11] = { Name = "Sour Worm", Model = "SourWorm", Speed = 0.96, Size = 50, Need = 2.5e12, Color = Color3.fromRGB(255, 110, 190), Move = "Crawl" },
+		[12] = { Name = "Spore Behemoth", Model = "SporeBehemoth", Speed = 0.96, Size = 54, Need = 17e12, Color = Color3.fromRGB(110, 240, 210), Move = "Walk", Foot = 0.5 },
+		[13] = { Name = "Temple Colossus", Model = "TempleColossus", Speed = 0.98, Size = 58, Need = 140e12, Color = Color3.fromRGB(255, 200, 80), Move = "Walk", Foot = 0.5 },
+		[14] = { Name = "Phantom King", Model = "PhantomKing", Speed = 0.98, Size = 64, Need = 830e12, Color = Color3.fromRGB(120, 240, 220), Move = "Float" },
 	},
 	-- Vitesse du monstre quand le joueur manque de Speed : Speed du monstre + (MaxFactor - Speed) × part,
 	-- part = log10(Need / Speed du joueur) / Decades (1 dès qu'il lui manque Decades puissances de 10)
@@ -216,20 +218,6 @@ Config.Cold = {
 		Vignette = "rbxassetid://114352063755780",
 		Arrow = "rbxassetid://113480192157946",
 	},
-}
-
--- Oxygène de l'œuf (ColdService) : dès qu'on a sorti un œuf de la roche, on a ce nombre de secondes
--- (selon l'anneau où on l'a foré) pour le ramener au vaisseau. À zéro : plus d'air, on meurt et l'œuf
--- est perdu. Le temps s'arrête et se recharge dès qu'on est de retour sur le vaisseau.
--- Un peu plus de temps pour les anneaux lointains, mais bien moins que la distance en plus : plus on va
--- loin, plus il faut un bon jetpack pour revenir à temps.
-Config.Oxygen = {
-	-- 5 déc. : +10 % pour tous (ancien bonus de la Padded Suit), un peu plus vers les anneaux lointains
-	Time = { 50, 55, 61, 67, 73, 80, 87, 94, 101, 108, 115, 122, 129, 136 },
-	Low = 0.3, -- part restante sous laquelle l'alerte rouge commence
-	-- studs ajoutés à la boîte du vaisseau pour « de retour à bord » : négatif = un peu à l'intérieur du bord,
-	-- car les roches de l'anneau 1 frôlent le vaisseau (sinon le compte à rebours ne partirait pas)
-	ShipMargin = -6,
 }
 
 -- Vitesse au sol et en vol : elle monte avec le NIVEAU DU JETPACK (Config.Jetpack), qu'on farme dans
@@ -579,7 +567,7 @@ end
 local function relic(key, name, ring, chance, kind, color, story)
 	return { Key = key, Name = name, Ring = ring, Chance = chance, Bonus = { Kind = kind, Value = 0.05 }, Color = color, Story = story }
 end
-Config.RelicReveal = 14 -- secondes de la révélation : le froid et l'oxygène attendent pendant ce temps
+Config.RelicReveal = 14 -- secondes de la révélation : le froid attend pendant ce temps
 Config.Relics = {
 	relic("Compass", "Lost Compass", 1, 300, "Money", col(90, 225, 210), "It still points home, wherever home was."),
 	relic("Logbook", "Frozen Logbook", 2, 500, "XP", col(150, 220, 255), "Last entry: it is so cold, but the eggs are warm."),

@@ -514,14 +514,12 @@ local function rockHint(): Hint
 end
 
 -- Rapporter la roche dans son enclos (elle s'y dépose toute seule) ; tant qu'un monstre le poursuit, la consigne
--- est de fuir. L'air qui reste à l'œuf (ColdService) s'affiche en secondes, sans phrase
+-- est de fuir (5 déc. : plus de compte à rebours d'oxygène affiché à côté)
 local function carryHint(chased: boolean): Hint
 	local base = myBase()
-	local air = player:GetAttribute("O2Left")
 	return {
 		icon = if chased then "Warning" else "Home",
 		text = if chased then "MONSTER! RUN!" else "RUN HOME!",
-		chip = if type(air) == "number" then ("%d s"):format(math.ceil(air)) else nil,
 		target = base and base:FindFirstChild("Floor"),
 	}
 end

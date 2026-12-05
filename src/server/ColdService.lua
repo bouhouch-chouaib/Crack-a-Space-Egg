@@ -1,14 +1,12 @@
 -- Gel hors du couloir : hors de la zone où l'on respire (SafeZone : couloir + vaisseau), le froid
--- et le manque d'oxygène gagnent. Après le répit (Config.Cold.Grace ; aucun répit si on est trop loin),
+-- gagne. Après le répit (Config.Cold.Grace ; aucun répit si on est trop loin),
 -- la jauge « Cold » monte de 0 à 1. À 1, le joueur est pris dans un bloc de glace, puis renvoyé à sa
 -- base en perdant les œufs de sa soute (comme une chute dans le Vide).
 -- Le serveur décide ; il publie sur le joueur :
 --   Cold (0..1)       jauge de gel (lue par ColdFx.client pour l'effet plein écran)
 --   ColdGrace (s)     secondes de répit restantes quand on est sorti (nil dans la zone)
 -- et sur le personnage : Cold (teinte de glace vue par tous), Frozen, FrozenAt (éclats).
--- Oxygène de l'œuf (Config.Oxygen) : dès qu'un œuf est dans la soute et qu'on est hors du vaisseau, un
--- compte à rebours tourne (durée selon l'anneau de l'œuf). Publié : O2Left, O2Max (secondes, nil = pas
--- de compte à rebours). À zéro, le joueur meurt asphyxié et perd l'œuf (personnage : Suffocated).
+-- (5 déc. : plus de compte à rebours d'oxygène quand on porte un œuf ; seul le gel hors du couloir reste.)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -120,59 +118,6 @@ local function freeze(player: Player, st: State)
 	end)
 end
 
--- Sur le vaisseau (sa boîte, publiée dans Start) : on y respire
-local shipMin, shipMax = Vector3.zero, Vector3.zero
-local function onShip(pos: Vector3): boolean
-	local m = Config.Oxygen.ShipMargin
-	return pos.X >= shipMin.X - m and pos.X <= shipMax.X + m
-		and pos.Y >= shipMin.Y - m and pos.Y <= shipMax.Y + m
-		and pos.Z >= shipMin.Z - m and pos.Z <= shipMax.Z + m
-end
-
-local function clearO2(player: Player, st: State)
-	st.o2, st.o2Max = nil, nil
-	if player:GetAttribute("O2Left") ~= nil then
-		player:SetAttribute("O2Left", nil)
-		player:SetAttribute("O2Max", nil)
-	end
-end
-
--- Plus d'air : le joueur meurt et perd l'œuf
-local function suffocate(player: Player, st: State, character: Model, hum: Humanoid)
-	clearO2(player, st)
-	local d = DataService.Get(player)
-	if d then
-		Tracking.Death(player, "Oxygen", d.cargo[1])
-		d.cargo = {}
-		GameService.Sync(player)
-	end
-	character:SetAttribute("Suffocated", true)
-	GameService.Notice(player, "{Oxygen} NO OXYGEN!", "bad")
-	hum.Health = 0
-end
-
--- Compte à rebours d'oxygène quand on porte un œuf hors du vaisseau
-local function stepO2(player: Player, st: State, character: Model, hrp: BasePart, hum: Humanoid)
-	local d = DataService.Get(player)
-	local egg = d and d.cargo[1]
-	if not egg or onShip(hrp.Position) then
-		clearO2(player, st)
-		return
-	end
-	if not st.o2 then
-		local ring = if type(egg) == "table" then egg.ring or 1 else egg
-		local times = Config.Oxygen.Time
-		st.o2Max = times[math.clamp(ring, 1, #times)]
-		st.o2 = st.o2Max
-		player:SetAttribute("O2Max", st.o2Max)
-	end
-	st.o2 = math.max(0, (st.o2 :: number) - STEP)
-	player:SetAttribute("O2Left", round(st.o2 :: number))
-	if (st.o2 :: number) <= 0 then
-		suffocate(player, st, character, hum)
-	end
-end
-
 local function step()
 	for _, player in ipairs(Players:GetPlayers()) do
 		local st = states[player]
@@ -188,10 +133,6 @@ local function step()
 		end
 		if ((player:GetAttribute("RelicGrace") or 0) :: number) > os.clock() then
 			continue -- le joueur regarde la relique qu'il vient de trouver (RelicService)
-		end
-		stepO2(player, st, character :: Model, hrp, hum)
-		if hum.Health <= 0 then
-			continue
 		end
 		local _, dist = SafeZone.Nearest(hrp.Position)
 		local before = st.cold
@@ -228,7 +169,6 @@ function ColdService.Start()
 	mx = Vector3.new(mx.X, math.max(mx.Y, 70), mx.Z)
 	ship:SetAttribute("SafeMin", mn)
 	ship:SetAttribute("SafeMax", mx)
-	shipMin, shipMax = mn, mx
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
 	end)
@@ -238,10 +178,7 @@ function ColdService.Start()
 			local st = states[player]
 			if st then
 				st.cold, st.outside, st.frozen = 0, 0, false
-				clearO2(player, st)
 			end
-			player:SetAttribute("O2Left", nil)
-			player:SetAttribute("O2Max", nil)
 			player:SetAttribute("Cold", 0)
 			player:SetAttribute("ColdGrace", nil)
 		end)
