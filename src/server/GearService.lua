@@ -208,6 +208,12 @@ function GearService.Start()
 			setBoots(player, arg == true)
 		elseif action == "hook" then
 			hook(player, arg)
+		elseif action == "drillOut" then
+			-- foreuse gardée en main (touche 1, GearBar.client), vue par tous (Drilling.client)
+			local character = player.Character
+			if character then
+				character:SetAttribute("DrillOut", if arg == true then true else nil)
+			end
 		elseif action == "hookEnd" then
 			local character = player.Character
 			if character then

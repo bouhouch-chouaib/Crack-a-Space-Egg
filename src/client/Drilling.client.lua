@@ -6,6 +6,9 @@
 --
 -- Son forage : lu dans les attributs locaux posés par Controls.client (DrillReady, DrillAtLocal).
 -- Celui des autres : attributs DrillAt et DrillingUntil posés par le serveur sur leur personnage.
+-- Foreuse gardée en main (5 déc., touche 1 de GearBar.client) : attribut local DrillOut pour soi, DrillOut du
+-- personnage pour les autres ; elle reste alors en main partout (même dans le vaisseau, où elle ne fore pas),
+-- sauf quand les mains portent une roche ou un œuf.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -334,15 +337,16 @@ RunService.PreSimulation:Connect(function(dt)
 		if not isMine and (torso.Position - camPos).Magnitude > MAX_DISTANCE then
 			continue
 		end
+		local handsFree = character:FindFirstChild("CarriedRock") == nil and character:FindFirstChild("HeldEgg") == nil
 
 		-- État : prêt (outil en main), en train de forer, point d'impact
 		local at: Vector3?, ready: boolean, drilling: boolean
 		if isMine then
 			at = player:GetAttribute("DrillAtLocal")
-			ready = player:GetAttribute("DrillReady") == true
+			ready = player:GetAttribute("DrillReady") == true or (player:GetAttribute("DrillOut") == true and handsFree)
 		else
 			at = character:GetAttribute("DrillAt")
-			ready = (character:GetAttribute("DrillingUntil") or 0) > serverNow
+			ready = (character:GetAttribute("DrillingUntil") or 0) > serverNow or (character:GetAttribute("DrillOut") == true and handsFree)
 		end
 		drilling = ready and typeof(at) == "Vector3"
 

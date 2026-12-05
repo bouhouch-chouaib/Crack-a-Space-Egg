@@ -726,7 +726,7 @@ Config.Jetpack = {
 	-- Rester devant l'écran rapporte donc un peu plus que l'AFK pur (+20 % en les attrapant tous).
 	-- Rare (5 déc.) : une fois sur Chance (au hasard), c'est un « x3 » doré à la place : Size fois plus petit et
 	-- Speed (part de l'écran par seconde) plus rapide, donc plus dur à attraper.
-	Boost = { Every = 5, Offer = 3, Mult = 2, Speed = 0.28, Rare = { Chance = 0.2, Mult = 3, Size = 0.7, Speed = 0.5 } },
+	Boost = { Every = 5, Offer = 3, Mult = 2, Speed = 0.28, Rare = { Chance = 0.25, Mult = 3, Size = 0.7, Speed = 0.5 } },
 	-- Soufflerie personnelle : chaque joueur a la sienne devant sa base. On l'achète (Breeze Tunnel),
 	-- puis on l'améliore palier par palier ; XP gagnée par seconde dans le courant d'air, même AFK.
 	-- Prix réglés avec tools/eco-sim.luau : la soufflerie n se paie à l'arrivée dans l'anneau n (trop chère

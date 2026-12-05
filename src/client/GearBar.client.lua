@@ -1,6 +1,8 @@
 -- Barre des objets (Config.Gear) : un bouton par objet possédé, au-dessus de la barre d'aide en bas d'écran.
 -- Touches 1 à 5 selon la place du bouton ; toucher le bouton sur téléphone ; LB / LT à la manette pour les deux premiers.
 -- (1er déc. : les battes sont retirées du jeu, et avec elles le bouton de la foreuse qui servait à changer de main.)
+-- 5 déc. : premier bouton (touche 1) = la foreuse : la sortir ou la ranger. Sortie, elle reste en main partout,
+-- même dans le vaisseau où elle ne fore pas (Drilling.client) ; rangée, elle sort quand même toute seule pour forer.
 -- Roche portée : un bouton rouge pour la lâcher, à tenir DROP_HOLD secondes (touche G, croix bas à la manette).
 -- Chaque bouton montre le modèle 3D de l'objet (GearModel), qui tourne doucement et joue son animation au clic.
 -- Le serveur décide de ce qu'on a (GearService, Remotes.Gear). Ce script fait aussi :
@@ -16,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local SafeZone = require(ReplicatedStorage.Shared:WaitForChild("SafeZone"))
 local GearModel = require(ReplicatedStorage.Shared:WaitForChild("GearModel"))
+local DrillSkin = require(ReplicatedStorage.Shared:WaitForChild("DrillSkin"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 
@@ -128,6 +131,11 @@ local POSES: { [string]: (number, number, boolean) -> (CFrame, number) } = {
 	Shield = function(t, a, _)
 		local spin = if a < 1 then TAU * ease(a) else 0
 		return CFrame.Angles(0, math.sin(t * 1.1) * 0.5 + spin, 0), 0
+	end,
+	Drill = function(t, a, on)
+		local spin = if a < 1 then TAU * ease(a) else 0
+		local bob = if on then math.sin(t * 5) * 0.12 else 0
+		return CFrame.new(0, bob, 0) * CFrame.Angles(0, t * (if on then 1.6 else 0.6) + spin, 0), 0
 	end,
 }
 local MOVES = { Head = 1, Claw = 1, Cable = 0.5 } -- pièces du grappin qui sortent
@@ -399,8 +407,50 @@ local function stepRopes()
 	end
 end
 
+-- FOREUSE EN MAIN ------------------------------------------------------------------------------------------
+-- Le vrai modèle de sa foreuse (palier et couleurs : Config.Drills[n].Model, Skin), penché, pour l'aperçu
+local function drillModel(): Model
+	local tier = (player:GetAttribute("Drill") or 1) :: number
+	local def = Config.Drills[tier] or Config.Drills[1]
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild("Drills")
+	local template = folder and folder:FindFirstChild("Drill" .. (def.Model or tier)) :: Model?
+	local m = Instance.new("Model")
+	if template then
+		m = template:Clone()
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BaseScript") or d:IsA("ParticleEmitter") then
+				d:Destroy()
+			end
+		end
+		DrillSkin.Apply(m, def.Skin, false)
+	else
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(1, 2, 1)
+		p.Color = def.Color
+		p.Parent = m
+	end
+	m:PivotTo(CFrame.Angles(0, 0.55, math.rad(-28)))
+	return m
+end
+
+local drillOut = false
+local function setDrillOut(on: boolean)
+	drillOut = on
+	player:SetAttribute("DrillOut", if on then true else nil)
+	Remotes.Gear:FireServer("drillOut", on)
+end
+
 -- LES BOUTONS ------------------------------------------------------------------------------------------
 local hookSlot: Slot
+local drillSlot = makeSlot("Drill", drillModel, "Orange", 1, 0, function()
+	Sfx.Play("Click")
+	setDrillOut(not drillOut)
+end, function()
+	return player:GetAttribute("Drill") ~= nil
+end, function()
+	return drillOut
+end)
 
 makeSlot("Carpet", GearModel.Carpet, "Purple", 2, 0, function()
 	toggle("Carpet", "carpet", "Boots", "boots")
@@ -456,6 +506,10 @@ end
 player.AttributeChanged:Connect(function(name)
 	if name == "Shields" or name == "Pass_Carpet" or name == "Pass_Boots" or name == "Pass_Hook" then
 		rebind()
+	elseif name == "Drill" then
+		-- nouvelle foreuse : son aperçu change, et le bouton apparaît au chargement de la sauvegarde
+		mount(drillSlot.preview, drillModel())
+		rebind()
 	end
 end)
 rebind()
@@ -463,6 +517,10 @@ rebind()
 player.CharacterAdded:Connect(function()
 	stopHook()
 	floorY = nil
+	-- nouveau personnage : le serveur doit revoir la foreuse en main
+	if drillOut then
+		Remotes.Gear:FireServer("drillOut", true)
+	end
 end)
 
 -- LÂCHER LA ROCHE PORTÉE ---------------------------------------------------------------------------------
