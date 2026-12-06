@@ -282,6 +282,10 @@ RunService.RenderStepped:Connect(function()
 	if hrp and (hrp.Position - floor.Position).Magnitude > math.max(floor.Size.X, floor.Size.Z) * 1.2 then
 		return hide("{Home} Bring your " .. name .. " to your base!")
 	end
+	-- base pleine : la roche reste dans les mains (6 déc.), on le dit ; un clic secoue ce message
+	if ((player:GetAttribute("BaseUsed") or 0) :: number) >= ((player:GetAttribute("BaseSlots") or H.Slots) :: number) then
+		return hide("{Cross} BASE FULL! Sell a creature to make room")
+	end
 	local kind = Device.Kind()
 	local touch = kind == "Touch"
 	local pad = kind == "Gamepad"
@@ -667,10 +671,10 @@ local function startCharge(m: Model)
 	local mine = m:GetAttribute("Owner") == player.UserId
 	local left = math.max(0.3, dur - (workspace:GetServerTimeNow() - started))
 	local grow = (m:GetAttribute("HatchGrow") or 1) :: number
-	-- les œufs les plus rares du joueur : la charge se joue sur une copie de l'œuf, dans la salle noire
-	-- (client/HatchCinema) ; les autres joueurs voient l'éclosion normale dans la base
+	-- les œufs les plus rares du joueur (attribut Cinema, décidé par HatchService) : la charge se joue sur une
+	-- copie de l'œuf, dans la salle noire (client/HatchCinema) ; les autres joueurs voient l'éclosion normale
 	local stage: Model? = nil
-	if mine and rarity >= H.Cinema.From and left > 2 then
+	if mine and m:GetAttribute("Cinema") == true and left > 2 then
 		stage = HatchCinema.Start(m, left)
 	end
 	local where: Vector3? = nil -- position des sons (aucune dans la salle noire : on y est)

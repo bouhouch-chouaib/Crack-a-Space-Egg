@@ -1856,7 +1856,11 @@ Config.Hatch = {
 	-- où elle attend. Les autres joueurs voient l'éclosion normale dans la base. Elle dure le temps de la charge
 	-- (Burst), puis environ 4,5 s de présentation.
 	Cinema = {
-		From = 6, -- rareté à partir de laquelle l'éclosion se joue dans la salle noire (Mythic et Cosmic)
+		-- 6 déc. : la salle noire pour la dernière rareté de chaque anneau à partir de l'anneau FromRing, ou pour une
+		-- créature aux meilleures mutations (Mutations), quel que soit l'anneau (HatchService pose l'attribut Cinema
+		-- sur l'œuf). Avant : rareté affichée 6 et plus (Mythic et Cosmic).
+		FromRing = 5,
+		Mutations = { Ruby = true, Rainbow = true },
 		At = { 0, 2400, -900 }, -- où la salle est construite chez le joueur (loin de tout, fermée)
 		Room = { 170, 80 }, -- côté et hauteur de la salle (studs)
 		FadeIn = 0.25, -- fondu au noir à l'entrée

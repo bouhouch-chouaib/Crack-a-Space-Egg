@@ -677,6 +677,11 @@ function HatchService.Hatch(player: Player, id: string)
 	m:SetAttribute("HatchOdds", item.odds)
 	-- chance du joueur à cet instant : au-dessus de Config.Hatch.Lightning.From, des éclairs tombent sur l'œuf
 	m:SetAttribute("HatchLuck", if special then nil else math.floor(luck * 100 + 0.5) / 100)
+	-- 6 déc. : éclosion dans la salle noire (client/HatchCinema) pour la dernière rareté de l'anneau à partir de
+	-- l'anneau Cinema.FromRing, ou pour les meilleures mutations (Cinema.Mutations)
+	local lastOfRing = item.ring >= H.Cinema.FromRing and item.rarity >= #Config.Eggs[item.ring]
+	local bestMut = item.mut ~= nil and H.Cinema.Mutations[item.mut] == true
+	m:SetAttribute("Cinema", if special == nil and (lastOfRing or bestMut) then true else nil)
 	m:SetAttribute("Hatching", workspace:GetServerTimeNow())
 	local pos = m:GetPivot().Position
 	task.delay(dur, function()
@@ -772,15 +777,14 @@ local function makeHeld(character: Model, ring: number): Model?
 	return m
 end
 
--- L'œuf à tenir : le premier œuf dérroché, s'il reste une place dans la base
+-- L'œuf à tenir : le premier œuf dérroché. 6 déc. : même si la base est pleine (avant, la roche restait
+-- invisible jusqu'à ce qu'une place se libère) : on la garde en main, et la poser dit « BASE FULL! »
 function HatchService.UpdateHeld(player: Player)
 	local d = DataService.Get(player)
 	local character = player.Character
 	local want = nil
 	if d and #d.ready > 0 then
-		if #d.base < BoostService.BaseSlots(player) then
-			want = d.ready[1]
-		end
+		want = d.ready[1]
 	end
 	-- « anneau:0 » : la rareté ne sort pas du serveur avant la fin de l'incubation
 	local key = if want then want.ring .. ":0" else nil
