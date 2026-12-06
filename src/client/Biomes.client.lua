@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Format = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Format"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 
 local player = Players.LocalPlayer
@@ -124,7 +125,7 @@ local titleGui = UIKit.new("ScreenGui", {
 local titleHolder = UIKit.new("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.33),
-	Size = UDim2.fromOffset(700, 150),
+	Size = UDim2.fromOffset(700, 190),
 	BackgroundTransparency = 1,
 	Parent = titleGui,
 })
@@ -162,9 +163,26 @@ local function showTitle(index: number)
 		Stroke = 3.5,
 		Parent = box,
 	})
+	-- Speed conseillée (6 déc.) : celle qu'il faut pour semer le monstre de l'anneau (Config.Monsters.Kinds[].Need),
+	-- en vert si on l'a, en rouge sinon : le joueur sait tout de suite s'il a le niveau
+	local kind = Config.Monsters.Kinds[index]
+	local need = if kind then kind.Need or 0 else 0
+	if need > 0 then
+		local speed = (player:GetAttribute("JetSpeed") or 0) :: number
+		local ready = speed >= need
+		UIKit.text({
+			Size = UDim2.new(1, 0, 0, 34),
+			Position = UDim2.fromOffset(0, 142),
+			Text = ("RECOMMENDED: %s SPEED"):format(Format.Short(need)) .. (if ready then "" else ("  ·  YOU: %s"):format(Format.Short(speed))),
+			TextColor3 = if ready then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 95, 85),
+			ZIndex = 3,
+			Stroke = 3.5,
+			Parent = box,
+		})
+	end
 	UIKit.sparkles(box, { count = 5, size = 34, z = 4 })
 	UIKit.popIn(box)
-	task.delay(2.6, function()
+	task.delay(3.4, function()
 		if showing ~= token then
 			return
 		end
