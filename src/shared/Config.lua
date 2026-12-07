@@ -1047,6 +1047,9 @@ Config.Sounds = {
 		Choir = { Id = 1841796698, Volume = 0.8 },
 		-- nouveau modèle de jetpack, mutation : petit air montant de 0,7 s (les niveaux ne sonnent plus)
 		LevelUp = { Id = 105193542038988, Volume = 0.3 },
+		-- chaque niveau de jetpack (7 déc., Hud.client) : le même air, plus aigu et plus doux, pour qu'on entende
+		-- la différence avec un nouveau jetpack ; au plus un toutes les 1,5 s
+		LevelTick = { Id = 105193542038988, Volume = 0.2, Pitch = 1.35 },
 		-- cadeau, quête ou achat réclamé : un petit « réussi » de 0,7 s (15 nov. : avant, la même fanfare de
 		-- 8 s que l'éclosion rare, pénible à chaque réclamation). Volume réglé à l'oreille restant à faire.
 		Reward = { Id = 91735091370012, Volume = 0.5 },

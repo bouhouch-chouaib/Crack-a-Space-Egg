@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Device = require(script.Parent:WaitForChild("Device"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 
@@ -30,10 +31,11 @@ local function group(name: string, anchor: Vector2, pos: UDim2, size: UDim2, fac
 	return f
 end
 
--- STATS (en bas à gauche) : le niveau du jetpack et sa barre d'XP au-dessus, l'argent en énorme dessous -------
--- 5 déc. : 20 % plus petit qu'avant, plus discret
-local moneyGroup = group("Money", Vector2.new(0, 1), UDim2.new(0, 18, 1, -18), UDim2.fromOffset(420, 180), 0.8)
-local speedIcon = UIKit.icon("Jetpack", { Size = UDim2.fromOffset(72, 72), Position = UDim2.fromOffset(16, 0), ZIndex = 2, Parent = moneyGroup })
+-- STATS (en bas à gauche) : la Speed du jetpack au-dessus, l'argent en énorme dessous -------
+-- 5 déc. : 20 % plus petit qu'avant, plus discret. 7 déc. : plus de barre du jetpack ici (moins de HUD) ; le
+-- niveau a sa grande barre pendant l'entraînement (trainGroup plus bas).
+local moneyGroup = group("Money", Vector2.new(0, 1), UDim2.new(0, 18, 1, -18), UDim2.fromOffset(420, 160), 0.8)
+local speedIcon = UIKit.icon("Jetpack", { Size = UDim2.fromOffset(56, 56), Position = UDim2.fromOffset(26, -6), ZIndex = 2, Parent = moneyGroup })
 local JET_COLOR = Color3.fromRGB(110, 235, 255)
 local speedText = UIKit.text({
 	Size = UDim2.fromOffset(300, 36),
@@ -44,33 +46,10 @@ local speedText = UIKit.text({
 	Stroke = 3.5,
 	Parent = moneyGroup,
 })
--- Barre du jetpack : le chemin jusqu'au prochain modèle (se remplit dans les souffleries et en vol)
-local xpBar = UIKit.new("Frame", {
-	Name = "JetXPBar",
-	Size = UDim2.fromOffset(270, 22),
-	Position = UDim2.fromOffset(100, 42),
-	BackgroundColor3 = Color3.fromRGB(25, 30, 48),
-	Parent = moneyGroup,
-}, { UIKit.corner(), UIKit.stroke(3) })
-local xpFill = UIKit.new("Frame", {
-	Name = "Fill",
-	Size = UDim2.fromScale(0, 1),
-	BackgroundColor3 = Color3.new(1, 1, 1),
-	Parent = xpBar,
-}, { UIKit.corner(), UIKit.gradient(Color3.fromRGB(150, 245, 255), Color3.fromRGB(40, 150, 255)) })
-local xpText = UIKit.text({
-	Size = UDim2.new(1, -8, 1, -4),
-	Position = UDim2.fromOffset(4, 2),
-	Text = "",
-	TextColor3 = Color3.new(1, 1, 1),
-	Stroke = 2,
-	ZIndex = 3,
-	Parent = xpBar,
-})
-local cashIcon = UIKit.icon("Cash", { Size = UDim2.fromOffset(104, 104), Position = UDim2.fromOffset(0, 72), ZIndex = 2, Parent = moneyGroup })
+local cashIcon = UIKit.icon("Cash", { Size = UDim2.fromOffset(104, 104), Position = UDim2.fromOffset(0, 50), ZIndex = 2, Parent = moneyGroup })
 local moneyText = UIKit.text({
 	Size = UDim2.fromOffset(300, 68),
-	Position = UDim2.fromOffset(104, 82),
+	Position = UDim2.fromOffset(104, 62),
 	Text = "$0",
 	TextColor3 = UIKit.Money,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -79,7 +58,7 @@ local moneyText = UIKit.text({
 })
 local incomeText = UIKit.text({
 	Size = UDim2.fromOffset(200, 26),
-	Position = UDim2.fromOffset(108, 150),
+	Position = UDim2.fromOffset(108, 130),
 	Text = "",
 	TextColor3 = Color3.fromRGB(200, 255, 170),
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -144,7 +123,8 @@ for _, side in ipairs({ 0, 1 }) do
 	table.insert(edges, edge)
 end
 local lastLevelFx = -math.huge
-local function levelUpFx()
+-- newJetpack : ce niveau apporte aussi un nouveau jetpack, dont le son (LevelUp, Audio.client) suffit
+local function levelUpFx(newJetpack: boolean)
 	if os.clock() - lastLevelFx < LEVEL_FX_GAP then
 		return
 	end
@@ -153,7 +133,11 @@ local function levelUpFx()
 		edge.BackgroundTransparency = 0.55
 		TweenService:Create(edge, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
 	end
-	UIKit.bump(if trainGroup.Visible then trainBar else xpBar, 0.12)
+	-- petit son de montée (Config.Sounds.Sfx.LevelTick : l'air du nouveau jetpack, plus aigu et plus doux)
+	if not newJetpack then
+		Sfx.Play("LevelTick")
+	end
+	UIKit.bump(if trainGroup.Visible then trainBar else speedIcon, 0.12)
 	-- pas pendant la présentation d'une créature (HatchCinema tient la caméra)
 	if not player:GetAttribute("HatchCinema") then
 		local cam = workspace.CurrentCamera
@@ -165,9 +149,10 @@ end
 
 -- Vitesse du jetpack : un chiffre « Speed » (l'XP totale du jetpack ; les monstres en demandent un
 -- minimum) qui marche comme l'argent (19 nov.) : il grimpe sans arrêt, avec un « +X » à chaque gain.
--- 7 déc. : la barre montre de nouveau le NIVEAU (« Level 42 », elle repart de zéro à chaque niveau) : un
--- objectif toujours proche, alors qu'un nouveau jetpack est long à avoir. Le palier reste sur la jauge de droite
--- et le nouveau jetpack garde sa grosse fête (« NEW JETPACK! »).
+-- 7 déc. : le NIVEAU est l'objectif (« LEVEL 42 », la barre repart de zéro à chaque niveau), toujours proche
+-- alors qu'un nouveau jetpack est long à avoir ; sa barre ne se montre que pendant l'entraînement, mais chaque
+-- montée de niveau a son effet partout. Le palier reste sur la jauge de droite et le nouveau jetpack garde sa
+-- grosse fête (« NEW JETPACK! »).
 local shownSpeed = -1
 local shownJetTier = 0
 local shownLevel = 0
@@ -188,18 +173,15 @@ local function refreshSpeed()
 	-- niveau et progression dans ce niveau, tirés de l'XP totale
 	local lv, into, need = Config.JetpackLevel(speed)
 	local ratio = if need > 0 then math.clamp(into / need, 0, 1) else 1
-	xpText.Text = ("Level %d"):format(lv)
 	trainText.Text = ("LEVEL %d"):format(lv)
+	local i = Config.JetpackTier(level)
 	if shownLevel > 0 and lv > shownLevel then
 		-- la barre repart de zéro
-		xpFill.Size = UDim2.fromScale(0, 1)
 		trainFill.Size = UDim2.fromScale(0, 1)
-		levelUpFx()
+		levelUpFx(shownJetTier > 0 and i > shownJetTier)
 	end
 	shownLevel = lv
-	TweenService:Create(xpFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
 	TweenService:Create(trainFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
-	local i = Config.JetpackTier(level)
 	if shownJetTier > 0 and i > shownJetTier then
 		UIKit.flyText(moneyGroup, "NEW JETPACK!", UDim2.fromOffset(110, -34), JET_COLOR)
 		UIKit.bump(speedIcon, 0.35)
