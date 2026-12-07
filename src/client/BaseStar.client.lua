@@ -1,5 +1,5 @@
 -- Étoile du propriétaire au-dessus de l'entrée de chaque base (7 déc., demande de Chouaib) : la tête de son
--- avatar Roblox dans un cadre en forme d'étoile, et juste dessous l'argent qu'il gagne par seconde (attribut
+-- avatar Roblox dans un cadre en forme d'étoile, son nom au-dessus (7 déc.), et juste dessous l'argent qu'il gagne par seconde (attribut
 -- Income du joueur, mis à jour à chaque changement). Tous les joueurs voient la même chose sur toutes les bases ;
 -- une base libre n'a pas d'étoile. Images : UIKit.Art.StarFill (fond, teinté ici) et StarFrame (contour sombre et
 -- bord doré), dessinées par un script Python (tools/ui-icons/star_fill.png, star_frame.png).
@@ -20,6 +20,8 @@ local bases = workspace:WaitForChild("Ship"):WaitForChild("Bases")
 local HEIGHT = 22 -- studs au-dessus du sol : au-dessus des noms des créatures, même géantes
 local SIZE = Vector2.new(9, 12) -- studs : étoile de 9 x 9, argent par seconde dessous
 local LIFT = 0.7 -- studs : l'argent par seconde remonte un peu sous la pointe basse de l'étoile
+local NAME_H = 2 -- studs : nom du joueur au-dessus de l'étoile (7 déc.)
+local TOTAL_H = NAME_H + SIZE.Y
 local FILL = Color3.fromRGB(120, 70, 200) -- fond de l'étoile, derrière la tête
 local GREEN = Color3.fromRGB(120, 255, 90)
 -- Avancée vers celui qui regarde (studs, repère de la caméra) : l'étoile reste au même endroit à l'écran mais
@@ -60,15 +62,31 @@ local function makeStar(base: Instance)
 	local bb = new("BillboardGui", {
 		Name = "OwnerStar",
 		Adornee = at,
-		Size = UDim2.fromScale(SIZE.X, SIZE.Y), -- en studs dans le monde
-		StudsOffset = Vector3.new(0, 0, TOWARD_CAMERA),
+		Size = UDim2.fromScale(SIZE.X, TOTAL_H), -- en studs dans le monde
+		-- le nom ajoute NAME_H en haut : on remonte d'autant la moitié pour que l'étoile reste à sa place
+		StudsOffset = Vector3.new(0, NAME_H / 2, TOWARD_CAMERA),
 		LightInfluence = 0,
 		MaxDistance = 260,
 		Enabled = false,
 		Parent = at,
 	})
 	-- l'étoile : fond teinté, tête de l'avatar, cadre doré par-dessus
-	local star = new("Frame", { Name = "Star", Size = UDim2.fromScale(1, SIZE.X / SIZE.Y), BackgroundTransparency = 1, Parent = bb })
+	-- nom du joueur, au-dessus de l'étoile
+	local nameLabel = UIKit.text({
+		Name = "PlayerName",
+		Size = UDim2.fromScale(1.4, NAME_H / TOTAL_H),
+		Position = UDim2.fromScale(-0.2, 0),
+		Text = "",
+		Stroke = 3,
+		Parent = bb,
+	})
+	local star = new("Frame", {
+		Name = "Star",
+		Position = UDim2.fromScale(0, NAME_H / TOTAL_H),
+		Size = UDim2.fromScale(1, SIZE.X / TOTAL_H),
+		BackgroundTransparency = 1,
+		Parent = bb,
+	})
 	local fill = UIKit.icon("StarFill", { Size = UDim2.fromScale(1, 1), ImageColor3 = FILL, ZIndex = 1, Parent = star })
 	new("UIGradient", {
 		Rotation = 90,
@@ -90,8 +108,8 @@ local function makeStar(base: Instance)
 	local income = UIKit.text({
 		Name = "Income",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, (SIZE.X - LIFT) / SIZE.Y),
-		Size = UDim2.fromScale(1, 1 - SIZE.X / SIZE.Y),
+		Position = UDim2.fromScale(0.5, (NAME_H + SIZE.X - LIFT) / TOTAL_H),
+		Size = UDim2.fromScale(1, (SIZE.Y - SIZE.X) / TOTAL_H),
 		Text = "",
 		TextColor3 = GREEN,
 		Stroke = 3,
@@ -108,6 +126,7 @@ local function makeStar(base: Instance)
 		end
 		if owner.UserId ~= shownUser then
 			shownUser = owner.UserId
+			nameLabel.Text = owner.DisplayName
 			-- tête de l'avatar (fond transparent) ; les comptes de test de Studio ont un id négatif
 			head.Image = if owner.UserId > 0
 				then ("rbxthumb://type=AvatarHeadShot&id=%d&w=420&h=420"):format(owner.UserId)

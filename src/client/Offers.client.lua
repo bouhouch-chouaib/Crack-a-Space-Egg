@@ -250,31 +250,7 @@ local function onReward()
 end
 player:GetAttributeChangedSignal("TutorialReward"):Connect(onReward)
 
--- REVENU HORS LIGNE -----------------------------------------------------------------------------------
--- Les créatures ont travaillé pendant l'absence (HatchService, Config.Offline) : l'argent est déjà sur
--- le compte, le panneau le montre une fois à l'arrivée.
-local function awayText(seconds: number): string
-	local h, m = seconds // 3600, (seconds % 3600) // 60
-	return if h > 0 then ("%dh %02dm"):format(h, m) else ("%d min"):format(math.max(1, m))
-end
-local function onOffline()
-	local got = player:GetAttribute("OfflineEarned")
-	local away = player:GetAttribute("OfflineSeconds")
-	if type(got) == "number" and got > 0 then
-		-- réserve pleine : on le dit, pour donner envie de revenir avant
-		local seconds = if type(away) == "number" then away else 0
-		local time = if player:GetAttribute("OfflineFull") then ("MAX %dh"):format(seconds // 3600) else awayText(seconds)
-		table.insert(waiting, {
-			art = "Cash",
-			title = "WELCOME BACK!",
-			text = ("Your pets earned $%s\nwhile you were away (%s)"):format(Format.Short(got), time),
-			button = "AWESOME!",
-			single = true,
-		})
-	end
-end
-player:GetAttributeChangedSignal("OfflineEarned"):Connect(onOffline)
-onOffline()
+-- (7 déc. : le panneau du revenu hors ligne est devenu sa propre fenêtre « Welcome Back! », OfflineUI.client)
 
 task.spawn(function()
 	while true do

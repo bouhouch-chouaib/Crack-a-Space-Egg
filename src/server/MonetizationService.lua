@@ -94,6 +94,10 @@ function MonetizationService.Start()
 			end
 		end
 	end
+	-- « 2X » de la fenêtre Welcome Back : l'argent gagné hors ligne une 2e fois
+	if Config.Offline.Double.Id ~= 0 then
+		HANDLERS[Config.Offline.Double.Id] = HatchService.DoubleOffline
+	end
 	local shop = Config.Shop
 	local minutes = shop.PotionMinutes
 	-- Potions : 15 min de bonus

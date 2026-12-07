@@ -922,11 +922,31 @@ local function payOffline(player: Player)
 		return
 	end
 	d.credits += amount
+	d.offlineDouble = amount -- le bouton « 2X » peut le donner une 2e fois
 	GameService.Sync(player)
 	player:SetAttribute("OfflineSeconds", seconds)
 	-- réserve pleine : le joueur a été absent plus longtemps que ce que les créatures peuvent garder
 	player:SetAttribute("OfflineFull", seconds >= Config.Offline.MaxHours * 3600)
 	player:SetAttribute("OfflineEarned", amount)
+end
+
+-- Produit Robux « 2X » (Config.Offline.Double, 7 déc.) : redonne l'argent du dernier retour hors ligne. S'il n'y a
+-- plus rien à doubler (déjà doublé, ou achat représenté par Roblox plus tard), le joueur reçoit 10 min de revenu
+-- hors ligne : un achat ne doit jamais rien donner.
+function HatchService.DoubleOffline(player: Player): boolean
+	local d = DataService.Get(player)
+	if not d then
+		return false
+	end
+	local amount = d.offlineDouble or 0
+	if amount <= 0 then
+		amount = math.floor(totalIncome(d) * BoostService.IncomeMult(player, true) * Config.Offline.Rate * 600)
+	end
+	d.offlineDouble = 0
+	d.credits += math.max(0, amount)
+	GameService.Sync(player)
+	player:SetAttribute("OfflineDoubled", amount)
+	return true
 end
 
 -- Chaque seconde : les roches grossissent et se fissurent ; à la fin elles éclatent (l'œuf révélé les remplace) ;

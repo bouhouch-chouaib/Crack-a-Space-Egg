@@ -2713,6 +2713,9 @@ Config.Offline = {
 	Rate = 0.4, -- part du revenu en ligne (le revenu d'une heure ÷ 2,5)
 	MaxHours = 6,
 	MinSeconds = 120, -- en dessous, rien (une simple reconnexion)
+	-- 7 déc. : bouton « 2X » de la fenêtre Welcome Back (OfflineUI.client) : produit Robux qui donne une 2e fois
+	-- l'argent gagné hors ligne (HatchService.DoubleOffline)
+	Double = { Id = 3741200117, Price = 39 },
 }
 
 return Config
