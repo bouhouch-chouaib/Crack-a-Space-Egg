@@ -478,8 +478,9 @@ for name, dir in pairs({ Store = -1, Index = 1, Rewards = 0 }) do
 	local b = buttons[name].button
 	local tag = new("Frame", {
 		Name = "PadTag",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, 4, 0.5, 0),
+		-- à droite du bouton, sans le recouvrir (au milieu de son bord, elle cachait la fin de STORE / REWARDS)
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 10, 0.5, 0),
 		Size = UDim2.fromOffset(40, 40),
 		BackgroundColor3 = Color3.fromRGB(30, 32, 46),
 		ZIndex = 6,

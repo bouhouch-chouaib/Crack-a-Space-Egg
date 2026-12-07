@@ -69,7 +69,7 @@ local function place(label: TextLabel)
 	end
 	local b = label.TextBounds
 	local size = label.AbsoluteSize
-	if size.X <= 0 or b.Y <= 0 then
+	if size.X <= 0 or size.Y <= 0 or b.Y <= 0 then
 		return
 	end
 	-- hauteur d'une ligne : le texte est presque toujours sur une ligne
@@ -81,8 +81,10 @@ local function place(label: TextLabel)
 		elseif label.TextYAlignment == Enum.TextYAlignment.Bottom then size.Y - b.Y
 		else (size.Y - b.Y) / 2
 	local s = lineH * SIZE
-	img.Size = UDim2.fromOffset(s, s)
-	img.Position = UDim2.fromOffset(x0 + lineH * PAD_EM * 0.42, top + lineH * 0.5)
+	-- en fraction du label, pas en pixels : TextBounds et AbsoluteSize comptent déjà le UIScale des fenêtres,
+	-- des pixels seraient agrandis une 2e fois (x1,25 sur un écran 1080p ou une télé : l'icône recouvrait le texte)
+	img.Size = UDim2.fromScale(s / size.X, s / size.Y)
+	img.Position = UDim2.fromScale((x0 + lineH * PAD_EM * 0.42) / size.X, (top + lineH * 0.5) / size.Y)
 end
 
 -- Écrit le texte dans le label ; un jeton {Nom} en tête devient une icône
