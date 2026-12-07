@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Avant chaque push : selene sur src/. Des erreurs bloquent le push (les avertissements non).
+# Activé une fois par copie du dépôt : git config core.hooksPath tools/hooks
+# Pour passer outre exceptionnellement : git push --no-verify
+root="$(git rev-parse --show-toplevel)"
+bash "$root/tools/lint.sh"
+code=$?
+if [ $code -eq 1 ]; then
+	echo "Push annulé : selene a trouvé des erreurs dans src/ (corriger dans Studio, ré-exporter, recommencer)." >&2
+	exit 1
+elif [ $code -eq 2 ]; then
+	echo "Attention : selene n'est pas installé ici, le code n'a pas été vérifié." >&2
+fi
+exit 0

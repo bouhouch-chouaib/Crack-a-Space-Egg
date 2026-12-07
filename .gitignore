@@ -12,3 +12,6 @@ desktop.ini
 
 # Captures d'autres jeux, références de style (non versionnées)
 references/
+
+# Bibliothèque Roblox générée par selene (selene generate-roblox-std)
+roblox.yml

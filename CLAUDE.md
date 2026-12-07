@@ -26,13 +26,20 @@ Deux personnes travaillent sur ce jeu en même temps, chacune avec son propre Cl
 Les deux personnes poussent sur `main`, sans branches. À chaque fin de tâche :
 
 1. `git pull --rebase` pour récupérer le travail de l'autre.
-2. Exporter depuis Studio (redemander les scripts modifiés à Ropilot, puis `bash tools/export-scripts.sh`) et vérifier avec `selene src`.
+2. Exporter depuis Studio (redemander les scripts modifiés à Ropilot, puis `bash tools/export-scripts.sh`) et vérifier avec `bash tools/lint.sh` (selene sur `src`).
 3. Commit court et précis (ce qui a changé, pour le joueur), puis `git push`.
 
 - Conflit dans `src/` : ne pas le résoudre à la main. Annuler (`git rebase --abort`), refaire le pull, ré-exporter depuis Studio : Studio a toujours raison.
 - Conflit dans `docs/` ou `tools/` (fichiers écrits à la main) : le résoudre normalement en gardant les deux apports.
 - Jamais de `git push --force` sur `main`.
 - L'export recopie tous les scripts de la place, y compris ceux de l'autre personne. C'est normal : les deux Studio partagent le même code.
+
+## Selene avant chaque push (une fois par PC)
+
+Le hook `tools/hooks/pre-push` lance selene sur `src/` et bloque le push s'il y a des erreurs. Installation :
+
+1. Outils du dépôt (`aftman.toml`) avec Aftman, par exemple sur H: : `AFTMAN_HOME=H:/Jeux_Roblox/aftman aftman install` (`tools/lint.sh` cherche selene dans le PATH, puis dans `H:/Jeux_Roblox/aftman`, puis dans `~/.aftman`).
+2. Activer le hook dans la copie du dépôt : `git config core.hooksPath tools/hooks`.
 
 ## Ajouter Ropilot à Claude Code (une fois par PC)
 
