@@ -1075,7 +1075,7 @@ Config.Sounds = {
 		MonsterRoar = { Id = 9113980319, Volume = 1.8 }, -- réveil
 		-- alarme du joueur poursuivi : une note de klaxon de science-fiction (Pro Sound Effects), jouée deux fois
 		-- coup sur coup (« Wang ! Wang ! », Config.Monsters.Alarm). Niveau efficace de l'enregistrement : 0,09.
-		ChaseAlarm = { Id = 9118805665, Volume = 2.2 },
+		ChaseAlarm = { Id = 9118805665, Volume = 1.7 }, -- 7 déc. : 2,2 avant, un peu trop fort
 		MonsterWarn = { Id = 9118805486, Volume = 1.5 }, -- trop de bruit : il remue
 		MonsterCatch = { Id = 9118612665, Volume = 1, Pitch = 0.7 }, -- il t'attrape
 		Escape = { Id = 71587723216424, Volume = 0.6 }, -- il abandonne : petit « réussi » de 0,9 s
@@ -2636,13 +2636,14 @@ Config.Rewards = {
 	},
 	-- Quêtes : 3 tirées chaque jour dans cette liste (les mêmes pour un joueur toute la journée).
 	-- Goal = nombre à atteindre, ou { min, max } ; IncomeGoal = secondes de revenu de base (quête $).
+	-- 7 déc. : objectifs environ triplés, pour qu'il faille ~15 min pour finir les 3 (avant, quelques minutes)
 	Quests = {
-		{ Kind = "drill", Text = "Drill %d eggs", Goal = { 4, 6 }, Art = "Egg" },
-		{ Kind = "hatch", Text = "Hatch %d eggs", Goal = { 2, 3 }, Art = "Hatch" },
-		{ Kind = "break", Text = "Break %d asteroids", Goal = { 2, 3 }, Art = "Lightning" },
-		{ Kind = "place", Text = "Put %d eggs in your base", Goal = { 2, 4 }, Art = "Home" },
-		{ Kind = "tunnel", Text = "Train %d s in your wind tunnel", Goal = { 90, 150 }, Art = "WindTunnel" },
-		{ Kind = "income", Text = "Earn %s from your pets", IncomeGoal = 600, Art = "Cash" },
+		{ Kind = "drill", Text = "Drill %d eggs", Goal = { 12, 16 }, Art = "Egg" },
+		{ Kind = "hatch", Text = "Hatch %d eggs", Goal = { 6, 8 }, Art = "Hatch" },
+		{ Kind = "break", Text = "Break %d asteroids", Goal = { 6, 8 }, Art = "Lightning" },
+		{ Kind = "place", Text = "Put %d eggs in your base", Goal = { 6, 9 }, Art = "Home" },
+		{ Kind = "tunnel", Text = "Train %d s in your wind tunnel", Goal = { 270, 330 }, Art = "WindTunnel" },
+		{ Kind = "income", Text = "Earn %s from your pets", IncomeGoal = 1800, Art = "Cash" },
 	},
 	QuestReward = { Money = 600 }, -- 3K $ dans l'anneau 1
 	AllQuestsReward = { Egg = "ring" }, -- en plus, à la 3e quête réclamée : un œuf (2 déc. ; avant : x2 Luck 15 min)
