@@ -203,6 +203,7 @@ UIKit.TrailArt = {
 	"rbxassetid://109232054585637", -- Mushroom
 	"rbxassetid://113831823520314", -- Jade
 	"rbxassetid://132872916046698", -- Phantom
+	"rbxassetid://73716498386692", -- Galaxy : traînée finale (Config.FinalTrail, numéro 15), toutes les créatures trouvées
 }
 
 -- THÈME ------------------------------------------------------------------
