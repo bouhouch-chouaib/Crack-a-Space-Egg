@@ -1626,9 +1626,9 @@ Config.Shop = {
 	ServerBoosts = {
 		Minutes = 10,
 		List = {
-			{ Key = "Luck", Name = "x2 Luck", Art = "PotionLuck", Color = Color3.fromRGB(80, 200, 60), Id = 0, Price = 99 },
-			{ Key = "JetXP", Name = "x2 XP", Art = "PotionSuit", Color = Color3.fromRGB(40, 160, 240), Id = 0, Price = 99 },
-			{ Key = "Money", Name = "x2 Money", Art = "PotionMoney", Color = Color3.fromRGB(240, 170, 30), Id = 0, Price = 99 },
+			{ Key = "Luck", Name = "x2 Luck", Art = "PotionLuck", Color = Color3.fromRGB(80, 200, 60), Id = 3741064684, Price = 99 },
+			{ Key = "JetXP", Name = "x2 XP", Art = "PotionSuit", Color = Color3.fromRGB(40, 160, 240), Id = 3741064737, Price = 99 },
+			{ Key = "Money", Name = "x2 Money", Art = "PotionMoney", Color = Color3.fromRGB(240, 170, 30), Id = 3741064748, Price = 99 },
 		},
 	},
 	-- Boost gratuit contre une pub récompensée
