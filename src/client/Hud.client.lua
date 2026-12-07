@@ -83,6 +83,17 @@ local trainFill = UIKit.new("Frame", {
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	Parent = trainBar,
 }, { UIKit.corner(), UIKit.gradient(Color3.fromRGB(150, 245, 255), Color3.fromRGB(40, 150, 255)) })
+-- XP faite dans ce niveau / XP du niveau, en blanc par-dessus la barre (7 déc.)
+local trainXP = UIKit.text({
+	Name = "XP",
+	Size = UDim2.new(1, -20, 1, -8),
+	Position = UDim2.fromOffset(10, 4),
+	Text = "",
+	TextColor3 = Color3.new(1, 1, 1),
+	ZIndex = 3,
+	Stroke = 3,
+	Parent = trainBar,
+})
 local function refreshTraining()
 	trainGroup.Visible = player:GetAttribute("InTunnel") == true
 end
@@ -167,6 +178,7 @@ local function refreshSpeed()
 	local lv, into, need = Config.JetpackLevel(speed)
 	local ratio = if need > 0 then math.clamp(into / need, 0, 1) else 1
 	trainText.Text = ("LEVEL %d"):format(lv)
+	trainXP.Text = ("%s / %s XP"):format(Format.Short(math.floor(into)), Format.Short(need))
 	local i = Config.JetpackTier(level)
 	if shownLevel > 0 and lv > shownLevel then
 		-- la barre repart de zéro

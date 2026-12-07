@@ -682,13 +682,19 @@ Config.Jetpack = {
 	XPStep = 5,
 	XPEvery = 10,
 	XPStepGrowth = 1.4,
+	-- 7 déc. (Chouaib) : les 100 premiers niveaux étaient trop longs (6 à 12 min de vol pour le niveau 10).
+	-- L'XP d'un niveau est multipliée par Min au niveau 1, puis ce facteur remonte (courbe en x^Power) jusqu'à 1
+	-- au niveau Until : quelques secondes par niveau au début, de plus en plus long, rien ne change après Until.
+	-- Les paliers ci-dessous ont été décalés pour rester à la même XP totale : les anneaux arrivent au même moment.
+	XPEarly = { Min = 0.12, Until = 220, Power = 2 },
 	FlightXP = 1, -- XP par seconde de vol réel (poussée ou plané, hors soufflerie)
 	-- Paliers de jetpack : un modèle de plus en plus impressionnant (Assets.Jetpacks.<Model>) et une
 	-- jauge de carburant de plus en plus stylée (Hud). Reach = portée d'un vol à ce niveau (studs, d'un
 	-- bord à l'autre, en poussant tout le carburant) ; entre deux paliers elle monte petit à petit.
 	-- Le vide entre l'anneau k-1 et l'anneau k fait 55 × 1,22^(k-2) studs : le palier k le franchit
 	-- avec 15 % de marge (le palier 1 ne quitte pas l'anneau 1). Sauf les deux premiers (Config.Map.FirstGaps,
-	-- 5 déc.) : franchis aux niveaux 10 et 22, avant les paliers 2 et 3.
+	-- 5 déc.) : franchis vers les niveaux 10 et 22 de l'ancienne courbe (24 et 49 depuis le 7 déc.), avant les paliers 2 et 3.
+	-- 7 déc. : paliers 2 à 6 décalés (avant 18, 65, 120, 195, 270) pour rester à la même XP totale avec XPEarly.
 	-- Level : réglé avec tools/eco-sim.luau. Joueur qui passe 40 % de son temps en soufflerie : anneau 2
 	-- vers 12 min, 3 vers 40 min, 4 vers 2 h, 5 vers 5 h, 6 vers 12 h, 7 vers 30 h (on franchit un vide
 	-- un peu avant le niveau du palier, la portée montant entre deux paliers).
@@ -696,11 +702,11 @@ Config.Jetpack = {
 	-- arrivait vers 330 h ; il arrive maintenant vers 42 h, avec la dernière foreuse (simulateur, 40 % en soufflerie).
 	Tiers = {
 		{ Level = 1, Name = "Rusty Starter", Model = "Jet1", Reach = 44, Color = Color3.fromRGB(205, 130, 80) },
-		{ Level = 18, Name = "Scout Booster", Model = "Jet2", Reach = 63, Color = Color3.fromRGB(90, 190, 255) },
-		{ Level = 65, Name = "Comet Pack", Model = "Jet3", Reach = 77, Color = Color3.fromRGB(150, 235, 255) },
-		{ Level = 120, Name = "Blaze Thruster", Model = "Jet4", Reach = 94, Color = Color3.fromRGB(255, 120, 40) },
-		{ Level = 195, Name = "Nebula Wings", Model = "Jet5", Reach = 115, Color = Color3.fromRGB(190, 100, 255) },
-		{ Level = 270, Name = "Rift Striker", Model = "Jet6", Reach = 140, Color = Color3.fromRGB(60, 240, 230) },
+		{ Level = 44, Name = "Scout Booster", Model = "Jet2", Reach = 63, Color = Color3.fromRGB(90, 190, 255) },
+		{ Level = 101, Name = "Comet Pack", Model = "Jet3", Reach = 77, Color = Color3.fromRGB(150, 235, 255) },
+		{ Level = 147, Name = "Blaze Thruster", Model = "Jet4", Reach = 94, Color = Color3.fromRGB(255, 120, 40) },
+		{ Level = 206, Name = "Nebula Wings", Model = "Jet5", Reach = 115, Color = Color3.fromRGB(190, 100, 255) },
+		{ Level = 271, Name = "Rift Striker", Model = "Jet6", Reach = 140, Color = Color3.fromRGB(60, 240, 230) },
 		{ Level = 362, Name = "Nova Titan", Model = "Jet7", Reach = 171, Color = Color3.fromRGB(255, 200, 60) },
 		{ Level = 412, Name = "Supernova X", Model = "Jet8", Reach = 200, Color = Color3.fromRGB(255, 120, 220) },
 		{ Level = 465, Name = "Storm Breaker", Model = "Jet9", Reach = 255, Color = Color3.fromRGB(255, 225, 90) },
@@ -801,13 +807,18 @@ end
 
 -- Table de la courbe d'XP, remplie au fur et à mesure : xpNeed[L] = XP du niveau L au niveau L+1,
 -- xpTotal[L] = XP totale pour arriver au niveau L (xpTotal[1] = 0)
+local rawNeed: { number } = {} -- courbe d'avant le 7 déc. (sans le facteur des premiers niveaux)
 local xpNeed: { number } = {}
 local xpTotal: { number } = { 0 }
 local function fillXP(level: number)
 	local j = Config.Jetpack
+	local early = j.XPEarly
 	for l = #xpNeed + 1, level do
 		local step = j.XPStep * j.XPStepGrowth ^ ((l - 2) // j.XPEvery)
-		xpNeed[l] = if l == 1 then j.XPBase else math.floor(xpNeed[l - 1] + step + 0.5)
+		rawNeed[l] = if l == 1 then j.XPBase else math.floor(rawNeed[l - 1] + step + 0.5)
+		local x = math.min(1, (l - 1) / early.Until)
+		local f = early.Min + (1 - early.Min) * x ^ early.Power
+		xpNeed[l] = math.max(1, math.floor(rawNeed[l] * f + 0.5), xpNeed[l - 1] or 0)
 		xpTotal[l + 1] = xpTotal[l] + xpNeed[l]
 	end
 end
