@@ -364,6 +364,8 @@ refresh = function()
 		UIKit.recolor(grad, if name == filter then "Purple" else "Grey")
 	end
 	counter.Text = ("Bag %d/%d · Base %d"):format(#data.bag, data.max or C.InventoryMax, #data.base)
+	-- 7 déc. : la liste reste où on la regarde (avant, refaire les cartes à chaque sélection la remontait en haut)
+	local scroll = body.CanvasPosition
 	for _, ch in ipairs(grid:GetChildren()) do
 		if ch:IsA("GuiObject") then
 			ch:Destroy()
@@ -382,6 +384,10 @@ refresh = function()
 		empty.LayoutOrder = 1
 	end
 	buildActions()
+	body.CanvasPosition = scroll
+	task.defer(function()
+		body.CanvasPosition = scroll -- une fois la taille de la liste recalculée
+	end)
 end
 
 local TITLES = { bag = "CREATURES", sell = "TRADING POST" }
@@ -396,6 +402,10 @@ local function open(newMode: string)
 	end
 	call("list")
 	refresh()
+	body.CanvasPosition = Vector2.zero -- à l'ouverture, la liste part du haut
+	task.defer(function()
+		body.CanvasPosition = Vector2.zero
+	end)
 	W.open()
 end
 
