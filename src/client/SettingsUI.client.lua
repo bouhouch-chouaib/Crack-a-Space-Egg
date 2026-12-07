@@ -1,5 +1,6 @@
--- Fenêtre des réglages (7 déc., demande de Chouaib) : un petit engrenage en haut à droite, dans la barre de
--- Roblox (GuiService.TopbarInset : à gauche des boutons de Roblox), ouvre la fenêtre (aussi UIKit.Open "Settings").
+-- Fenêtre des réglages (7 déc., demande de Chouaib) : un engrenage en haut à gauche, dans la barre de Roblox, juste
+-- après ses boutons (GuiService.TopbarInset) et dans leur style (rond noir transparent, icône blanche de Roblox),
+-- ouvre la fenêtre (aussi UIKit.Open "Settings").
 --   Music, Sound effects : curseurs de 0 à 100 % (glisser sur la barre, ou les boutons - et + à la manette)
 --   Hide other players' creatures, All creatures same size : ON / OFF
 -- Les valeurs et leur sauvegarde sont dans client/Settings (SettingsService côté serveur).
@@ -210,7 +211,10 @@ slider(2, "Sound effects", "Sfx", "Pop")
 toggle(3, "Hide other players' creatures", "HideOthers")
 toggle(4, "All creatures same size", "NormalSize")
 
--- Engrenage en haut à droite -------------------------------------------------------------------
+-- Engrenage en haut à gauche, dans le style des boutons de la barre de Roblox ---------------------------
+
+local GEAR_ICON = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab@2x.png" -- engrenage blanc de Roblox
+local GEAR_BG = 0.3 -- transparence du rond, comme les boutons de Roblox (un peu moins au survol)
 
 local gearGui = new("ScreenGui", {
 	Name = "SettingsButton",
@@ -219,19 +223,48 @@ local gearGui = new("ScreenGui", {
 	DisplayOrder = 5,
 	Parent = player:WaitForChild("PlayerGui"),
 })
-local gear = UIKit.roundButton({ name = "Gear", art = "Settings", color = "Dark", size = 44, parent = gearGui })
+local gear = new("ImageButton", {
+	Name = "Gear",
+	Size = UDim2.fromOffset(44, 44),
+	BackgroundColor3 = Color3.new(0, 0, 0),
+	BackgroundTransparency = GEAR_BG,
+	AutoButtonColor = false,
+	Image = "",
+	Parent = gearGui,
+}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+local gearIcon = new("ImageLabel", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.6, 0.6),
+	BackgroundTransparency = 1,
+	Image = GEAR_ICON,
+	Parent = gear,
+})
+gear.MouseEnter:Connect(function()
+	gear.BackgroundTransparency = GEAR_BG - 0.15
+end)
+gear.MouseLeave:Connect(function()
+	gear.BackgroundTransparency = GEAR_BG
+end)
+gear.MouseButton1Down:Connect(function()
+	gearIcon.Size = UDim2.fromScale(0.52, 0.52)
+end)
+gear.MouseButton1Up:Connect(function()
+	gearIcon.Size = UDim2.fromScale(0.6, 0.6)
+end)
 
--- dans la barre de Roblox, collé à droite de la place laissée au jeu (sinon : coin en haut à droite)
+-- juste à droite des boutons de Roblox (en haut à gauche), centré dans la barre ; il suit la barre quand elle
+-- change de largeur (chat ouvert, etc.). Sans barre : coin en haut à gauche.
 local function place()
 	local inset = GuiService.TopbarInset
 	local h = inset.Height
 	if inset.Width > 0 and h > 0 then
-		local s = math.floor(h - 8)
+		local s = math.min(44, math.floor(h - 8))
 		gear.Size = UDim2.fromOffset(s, s)
-		gear.Position = UDim2.fromOffset(inset.Max.X - s - 6, inset.Min.Y + (h - s) / 2)
+		gear.Position = UDim2.fromOffset(inset.Min.X + 4, inset.Min.Y + math.floor((h - s) / 2))
 	else
 		gear.Size = UDim2.fromOffset(44, 44)
-		gear.Position = UDim2.new(1, -56, 0, 8)
+		gear.Position = UDim2.fromOffset(12, 8)
 	end
 end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
