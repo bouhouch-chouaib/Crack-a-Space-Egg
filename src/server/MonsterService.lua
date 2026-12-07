@@ -18,6 +18,8 @@
 -- Tutoriel (Config.Guide.SafeUntil) : pendant le tout premier trajet d'un nouveau joueur, il poursuit sans rattraper.
 -- Chaque fois qu'un joueur prend un œuf (foré, ou repris après une prise), le monstre de l'anneau le poursuit :
 -- il n'y a plus de temps de répit entre deux poursuites (30 nov.).
+-- 7 déc. : un joueur qui lâche son œuf (GearService) n'a plus rien à voler : le monstre arrête la poursuite et
+-- rentre (MonsterService.StopChase, Reason = dropped).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -268,7 +270,7 @@ end
 
 -- Fin de poursuite : le joueur est libéré, le monstre retourne se promener
 -- reason : line (le joueur a passé la ligne rouge de la cour, il s'écrase sur la barrière), caught,
--- lost (temps écoulé, joueur parti)
+-- lost (temps écoulé, joueur parti), dropped (le joueur a lâché son œuf)
 local function release(m: Monster, reason: string)
 	local player = m.target
 	m.target = nil
@@ -319,6 +321,18 @@ function MonsterService.Alert(player: Player, ring: number): boolean
 	player:SetAttribute("Chased", m.endsAt)
 	-- pas de message : le bandeau RUN HOME et le rugissement suffisent (MonsterFx.client)
 	return true
+end
+
+-- Le joueur a lâché son œuf (GearService) : le monstre qui le poursuit abandonne et rentre à son anneau.
+-- Renvoie vrai si une poursuite a été arrêtée.
+function MonsterService.StopChase(player: Player): boolean
+	for _, m in pairs(monsters) do
+		if m.state == "Chase" and m.target == player then
+			release(m, "dropped")
+			return true
+		end
+	end
+	return false
 end
 
 -- Coup de batte : assomme les monstres à portée. Renvoie le nom du monstre touché, sinon nil.

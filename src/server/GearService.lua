@@ -16,6 +16,7 @@ local DataService = require(script.Parent.DataService)
 local GameService = require(script.Parent.GameService)
 local BoostService = require(script.Parent.BoostService)
 local CarryService = require(script.Parent.CarryService)
+local MonsterService = require(script.Parent.MonsterService)
 local Tracking = require(script.Parent.Tracking)
 
 local G = Config.Gear
@@ -92,7 +93,8 @@ local function clear(character: Model, name: string)
 	end
 end
 
--- Lâcher la roche portée : elle tombe dans le vide, la soute est vidée (jamais pendant le tutoriel)
+-- Lâcher la roche portée : elle tombe dans le vide, la soute est vidée (jamais pendant le tutoriel).
+-- 7 déc. : plus rien à voler, le monstre qui le poursuivait abandonne (MonsterService.StopChase).
 local function dropEgg(player: Player)
 	local d = DataService.Get(player)
 	if not d or #d.cargo == 0 or (d.guide or 0) < Config.Guide.Steps then
@@ -101,6 +103,7 @@ local function dropEgg(player: Player)
 	CarryService.Drop(player)
 	d.cargo = {}
 	GameService.Sync(player)
+	MonsterService.StopChase(player)
 	Tracking.Event(player, "EggDropped")
 end
 
