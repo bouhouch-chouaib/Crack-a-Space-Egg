@@ -253,15 +253,19 @@ gear.MouseButton1Up:Connect(function()
 	gearIcon.Size = UDim2.fromScale(0.6, 0.6)
 end)
 
--- juste à droite des boutons de Roblox (en haut à gauche), centré dans la barre ; il suit la barre quand elle
+-- juste à droite des boutons de Roblox (en haut à gauche), aligné sur eux ; il suit la barre quand elle
 -- change de largeur (chat ouvert, etc.). Sans barre : coin en haut à gauche.
+-- Mesuré dans CoreGui (TopBarApp) : les boutons de Roblox font 44 px, posés 2 px au-dessus du bas de la barre
+-- (12 px sous le haut de l'écran pour une barre de 58), avec 8 px entre eux.
+local ROBLOX_GAP = 8
+local ROBLOX_BOTTOM = 2
 local function place()
 	local inset = GuiService.TopbarInset
 	local h = inset.Height
 	if inset.Width > 0 and h > 0 then
-		local s = math.min(44, math.floor(h - 8))
+		local s = math.min(44, math.floor(h - ROBLOX_BOTTOM))
 		gear.Size = UDim2.fromOffset(s, s)
-		gear.Position = UDim2.fromOffset(inset.Min.X + 4, inset.Min.Y + math.floor((h - s) / 2))
+		gear.Position = UDim2.fromOffset(inset.Min.X + ROBLOX_GAP, inset.Min.Y + h - s - ROBLOX_BOTTOM)
 	else
 		gear.Size = UDim2.fromOffset(44, 44)
 		gear.Position = UDim2.fromOffset(12, 8)
