@@ -351,15 +351,29 @@ function UIKit.bump(g: GuiObject, amount: number?)
 	tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 end
 
--- Tremblement (soute pleine, erreur)
+-- Tremblement (soute pleine, erreur). 7 déc. : l'angle de départ est gardé tant que ça tremble ; avant, un
+-- 2e tremblement pendant le 1er partait d'un angle penché, et à force de cliquer le texte restait de travers.
+local shaking: { [GuiObject]: { base: number, run: number } } = {}
 function UIKit.shake(g: GuiObject)
-	local base = g.Rotation
+	local s = shaking[g]
+	if not s then
+		s = { base = g.Rotation, run = 0 }
+		shaking[g] = s
+	end
+	s.run += 1
+	local run = s.run
 	task.spawn(function()
 		for _, r in ipairs({ -6, 6, -4, 4, -2, 0 }) do
-			g.Rotation = base + r
+			if s.run ~= run then
+				return -- un tremblement plus récent a pris la main
+			end
+			g.Rotation = s.base + r
 			task.wait(0.04)
 		end
-		g.Rotation = base
+		if s.run == run then
+			g.Rotation = s.base
+			shaking[g] = nil
+		end
 	end)
 end
 

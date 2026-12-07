@@ -95,9 +95,19 @@ end
 
 -- Lâcher la roche portée : elle tombe dans le vide, la soute est vidée (jamais pendant le tutoriel).
 -- 7 déc. : plus rien à voler, le monstre qui le poursuivait abandonne (MonsterService.StopChase).
+-- 7 déc. : dans la base, la roche passe de la soute aux mains (d.ready) ; on peut aussi lâcher celle-là (sinon,
+-- base pleine, on restait coincé avec) : elle disparaît, la suivante prend sa place (HatchService.UpdateHeld).
 local function dropEgg(player: Player)
 	local d = DataService.Get(player)
-	if not d or #d.cargo == 0 or (d.guide or 0) < Config.Guide.Steps then
+	if not d or (d.guide or 0) < Config.Guide.Steps then
+		return
+	end
+	if #d.cargo == 0 then
+		if #d.ready > 0 then
+			table.remove(d.ready, 1)
+			GameService.Sync(player)
+			Tracking.Event(player, "EggDropped")
+		end
 		return
 	end
 	CarryService.Drop(player)

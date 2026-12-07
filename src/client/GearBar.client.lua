@@ -569,7 +569,9 @@ local dropStart: number? = nil
 
 local function canDrop(): boolean
 	local step = player:GetAttribute("GuideStep")
-	return ((player:GetAttribute("Cargo") or 0) :: number) > 0 and not player:GetAttribute("HeldEgg") and type(step) == "number" and step >= Config.Guide.Steps
+	-- roche de la soute, ou roche dans les mains dans la base (7 déc. : base pleine, on restait coincé avec)
+	local carrying = ((player:GetAttribute("Cargo") or 0) :: number) > 0 or player:GetAttribute("HeldEgg") ~= nil
+	return carrying and type(step) == "number" and step >= Config.Guide.Steps
 end
 dropButton.MouseButton1Down:Connect(function()
 	dropStart = os.clock()
