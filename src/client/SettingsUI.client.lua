@@ -3,7 +3,10 @@
 --   Music, Sound effects : curseurs de 0 à 100 % (glisser sur la barre, ou les boutons - et + à la manette)
 --   Hide other players' creatures, All creatures same size : ON / OFF
 -- Les valeurs et leur sauvegarde sont dans client/Settings (SettingsService côté serveur).
+-- Manette : la touche Select (Device.Pad.Settings : View sur Xbox, pavé tactile sur PlayStation) ouvre et ferme
+-- la fenêtre ; son nom est écrit sous l'engrenage tant qu'on joue à la manette.
 
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -11,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Settings = require(script.Parent:WaitForChild("Settings"))
+local Device = require(script.Parent:WaitForChild("Device"))
 
 local player = Players.LocalPlayer
 local new = UIKit.new
@@ -223,13 +227,39 @@ end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
 place()
 
-gear.MouseButton1Click:Connect(function()
+-- nom de la touche de la manette, sous l'engrenage
+local padTag = UIKit.text({
+	Name = "PadTag",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Size = UDim2.fromOffset(70, 22),
+	Position = UDim2.new(0.5, 0, 1, 4),
+	Text = Device.PadName(Device.Pad.Settings),
+	ZIndex = 3,
+	Stroke = 2.5,
+	Visible = false,
+	Parent = gear,
+})
+local function showPad()
+	padTag.Text = Device.PadName(Device.Pad.Settings)
+	padTag.Visible = Device.IsGamepad()
+end
+Device.Changed:Connect(showPad)
+showPad()
+
+local function toggleWindow()
 	if win.isOpen() then
 		win.close()
 	else
 		win.open()
 	end
-end)
+end
+gear.MouseButton1Click:Connect(toggleWindow)
+ContextActionService:BindActionAtPriority("PadSettings", function(_, state: Enum.UserInputState)
+	if state == Enum.UserInputState.Begin then
+		toggleWindow()
+	end
+	return Enum.ContextActionResult.Sink
+end, false, 3000, Device.Pad.Settings)
 
 UIKit.Open.Event:Connect(function(what: string)
 	if what == "Settings" then

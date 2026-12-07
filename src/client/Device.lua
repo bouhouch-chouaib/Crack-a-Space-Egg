@@ -21,6 +21,7 @@ Device.Pad = {
 	Index = Enum.KeyCode.DPadRight,
 	Rewards = Enum.KeyCode.DPadUp,
 	Drop = Enum.KeyCode.DPadDown, -- maintenir : lâcher la roche portée (GearBar.client)
+	Settings = Enum.KeyCode.ButtonSelect, -- ouvrir / fermer les réglages (SettingsUI.client) : View, ou pavé tactile sur PlayStation
 }
 
 local GAMEPADS = {
@@ -101,6 +102,7 @@ local PAD_NAMES = {
 	[Enum.KeyCode.ButtonY] = "Y",
 	[Enum.KeyCode.DPadLeft] = "D-pad ←",
 	[Enum.KeyCode.DPadRight] = "D-pad →",
+	[Enum.KeyCode.ButtonSelect] = "View",
 }
 function Device.PadName(key: Enum.KeyCode): string
 	-- le nom affiché par Roblox suit la manette branchée (PlayStation, Xbox) quand il le connaît
