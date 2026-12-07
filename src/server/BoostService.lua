@@ -4,6 +4,8 @@
 -- Publié sur le joueur (pour l'affichage) :
 --   Pass_<Clé> = true            passe possédé (Config.Shop.Passes)
 --   Boost_<Clé> = os.time() fin  potion active (Config.Shop.Potions)
+-- 7 déc. : boosts de serveur (Config.Shop.ServerBoosts) : un joueur les achète, tout le serveur en profite
+-- (x2, cumulé avec les potions). Publiés sur ReplicatedStorage : ServerBoost_<Clé> = os.time() de fin.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -12,6 +14,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local AnnounceService = require(script.Parent.AnnounceService)
 local DataService = require(script.Parent.DataService)
 
 local SHOP = Config.Shop
@@ -93,6 +96,34 @@ local function publishBoosts(player: Player)
 	end
 end
 
+-- BOOSTS DE SERVEUR -------------------------------------------------------------------
+-- Gardés seulement sur ce serveur (un serveur qui ferme les perd, comme dans les autres jeux)
+
+local serverEnds: { [string]: number } = {}
+
+function BoostService.ServerActive(key: string): boolean
+	return (serverEnds[key] or 0) > os.time()
+end
+
+-- Un joueur achète un boost pour tout le serveur : x2 pendant `minutes` (ajoutées à la fin s'il est déjà
+-- actif), et un bandeau en haut de l'écran chez tout le monde dit qui l'a acheté (AnnounceService)
+function BoostService.AddServer(key: string, minutes: number, buyer: Player?): boolean
+	local def
+	for _, b in ipairs(SHOP.ServerBoosts.List) do
+		if b.Key == key then
+			def = b
+		end
+	end
+	if not def then
+		return false
+	end
+	serverEnds[key] = math.max(os.time(), serverEnds[key] or 0) + minutes * 60
+	ReplicatedStorage:SetAttribute("ServerBoost_" .. key, serverEnds[key])
+	local who = if buyer then buyer.DisplayName else "Someone"
+	AnnounceService.Send(nil, 2, ("%s bought %s for the whole server!"):format(who, def.Name), def.Color, def.Art)
+	return true
+end
+
 -- MULTIPLICATEURS ---------------------------------------------------------------------
 
 -- Revenus des créatures. permanent = true : sans la potion (revenu hors ligne, HatchService)
@@ -107,6 +138,9 @@ function BoostService.IncomeMult(player: Player, permanent: boolean?): number
 	if not permanent and BoostService.Active(player, "Money") then
 		m *= 2
 	end
+	if not permanent and BoostService.ServerActive("Money") then
+		m *= 2
+	end
 	-- reliques trouvées : +5 % chacune, pour toujours (Config.Relics)
 	local d = DataService.Get(player)
 	-- mondes complétés dans l'Index : leurs bonus d'argent (Config.IndexBonus)
@@ -117,6 +151,9 @@ end
 function BoostService.LuckMult(d): number
 	local t = d and d.boosts and d.boosts.Luck
 	local m = if t and t > os.time() then 2 else 1
+	if BoostService.ServerActive("Luck") then
+		m *= 2
+	end
 	-- mondes complétés dans l'Index : leurs bonus de chance (Config.IndexBonus)
 	local index = Config.IndexBonusTotal(d and d.indexClaimed, "Luck")
 	-- membre du groupe Roblox du jeu : +10 % (RewardService)
@@ -131,6 +168,9 @@ function BoostService.JetXPMult(player: Player): number
 		m *= FX.JetXP2x
 	end
 	if BoostService.Active(player, "JetXP") then
+		m *= 2
+	end
+	if BoostService.ServerActive("JetXP") then
 		m *= 2
 	end
 	-- reliques trouvées : +5 % chacune, pour toujours (Config.Relics)
@@ -171,6 +211,13 @@ function BoostService.Start()
 		for _, pass in ipairs(SHOP.Passes) do
 			if pass.Id == passId then
 				setPass(player, pass.Key)
+				-- classement des Robux dépensés : le prix réel du passe sur Roblox, sinon celui de Config
+				local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, passId, Enum.InfoType.GamePass)
+				local price = if ok and info and tonumber(info.PriceInRobux) then tonumber(info.PriceInRobux) else pass.Price
+				local d = DataService.Get(player)
+				if d and price then
+					d.stats.robux = (d.stats.robux or 0) + price
+				end
 			end
 		end
 	end)
@@ -181,6 +228,8 @@ function BoostService.Start()
 		bf.OnInvoke = function(cmd: string, player: Player, key: string?)
 			if cmd == "potion" and key then
 				BoostService.Add(player, key, Config.Shop.PotionMinutes)
+			elseif cmd == "server" and key then
+				BoostService.AddServer(key, Config.Shop.ServerBoosts.Minutes, player)
 			elseif cmd == "pass" and key then
 				setPass(player, key)
 			end
@@ -190,12 +239,18 @@ function BoostService.Start()
 		end
 		bf.Parent = ServerStorage
 	end
-	-- les potions expirent : on retire l'attribut
+	-- les potions et les boosts de serveur expirent : on retire l'attribut
 	task.spawn(function()
 		while true do
 			task.wait(5)
 			for _, player in ipairs(Players:GetPlayers()) do
 				publishBoosts(player)
+			end
+			for key, t in pairs(serverEnds) do
+				if t <= os.time() then
+					serverEnds[key] = nil
+					ReplicatedStorage:SetAttribute("ServerBoost_" .. key, nil)
+				end
 			end
 		end
 	end)

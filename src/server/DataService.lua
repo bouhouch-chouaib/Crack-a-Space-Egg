@@ -87,7 +87,8 @@ local function default()
 		relicsFound = {}, -- ["clé"] = true : reliques trouvées (RelicService) : chacune donne son bonus pour toujours
 		lastSeen = 0, -- os.time() de la dernière sauvegarde : sert au revenu hors ligne (HatchService)
 		offlineDue = 0, -- secondes hors ligne pas encore payées (créditées quelques secondes après l'arrivée)
-		stats = { hatched = 0, best = 0, sessions = 0, seconds = 0 }, -- sessions : parties jouées ; seconds : temps de jeu total
+		-- sessions : parties jouées ; seconds : temps de jeu total ; robux : Robux dépensés dans le jeu (classement)
+		stats = { hatched = 0, best = 0, sessions = 0, seconds = 0, robux = 0 },
 		receipts = {}, -- derniers achats Robux déjà donnés (PurchaseId) : jamais deux fois le même (MonetizationService)
 		session = nil, -- verrou du serveur qui tient la partie : { job = JobId, at = os.time() } (voir l'en-tête)
 	}

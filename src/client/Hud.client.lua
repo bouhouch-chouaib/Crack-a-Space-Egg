@@ -265,7 +265,7 @@ local function placeBoosts()
 	end
 	boostGroup.Position = UDim2.new(1, x, 1, -18)
 end
-local boostCards: { [string]: { frame: Frame, time: TextLabel } } = {}
+local boostCards: { [string]: { frame: Frame, time: TextLabel, server: boolean? } } = {}
 for i, potion in ipairs(Config.Shop.Potions) do
 	do
 		local f = new("Frame", { Name = potion.Key, Size = UDim2.fromOffset(70, 84), BackgroundTransparency = 1, LayoutOrder = i, Visible = false, Parent = boostGroup })
@@ -276,12 +276,25 @@ for i, potion in ipairs(Config.Shop.Potions) do
 		boostCards[potion.Key] = { frame = f, time = t }
 	end
 end
+-- 7 déc. : boosts de serveur (Config.Shop.ServerBoosts) : même icône, petit « SERVER » violet au-dessus,
+-- temps restant lu sur ReplicatedStorage (ServerBoost_<Clé>)
+for i, boost in ipairs(Config.Shop.ServerBoosts.List) do
+	local f = new("Frame", { Name = "Server" .. boost.Key, Size = UDim2.fromOffset(70, 84), BackgroundTransparency = 1, LayoutOrder = 10 + i, Visible = false, Parent = boostGroup })
+	local icon = UIKit.icon(boost.Art, { Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(4, 0), Parent = f })
+	UIKit.float(icon, 3, 4, 1.4, i + 3)
+	UIKit.glow(f, { color = Color3.fromRGB(200, 150, 255), size = 80, transparency = 0.5, position = UDim2.fromOffset(35, 31), z = 0, pulse = 1.5 })
+	UIKit.text({ Size = UDim2.fromOffset(70, 18), Position = UDim2.fromOffset(0, -6), Text = "SERVER", TextColor3 = Color3.fromRGB(215, 175, 255), Stroke = 2.5, Parent = f })
+	local t = UIKit.text({ Size = UDim2.fromOffset(70, 24), Position = UDim2.fromOffset(0, 60), Text = "", Stroke = 2.5, Parent = f })
+	boostCards[boost.Key .. "@server"] = { frame = f, time = t, server = true }
+end
 task.spawn(function()
 	while true do
 		placeBoosts() -- l'appareil, la taille de l'écran et les boutons tactiles de Roblox peuvent changer
 		local now = os.time()
 		for key, card in pairs(boostCards) do
-			local ends = player:GetAttribute("Boost_" .. key) :: number?
+			local ends = (if card.server
+				then ReplicatedStorage:GetAttribute("ServerBoost_" .. key:gsub("@server$", ""))
+				else player:GetAttribute("Boost_" .. key)) :: number?
 			local left = if ends then ends - now else 0
 			card.frame.Visible = left > 0
 			if left > 0 then

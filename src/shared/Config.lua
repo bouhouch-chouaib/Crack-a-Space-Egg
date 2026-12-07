@@ -1620,8 +1620,19 @@ Config.Shop = {
 		{ Key = "Money", Name = "x2 Money", Art = "PotionMoney", Id = 3729245927, Price = 39 },
 		{ Key = "JetXP", Name = "x2 Jetpack XP", Art = "PotionSuit", Id = 3729245953, Price = 25 },
 	},
+	-- 7 déc. : boosts de serveur (produits Robux) : un joueur paie, tout le serveur a x2 pendant Minutes minutes,
+	-- cumulé avec les potions ; racheté pendant qu'il est actif, le temps s'ajoute. Un bandeau en haut de l'écran
+	-- dit à tout le serveur qui l'a acheté (BoostService.AddServer). Color : couleur du bandeau
+	ServerBoosts = {
+		Minutes = 10,
+		List = {
+			{ Key = "Luck", Name = "x2 Luck", Art = "PotionLuck", Color = Color3.fromRGB(80, 200, 60), Id = 0, Price = 99 },
+			{ Key = "JetXP", Name = "x2 XP", Art = "PotionSuit", Color = Color3.fromRGB(40, 160, 240), Id = 0, Price = 99 },
+			{ Key = "Money", Name = "x2 Money", Art = "PotionMoney", Color = Color3.fromRGB(240, 170, 30), Id = 0, Price = 99 },
+		},
+	},
 	-- Boost gratuit contre une pub récompensée
-	FreeBoost = { Name = "Free x2 Boost", Minutes = 5, Art = "FreeBoost" },
+	FreeBoost ={ Name = "Free x2 Boost", Minutes = 5, Art = "FreeBoost" },
 	-- Paquets d'argent : montant = Base × Config.Hatch.RingIncome de l'anneau le plus loin débloqué,
 	-- pour qu'un paquet reste intéressant à toutes les étapes du jeu. × 5 le 15 nov., comme les prix en $ :
 	-- un paquet achète la même chose qu'avant.
@@ -2158,11 +2169,12 @@ function Config.CreatureFor(ringIndex: number, rarity: number): any
 end
 
 -- Revenu d'une créature en $/s
--- CRÉATURES : sac, vente, fusion (CreatureService, CreaturesUI.client) ------------------------
+-- CRÉATURES : sac, vente (CreatureService, CreaturesUI.client) ------------------------
 -- (Config.Creatures est la liste des espèces par anneau ; ici, les règles)
 Config.PetRules = {
 	InventoryMax = 100, -- places dans le sac
-	-- Stades : 3 créatures identiques du même stade fusionnent en une du stade suivant
+	-- Stades : 3 créatures identiques du même stade fusionnaient en une du stade suivant (machine à fusion,
+	-- retirée le 7 déc.) ; toutes les créatures sont maintenant au stade 1
 	Stages = {
 		{ Name = "", Mult = 1, Scale = 1 },
 		{ Name = "Adult", Mult = 3.5, Scale = 1.25 },
@@ -2170,7 +2182,6 @@ Config.PetRules = {
 	},
 	SellSeconds = 300, -- prix de vente = revenu par seconde × 5 min
 	ConfirmFrom = 4, -- confirmation avant de vendre à partir d'Épique
-	StandRange = 26, -- studs : il faut être près du stand pour vendre ou fusionner
 }
 
 -- TAILLES DES CRÉATURES (8 nov., revues le 29 nov.) ----------------------------------------------
@@ -2441,10 +2452,10 @@ Config.Guide = {
 		"Wind tunnel bought", "Jetpack speed 50", "Drill bought", "Second rock placed", "Second pet hatched",
 	},
 	-- Tutoriels au bon moment : une seule fois par joueur, quand il en a besoin (Guide.client)
-	Tips = { basefull = true, rewards = true, fuse = true, monsters = true, scanner = true, starter = true, machine = true },
+	Tips = { basefull = true, rewards = true, monsters = true, scanner = true, starter = true, machine = true },
 	TipMax = 40, -- secondes avant qu'un tip non suivi s'efface tout seul
 	TipShort = 12, -- idem pour un tip sans endroit où aller
-	TipGap = 25, -- secondes de calme entre deux tips d'information (récompenses, fusion, monstres...)
+	TipGap = 25, -- secondes de calme entre deux tips d'information (récompenses, monstres...)
 }
 
 -- ENCLOS (PenService, shared/PenBuilder, PenUI.client) ----------------------------------------------

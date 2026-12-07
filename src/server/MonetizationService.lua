@@ -3,6 +3,8 @@
 -- Foreuses (Config.Drills[i].ProductId), « Hatch now » (Config.Hatch.Skip[rareté]), potions,
 -- paquets d'argent et offre du moment (Config.Shop). Les passes sont lus par BoostService.
 -- Règle : jamais d'œufs ni de créatures contre des Robux.
+-- 7 déc. : chaque achat ajoute son prix à d.stats.robux (classement MOST ROBUX SPENT, LeaderboardService).
+-- Boosts de serveur (Config.Shop.ServerBoosts) : x2 pour tout le serveur pendant 10 min (BoostService.AddServer).
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -47,6 +49,11 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		table.insert(d.receipts, id)
+		-- Robux vraiment payés (0 pour une récompense de pub) : classement des plus gros acheteurs
+		local spent = tonumber(receipt.CurrencySpent) or 0
+		if spent > 0 then
+			d.stats.robux = (d.stats.robux or 0) + spent
+		end
 		while #d.receipts > Config.Session.Receipts do
 			table.remove(d.receipts, 1)
 		end
@@ -112,6 +119,14 @@ function MonetizationService.Start()
 		if pack.Id ~= 0 then
 			HANDLERS[pack.Id] = function(player)
 				return giveMoney(player, pack.Base)
+			end
+		end
+	end
+	-- Boosts de serveur : x2 pour tout le monde, 10 min (le temps s'ajoute si le boost est déjà actif)
+	for _, boost in ipairs(shop.ServerBoosts.List) do
+		if boost.Id ~= 0 then
+			HANDLERS[boost.Id] = function(player)
+				return BoostService.AddServer(boost.Key, shop.ServerBoosts.Minutes, player)
 			end
 		end
 	end

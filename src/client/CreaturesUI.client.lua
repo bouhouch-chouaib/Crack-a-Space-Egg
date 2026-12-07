@@ -1,14 +1,12 @@
 -- Fenêtre CREATURES (docs/Interfaces.md §4 à §6) : toutes ses créatures, dans la base et dans le sac.
--- Trois modes :
+-- Deux modes :
 --   bag  (bouton CREATURES du menu) : ranger dans le sac / renvoyer dans la base, cadenas ;
---   sell (stand SELL)  : sélectionner puis vendre, ou « Sell duplicates » ;
---   fuse (machine à fusion) : 3 créatures identiques -> stade suivant (Adult, puis Elder).
+--   sell (stand SELL)  : sélectionner puis vendre, ou « Sell duplicates ».
+-- (7 déc. : la machine à fusion et son mode fuse sont retirés du jeu.)
 -- Le serveur fait tout (CreatureService) ; chaque réponse renvoie la liste à jour.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
@@ -19,12 +17,6 @@ local UIKit = require(script.Parent:WaitForChild("UIKit"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local new = UIKit.new
 local C = Config.PetRules
-
-local function tween(o: Instance, t: number, props: { [string]: any }, style: Enum.EasingStyle?)
-	local tw = TweenService:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
-	tw:Play()
-	return tw
-end
 
 local function money(n: number): string
 	return "$" .. Format.Short(n)
@@ -53,7 +45,6 @@ local filter = "All"
 local data = { base = {} :: { Pet }, bag = {} :: { Pet }, max = C.InventoryMax }
 local selected: { [string]: boolean } = {} -- vente : sélection multiple
 local focus: string? = nil -- sac : créature choisie
-local slots: { string? } = {} -- fusion : 3 emplacements
 
 local function all(): { Pet }
 	local out = {}
@@ -182,33 +173,6 @@ for i, name in ipairs({ "All", "Base", "Bag" }) do
 	end)
 end
 
--- Panneau de fusion (mode fuse)
-local fusePanel = new("Frame", { Name = "Fusion", Size = UDim2.new(1, -10, 0, 230), BackgroundTransparency = 1, LayoutOrder = 2, Visible = false, Parent = body })
-local slotCards: { Frame } = {}
-for i = 1, 3 do
-	local c = UIKit.card({ parent = fusePanel, color = "Dark", name = "Slot" .. i })
-	c.Size = UDim2.fromOffset(150, 190)
-	c.Position = UDim2.fromOffset(20 + (i - 1) * 165, 20)
-	UIKit.text({ Name = "Hint", Size = UDim2.new(1, -20, 0, 40), Position = UDim2.new(0, 10, 0.5, -20), Text = "+", TextColor3 = Color3.fromRGB(200, 205, 220), Stroke = 3, Parent = c })
-	slotCards[i] = c
-	local hit = new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 8, Parent = c })
-	hit.MouseButton1Click:Connect(function()
-		slots[i] = nil
-		refresh()
-	end)
-end
-UIKit.text({ Size = UDim2.fromOffset(60, 60), Position = UDim2.fromOffset(515, 85), Text = "=", Stroke = 4, Parent = fusePanel })
-local preview = UIKit.card({ parent = fusePanel, color = "Gold", name = "Preview" })
-preview.Size = UDim2.fromOffset(170, 210)
-preview.Position = UDim2.fromOffset(585, 10)
-local previewHolder = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = preview })
-local fuseBox = new("Frame", { Position = UDim2.fromOffset(775, 30), Size = UDim2.fromOffset(190, 170), BackgroundTransparency = 1, Parent = fusePanel }, {
-	new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
-})
-local autoFill = smallButton(fuseBox, "AUTO-FILL", "Blue", 190, 1)
-local fuseButton, _, fuseGrad = smallButton(fuseBox, "FUSE!", "Green", 190, 2)
-fuseButton.Size = UDim2.fromOffset(190, 70)
-
 local grid = UIKit.grid(body, Vector2.new(150, 200), 3)
 
 -- Confirmation (vente d'une créature rare)
@@ -274,21 +238,6 @@ local function rarityOf(p: Pet)
 	return Config.RarityInfo(p.ring, p.rarity) -- rareté affichée (p.rarity est le rang de l'espèce)
 end
 
-local function fuseGroupOk(): (boolean, Pet?)
-	local a = byId(slots[1])
-	local b = byId(slots[2])
-	local c = byId(slots[3])
-	if not (a and b and c) then
-		return false, nil
-	end
-	for _, p in ipairs({ b, c }) do
-		if p.ring ~= a.ring or p.rarity ~= a.rarity or p.stage ~= a.stage then
-			return false, nil
-		end
-	end
-	return a.stage < #C.Stages, a
-end
-
 local function makeCard(p: Pet, order: number)
 	local r = rarityOf(p)
 	local c = new("Frame", {
@@ -297,7 +246,7 @@ local function makeCard(p: Pet, order: number)
 		LayoutOrder = order,
 		Parent = grid,
 	}, { UIKit.corner(14), UIKit.gradient(r.Color:Lerp(Color3.new(1, 1, 1), 0.35), r.Color:Lerp(Color3.new(0, 0, 0), 0.25)) })
-	local isSel = (mode == "sell" and selected[p.id]) or (mode == "bag" and focus == p.id) or (mode == "fuse" and table.find(slots, p.id) ~= nil)
+	local isSel = (mode == "sell" and selected[p.id]) or (mode == "bag" and focus == p.id)
 	UIKit.stroke(if isSel then 6 else 4, if isSel then Color3.fromRGB(255, 230, 90) else nil).Parent = c
 	UIKit.studs(c, 0.6)
 	portrait(c, p, UDim2.fromOffset(130, 112), UDim2.new(0.5, 0, 0, 66), 3)
@@ -322,22 +271,6 @@ local function makeCard(p: Pet, order: number)
 				return
 			end
 			selected[p.id] = if selected[p.id] then nil else true
-		elseif mode == "fuse" then
-			if p.locked then
-				UIKit.toast("{Lock} Unlock it first", "warn")
-				return
-			end
-			local at = table.find(slots, p.id)
-			if at then
-				slots[at] = nil
-			else
-				for i = 1, 3 do
-					if not slots[i] then
-						slots[i] = p.id
-						break
-					end
-				end
-			end
 		else
 			focus = if focus == p.id then nil else p.id
 		end
@@ -424,118 +357,6 @@ local function buildActions()
 	end
 end
 
--- FUSION --------------------------------------------------------------------------------------
-
-local function refreshFusion()
-	fusePanel.Visible = mode == "fuse"
-	if mode ~= "fuse" then
-		return
-	end
-	for i, card in ipairs(slotCards) do
-		for _, ch in ipairs(card:GetChildren()) do
-			if ch:IsA("ViewportFrame") or ch.Name == "SlotName" then
-				ch:Destroy()
-			end
-		end
-		local p = byId(slots[i])
-		if not p then
-			slots[i] = nil
-		end
-		local hint = card:FindFirstChild("Hint") :: TextLabel
-		hint.Visible = p == nil
-		if p then
-			portrait(card, p, UDim2.fromOffset(130, 130), UDim2.new(0.5, 0, 0, 80), 3)
-			UIKit.text({ Name = "SlotName", Size = UDim2.new(1, -10, 0, 26), Position = UDim2.fromOffset(5, 155), Text = p.name, ZIndex = 4, Stroke = 2.5, Parent = card })
-		end
-	end
-	previewHolder:ClearAllChildren()
-	local ok, a = fuseGroupOk()
-	UIKit.recolor(fuseGrad, if ok then "Green" else "Grey")
-	if ok and a then
-		local nextStage = a.stage + 1
-		local s1, s2, s3 = byId(slots[1]), byId(slots[2]), byId(slots[3])
-		local size = ((s1 and s1.size or 1) + (s2 and s2.size or 1) + (s3 and s3.size or 1)) / 3
-		local income = Config.PetIncome({ ring = a.ring, rarity = a.rarity, size = size, stage = nextStage })
-		portrait(previewHolder, a, UDim2.fromOffset(150, 130), UDim2.new(0.5, 0, 0, 78), 3)
-		UIKit.text({ Size = UDim2.new(1, -10, 0, 26), Position = UDim2.fromOffset(5, 146), Text = C.Stages[nextStage].Name .. " " .. a.species, ZIndex = 4, Stroke = 2.5, Parent = previewHolder })
-		UIKit.text({ Size = UDim2.new(1, -10, 0, 26), Position = UDim2.fromOffset(5, 174), Text = "{Cash} " .. money(income) .. "/s", TextColor3 = UIKit.Money, ZIndex = 4, Stroke = 2.5, Parent = previewHolder })
-	else
-		UIKit.text({ Size = UDim2.new(1, -20, 0, 90), Position = UDim2.fromOffset(10, 60), Text = "Pick 3 identical creatures", ZIndex = 4, Stroke = 2.5, Parent = previewHolder })
-	end
-end
-
-autoFill.MouseButton1Click:Connect(function()
-	-- le groupe de 3 identiques le plus précieux (rareté, puis stade)
-	local groups = {}
-	for _, p in ipairs(all()) do
-		if not p.locked and p.stage < #C.Stages then
-			local key = ("%d:%d:%d"):format(p.ring, p.rarity, p.stage)
-			groups[key] = groups[key] or {}
-			table.insert(groups[key], p)
-		end
-	end
-	local best
-	for _, g in pairs(groups) do
-		if #g >= 3 then
-			local p = g[1]
-			if not best or p.rarity > best[1].rarity or (p.rarity == best[1].rarity and p.stage > best[1].stage) then
-				best = g
-			end
-		end
-	end
-	if not best then
-		UIKit.toast("{Cross} You need 3 identical creatures", "warn")
-		return
-	end
-	-- les moins rentables d'abord (on garde les meilleures)
-	table.sort(best, function(x, y)
-		return x.income < y.income
-	end)
-	slots = { best[1].id, best[2].id, best[3].id }
-	refresh()
-end)
-
-fuseButton.MouseButton1Click:Connect(function()
-	local ok = fuseGroupOk()
-	if not ok then
-		UIKit.toast("{Cross} Pick 3 identical creatures", "warn")
-		return
-	end
-	-- les 3 cartes glissent vers le centre et s'effacent
-	for _, card in ipairs(slotCards) do
-		local scale = card:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = card })
-		tween(scale, 0.35, { Scale = 0.2 }, Enum.EasingStyle.Back)
-	end
-	task.wait(0.35)
-	local res = call("fuse", { slots[1], slots[2], slots[3] })
-	if res.ok then
-		Players.LocalPlayer:SetAttribute("FuseTour", nil) -- tutoriel de fusion réussi
-	end
-	for _, card in ipairs(slotCards) do
-		local scale = card:FindFirstChildOfClass("UIScale")
-		if scale then
-			scale.Scale = 1
-		end
-	end
-	slots = {}
-	if res.ok and res.extra and res.extra.result then
-		UIKit.burst(W.frame, UDim2.fromScale(0.68, 0.3), Color3.fromRGB(255, 230, 120))
-		UIKit.rays(preview, { color = Color3.fromRGB(255, 230, 120), size = 380, transparency = 0.4 })
-		focus = res.extra.result.id
-	end
-	refresh()
-	if res.ok and res.extra and res.extra.result then
-		-- montre le résultat dans l'aperçu
-		previewHolder:ClearAllChildren()
-		local p = res.extra.result
-		portrait(previewHolder, p, UDim2.fromOffset(150, 130), UDim2.new(0.5, 0, 0, 78), 3)
-		local name = UIKit.text({ Size = UDim2.new(1, -10, 0, 26), Position = UDim2.fromOffset(5, 146), Text = p.name, ZIndex = 4, Stroke = 2.5, Parent = previewHolder })
-		UIKit.shinyText(name, rarityOf(p).Color)
-		UIKit.text({ Size = UDim2.new(1, -10, 0, 26), Position = UDim2.fromOffset(5, 174), Text = "{Cash} " .. money(p.income) .. "/s", TextColor3 = UIKit.Money, ZIndex = 4, Stroke = 2.5, Parent = previewHolder })
-		UIKit.popIn(preview)
-	end
-end)
-
 -- RAFRAÎCHIR ----------------------------------------------------------------------------------
 
 refresh = function()
@@ -561,74 +382,13 @@ refresh = function()
 		empty.LayoutOrder = 1
 	end
 	buildActions()
-	refreshFusion()
 end
 
--- TUTORIEL DE FUSION (attribut FuseTour, posé par Offers.client) : une grosse flèche montre quoi toucher
-local tourGui = new("ScreenGui", { Name = "FuseTour", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 20, Enabled = false, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
-local tourArrow = UIKit.icon("ArrowUp", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(90, 90), Rotation = 180, Parent = tourGui })
-local tourText = UIKit.text({ AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(340, 44), Text = "", TextColor3 = Color3.fromRGB(255, 225, 110), Stroke = 4, Parent = tourGui })
-local tourWasOpen = false
-
-local function tourTarget(): (GuiObject?, string)
-	if fuseGroupOk() then
-		return fuseButton, "Press FUSE!"
-	end
-	-- première carte encore libre d'un groupe de 3 identiques
-	local first = byId(slots[1]) or byId(slots[2]) or byId(slots[3])
-	local groups: { [string]: { Pet } } = {}
-	for _, p in ipairs(all()) do
-		if not p.locked and p.stage < #C.Stages then
-			local key = ("%d:%d:%d"):format(p.ring, p.rarity, p.stage)
-			groups[key] = groups[key] or {}
-			table.insert(groups[key], p)
-		end
-	end
-	for key, g in pairs(groups) do
-		local wanted = not first or key == ("%d:%d:%d"):format(first.ring, first.rarity, first.stage)
-		if #g >= 3 and wanted then
-			for _, p in ipairs(g) do
-				if not table.find(slots, p.id) then
-					return grid:FindFirstChild(p.id) :: GuiObject?, "Pick 3 same pets!"
-				end
-			end
-		end
-	end
-	return nil, ""
-end
-
-RunService.RenderStepped:Connect(function()
-	local player = Players.LocalPlayer
-	if not player:GetAttribute("FuseTour") then
-		tourGui.Enabled = false
-		tourWasOpen = false
-		return
-	end
-	if tourWasOpen and not W.isOpen() then
-		player:SetAttribute("FuseTour", nil) -- il a refermé la fenêtre
-		return
-	end
-	tourWasOpen = W.isOpen()
-	local target, text = nil, ""
-	if W.isOpen() and mode == "fuse" then
-		target, text = tourTarget()
-	end
-	tourGui.Enabled = target ~= nil
-	if target then
-		local x = target.AbsolutePosition.X + target.AbsoluteSize.X / 2
-		local y = target.AbsolutePosition.Y + math.abs(math.sin(os.clock() * 5)) * -12
-		tourArrow.Position = UDim2.fromOffset(x, y)
-		tourText.Position = UDim2.fromOffset(x, y - 92)
-		tourText.Text = text
-	end
-end)
-
-local TITLES = { bag = "CREATURES", sell = "TRADING POST", fuse = "FUSION MACHINE" }
+local TITLES = { bag = "CREATURES", sell = "TRADING POST" }
 
 local function open(newMode: string)
 	mode = newMode
 	table.clear(selected)
-	slots = {}
 	focus = nil
 	local title = W.header:FindFirstChildWhichIsA("TextLabel", true)
 	if title then
@@ -640,11 +400,11 @@ local function open(newMode: string)
 end
 
 Remotes:WaitForChild("OpenCreatures").OnClientEvent:Connect(function(m: string)
-	open(if m == "sell" or m == "fuse" then m else "bag")
+	open(if m == "sell" then m else "bag")
 end)
 UIKit.Open.Event:Connect(function(what: string, wanted: string?)
 	if what == "Creatures" then
-		open(if wanted == "sell" or wanted == "fuse" then wanted else "bag")
+		open(if wanted == "sell" then wanted else "bag")
 	elseif what == "Close" and W.isOpen() then
 		W.close()
 	end

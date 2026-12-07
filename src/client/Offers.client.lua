@@ -1,5 +1,4 @@
 -- Petits bandeaux qui arrivent la première fois qu'une situation se présente (après le tutoriel) :
---   3 créatures identiques   « Try fusion? » : OUI = devant la machine, avec des flèches (attribut FuseTour)
 --   nouveau matériel payable  foreuse : ITEMS ; soufflerie : TUNNEL ; Starter Pack : STORE.
 --                             Le bouton amène le joueur devant le stand et son menu s'ouvre tout seul.
 -- Ils sont discrets (retour de test du 15 nov. : le gros panneau au milieu de l'écran coupait le jeu) :
@@ -7,9 +6,9 @@
 -- 3 déc. : bandeau refait, plus attrayant : fond violet dégradé avec un reflet qui passe, l'objet sur un soleil de
 -- rayons dorés, le prix en vert, et un gros bouton vert UPGRADE qui luit (foreuse et soufflerie).
 -- Et le grand panneau de fin de tutoriel, avec sa récompense (attribut TutorialReward, RewardService).
+-- (7 déc. : l'offre « 3 same pets! » qui menait à la machine à fusion est retirée avec la machine.)
 -- Croix ou bandeau ignoré : on n'insiste plus pendant cette session ; l'offre revient à la prochaine partie.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -197,18 +196,6 @@ local function toTunnel()
 	toButton("TunnelButton")
 end
 
-local function toFusion()
-	local fusion = ship() and (ship() :: Instance):FindFirstChild("Fusion") :: Model?
-	local point = fusion and fusion:FindFirstChild("FusionPoint") :: BasePart?
-	local character = player.Character
-	if fusion and point and character then
-		local out = (point.Position - fusion:GetPivot().Position) * Vector3.new(1, 0, 1)
-		local stand = point.Position + out.Unit * 3 + Vector3.new(0, 3, 0)
-		character:PivotTo(CFrame.lookAt(stand, Vector3.new(point.Position.X, stand.Y, point.Position.Z)))
-		player:SetAttribute("FuseTour", true)
-	end
-end
-
 -- QUELLE OFFRE ? ------------------------------------------------------------------------------------
 
 local function attr(name: string): number
@@ -218,21 +205,6 @@ end
 
 local function fresh(key: string): boolean
 	return not dismissed[key] and player:GetAttribute("Tip_" .. key) ~= true
-end
-
-local function canFuse(): boolean
-	local count: { [string]: number } = {}
-	for _, m in ipairs(CollectionService:GetTagged("Creature")) do
-		local stage = (m:GetAttribute("Stage") or 1) :: number
-		if m:GetAttribute("Owner") == player.UserId and m.Parent and stage < #Config.PetRules.Stages then
-			local key = ("%s:%s:%d"):format(tostring(m:GetAttribute("Ring")), tostring(m:GetAttribute("Tier") or m:GetAttribute("Species")), stage)
-			count[key] = (count[key] or 0) + 1
-			if count[key] >= 3 then
-				return true
-			end
-		end
-	end
-	return false
 end
 
 local function anyWindowOpen(): boolean
@@ -246,9 +218,6 @@ end
 
 local function nextOffer(): Offer?
 	local credits = attr("Credits")
-	if fresh("fuse") and canFuse() then
-		return { key = "fuse", art = "Creatures", title = "3 same pets!", text = "Fuse them into a stronger one", button = "YES!", go = toFusion }
-	end
 	local tier = attr("Drill") + 1
 	local drill = Config.Drills[tier]
 	if drill and credits >= drill.Cost and fresh("drill" .. tier) then
@@ -320,7 +289,6 @@ task.spawn(function()
 		local busy = attr("GuideStep") < G.Steps
 			or attr("Cargo") > 0
 			or player:GetAttribute("HeldEgg")
-			or player:GetAttribute("FuseTour")
 			or os.clock() - lastEnd < GAP
 			or anyWindowOpen()
 		if not busy then

@@ -509,7 +509,7 @@ local function watchFalls()
 end
 
 -- Points de service du pont (stands de Ship.Shops, tools/build-shops.lua) : STORE ouvre la boutique
--- Robux, ITEMS l'atelier des foreuses, SELL la vente des créatures, la machine la fusion
+-- Robux, ITEMS l'atelier des foreuses, SELL la vente des créatures (7 déc. : plus de machine à fusion)
 local function bindShopPoint(point: BasePart)
 	local pp = point:FindFirstChildOfClass("ProximityPrompt")
 	if not pp then
@@ -527,8 +527,6 @@ local function bindShopPoint(point: BasePart)
 		elseif point.Name == "SellPoint" then
 			-- comptoir de vente des créatures (CreaturesUI.client, mode vente)
 			Remotes.OpenShop:FireClient(p, "Sell")
-		else
-			Remotes.OpenCreatures:FireClient(p, "fuse")
 		end
 	end)
 end

@@ -1,4 +1,4 @@
--- Créatures du joueur hors éclosion : sac (rangement), cadenas, vente au Trading Post et fusion.
+-- Créatures du joueur hors éclosion : sac (rangement), cadenas et vente au Trading Post.
 -- Deux endroits : la base (d.base, objets kind = "pet" posés) et le sac (d.inventory, 100 places).
 -- Tout passe par Remotes.Creatures (RemoteFunction) : (action, données) -> résultat + liste à jour.
 --   list                     -> { base, bag, max }
@@ -7,8 +7,8 @@
 --   lock(id)                 cadenas : ni vendue ni fusionnée
 --   sell({ids})              vend, rapporte Config.PetPrice (de partout : menu déroulant Inventory.client)
 --   selldupes()              garde le meilleur exemplaire de chaque espèce et stade, vend le reste
---   fuse({id, id, id})       près de la machine à fusion : 3 identiques -> stade suivant
--- Les stands ouvrent la fenêtre en mode vente / fusion (Remotes.OpenCreatures).
+-- Le stand SELL ouvre la fenêtre en mode vente (Remotes.OpenCreatures).
+-- (7 déc. : la machine à fusion et l'action fuse sont retirées du jeu ; le stade des créatures reste lu.)
 -- Règle : on ne vend ni n'achète de créature contre des Robux.
 
 local Players = game:GetService("Players")
@@ -19,7 +19,6 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local DataService = require(script.Parent.DataService)
 local GameService = require(script.Parent.GameService)
 local HatchService = require(script.Parent.HatchService)
-local WorldBuilder = require(script.Parent.WorldBuilder)
 
 local Remotes = ReplicatedStorage.Remotes
 local C = Config.PetRules
@@ -88,21 +87,6 @@ local function take(player: Player, d, id: string): any?
 	end
 	table.remove(d.inventory, i :: number)
 	return item
-end
-
--- Le joueur est-il près d'un stand (SellPoint / FusionPoint) ?
-local function near(player: Player, pointName: string): boolean
-	local character = player.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not hrp then
-		return false
-	end
-	for _, point in ipairs(WorldBuilder.ShopPoints) do
-		if point.Name == pointName and (point.Position - hrp.Position).Magnitude <= C.StandRange then
-			return true
-		end
-	end
-	return false
 end
 
 local function sellItems(player: Player, d, ids: { any }): (number, number)
@@ -279,73 +263,6 @@ function ACTIONS.selldupes(player, d)
 		end
 	end
 	return ACTIONS.sell(player, d, ids)
-end
-
-function ACTIONS.fuse(player, d, ids)
-	if not near(player, "FusionPoint") then
-		return false, "Use Fusion Machine"
-	end
-	if type(ids) ~= "table" or #ids ~= 3 or ids[1] == ids[2] or ids[1] == ids[3] or ids[2] == ids[3] then
-		return false, "Pick 3 creatures"
-	end
-	local items = {}
-	for _, id in ipairs(ids) do
-		local item = find(d, id)
-		if not item then
-			return false, "Creature not found"
-		end
-		if item.locked then
-			return false, "Unlock it first"
-		end
-		table.insert(items, item)
-	end
-	local a = items[1]
-	local stage = a.stage or 1
-	for _, item in ipairs(items) do
-		if item.ring ~= a.ring or item.rarity ~= a.rarity or (item.stage or 1) ~= stage then
-			return false, "3 identical needed"
-		end
-	end
-	if stage >= #C.Stages then
-		return false, "Max stage!"
-	end
-	-- le résultat va dans la base si l'une des trois y était, sinon dans le sac
-	local fromBase = false
-	for _, id in ipairs(ids) do
-		local _, where = find(d, id)
-		if where == "base" then
-			fromBase = true
-		end
-		take(player, d, id)
-	end
-	local size = (items[1].size + items[2].size + items[3].size) / 3
-	local weight = ((items[1].weight or 1) + (items[2].weight or 1) + (items[3].weight or 1)) / 3
-	-- la créature fusionnée garde la meilleure mutation des trois
-	local best = nil
-	for _, item in ipairs(items) do
-		local mut = Config.Mutation(item.mut)
-		if mut and (not best or mut.Mult > best.Mult) then
-			best = mut
-		end
-	end
-	local result = {
-		kind = "pet",
-		id = ("%d%04d"):format(os.time(), math.random(0, 9999)),
-		ring = a.ring,
-		rarity = a.rarity,
-		name = a.name,
-		stage = stage + 1,
-		size = math.floor(size * 100 + 0.5) / 100,
-		weight = math.floor(weight * 10 + 0.5) / 10,
-		mut = if best then best.Key else nil,
-	}
-	result.income = Config.PetIncome(result)
-	local placed = fromBase and HatchService.PlacePet(player, result)
-	if not placed then
-		result.x, result.z = nil, nil
-		table.insert(d.inventory, result)
-	end
-	return true, nil, { result = view(result, if placed then "base" else "bag") }
 end
 
 local busy: { [Player]: boolean } = {}

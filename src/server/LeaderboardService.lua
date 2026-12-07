@@ -1,5 +1,5 @@
 -- Tableaux de classement sur la ligne avant du vaisseau (Workspace.Ship.Leaderboards).
--- Chaque tableau porte un attribut « Stat » (Credits, Eggs, Best) et une pièce « Screen »
+-- Chaque tableau porte un attribut « Stat » (Credits, Eggs, Best, Robux) et une pièce « Screen »
 -- sur laquelle on dessine le top 10. Classement mondial via OrderedDataStore ;
 -- si le service n'est pas joignable (Studio sans accès API), on classe les joueurs du serveur.
 
@@ -31,6 +31,14 @@ local STATS = {
 	},
 	Eggs = { Title = "EGGS HATCHED", Icon = "Egg", Read = function(d) return d.stats.hatched or 0 end, Key = "LB_Eggs_v4" },
 	Best = { Title = "BEST FIND", Icon = "Star", Read = function(d) return d.stats.best end, Key = "LB_Best_v4" },
+	-- 7 déc. : Robux dépensés dans le jeu (produits et passes, MonetizationService / BoostService), à la place
+	-- de la machine à fusion. Image : l'icône Robux de Roblox (pas dans Icons.Ids)
+	Robux = {
+		Title = "MOST ROBUX SPENT",
+		Image = "rbxasset://textures/ui/common/robux.png",
+		Read = function(d) return d.stats.robux or 0 end,
+		Key = "LB_Robux_v1",
+	},
 }
 
 local stores: { [string]: OrderedDataStore? } = {}
@@ -64,6 +72,8 @@ end
 local function show(stat: string, value: number): (string, Color3)
 	if stat == "Credits" then
 		return "$" .. Format.Short(value), Color3.fromRGB(255, 214, 90)
+	elseif stat == "Robux" then
+		return "R$ " .. Format.Short(value), Color3.fromRGB(120, 255, 140)
 	elseif stat == "Best" then
 		local r = Config.Rarities[value]
 		return r and string.upper(r.Name) or "-", r and r.Color or Color3.new(1, 1, 1)
@@ -102,7 +112,7 @@ local function buildScreen(board: Model, stat: string)
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "TitleIcon"
 	icon.BackgroundTransparency = 1
-	icon.Image = Icons.Ids[STATS[stat].Icon] or ""
+	icon.Image = STATS[stat].Image or Icons.Ids[STATS[stat].Icon or ""] or ""
 	icon.ScaleType = Enum.ScaleType.Fit
 	icon.Size = UDim2.fromScale(0.15, 0.13)
 	icon.Position = UDim2.fromScale(0.03, 0.015)

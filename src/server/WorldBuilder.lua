@@ -1,5 +1,5 @@
 -- Carte v2, préparée au démarrage du serveur (docs/Mecaniques.md §2).
--- Le point de départ (Workspace.Ship : cour en herbe, enclos, stands, machine à fusion, sortie ; tools/build-yard.lua) est construit dans Studio :
+-- Le point de départ (Workspace.Ship : cour en herbe, enclos, stands, sortie ; tools/build-yard.lua) est construit dans Studio :
 -- on y ajoute seulement les invites d'interaction. Le reste est généré par code dans Workspace.World :
 -- la planète, le couloir balisé (sans plateformes), les relais de pression et le décor des 7 anneaux.
 -- Les astéroïdes qui défilent sont gérés par BeltService.
@@ -107,7 +107,6 @@ local SERVICES = {
 	StorePoint = { "Shop", "Robux Store" },
 	ShopPoint = { "Shop", "Item Shop" },
 	SellPoint = { "Sell", "Trading Post" },
-	FusionPoint = { "Fuse", "Fusion Machine" },
 }
 
 local function prepareShip(): ({ Model }, { BasePart })
@@ -132,7 +131,7 @@ local function prepareShip(): ({ Model }, { BasePart })
 		table.insert(bases, base)
 	end
 
-	-- Points de service sur le pont : boutique, magasin de vente, machine à fusion
+	-- Points de service sur le pont : boutique, atelier, magasin de vente
 	local points = {}
 	for name, info in pairs(SERVICES) do
 		local point = ship:FindFirstChild(name, true) :: BasePart?
@@ -387,6 +386,6 @@ function WorldBuilder.Build(): Folder
 end
 
 WorldBuilder.Bases = {} :: { Model }
-WorldBuilder.ShopPoints = {} :: { BasePart } -- repères ShopPoint, SellPoint, FusionPoint
+WorldBuilder.ShopPoints = {} :: { BasePart } -- repères StorePoint, ShopPoint, SellPoint
 
 return WorldBuilder

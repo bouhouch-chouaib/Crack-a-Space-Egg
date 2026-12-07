@@ -1,7 +1,8 @@
 -- STORE : tout ce qui s'achète en Robux, et seulement ça (docs/Boutique.md).
 -- Ouvert par le bouton STORE du HUD (UIKit.Open "Store"). Une seule liste pleine largeur qui défile :
 -- Starter Pack (vedette, offre de bienvenue de 3 jours), Passes (dont tapis, bottes et grappin), Cash, Boosts
--- (potions et bouclier anti-monstre, 1er déc. : depuis que l'onglet GEAR de l'atelier est retiré) ; les catégories sont
+-- (potions et bouclier anti-monstre, 1er déc. : depuis que l'onglet GEAR de l'atelier est retiré), Server Boosts
+-- (7 déc. : x2 pour tout le serveur pendant 10 min) ; les catégories sont
 -- des icônes flottantes accrochées à droite de la fenêtre (docs/Analyse-menus-references.md).
 -- 25 nov. : refaite d'après les deux captures de l'utilisateur (references/boutique/exemple-*.png) :
 -- titres « ~ Featured ~ » centrés, bandeau vedette dans un cadre doré orné (coins et barres découpés dans
@@ -520,12 +521,39 @@ local function refreshShield()
 	shieldCount.Text = if n > 0 then ("You have %d"):format(n) else "Saves you once!"
 end
 
+-- 5. BOOSTS DE SERVEUR (7 déc.) -------------------------------------------------------------------
+-- x2 pour tout le serveur pendant 10 min (Config.Shop.ServerBoosts, BoostService.AddServer) : mêmes cartes que les
+-- potions, avec un ruban SERVER ; le temps restant se lit sur ReplicatedStorage (ServerBoost_<Clé>)
+local SB = Shop.ServerBoosts
+section("Server", "Server Boosts", Color3.fromRGB(190, 140, 255))
+local serverGrid = grid(Vector2.new(SMALL, 312))
+table.insert(reveal, serverGrid);
+(serverGrid:FindFirstChildOfClass("UIPadding") :: UIPadding).PaddingTop = UDim.new(0, 24) -- place pour les rubans
+local serverTimers: { [string]: TextLabel } = {}
+for i, boost in ipairs(SB.List) do
+	local c = vividCard(serverGrid, BOOST_LOOK[boost.Key] or BOOST_LOOK.JetXP, i, "Server" .. boost.Key)
+	label(c, boost.Name, 8, 10, SMALL - 16, 40, 34).ZIndex = 6
+	local art = cardArt(c, boost.Art, 136, UDim2.new(0.5, -68, 0, 52), i)
+	art.ZIndex = 5
+	local timer = label(c, "", 12, 194, SMALL - 24, 32, 26, Color3.fromRGB(255, 250, 200))
+	timer.ZIndex = 6
+	serverTimers[boost.Key] = timer
+	local b, t = robuxButton(c, boost.Id, false, boost.Price, UDim2.new(1, -28, 0, 60), UDim2.new(0, 14, 1, -72))
+	lift(b, 6)
+	bigPrice(b, t, 38)
+	lift(UIKit.ribbon(c, "SERVER", "Red"), 9)
+	if boost.Id ~= 0 then
+		robuxCards[boost.Id] = c
+	end
+end
+
 -- NAVIGATION : icônes flottantes à droite de la fenêtre, nom en couleur pour la section affichée ---
 local CATEGORIES = {
 	{ key = "Starter", text = "STARTER", art = F.Art, color = Color3.fromRGB(255, 214, 70) },
 	{ key = "Passes", text = "PASSES", art = "PassVIP", color = Color3.fromRGB(120, 215, 255) },
 	{ key = "Cash", text = "CASH", art = "Money3", color = Color3.fromRGB(150, 245, 80) },
 	{ key = "Boosts", text = "BOOSTS", art = "PotionLuck", color = Color3.fromRGB(255, 150, 210) },
+	{ key = "Server", text = "SERVER", art = "PotionMoney", color = Color3.fromRGB(190, 140, 255) },
 }
 
 local function scrollTo(key: string, instant: boolean?)
@@ -604,6 +632,11 @@ task.spawn(function()
 				local ends = player:GetAttribute("Boost_" .. key) :: number?
 				local left = if ends then ends - now else 0
 				t.Text = if left > 0 then ("ACTIVE %d:%02d"):format(left // 60, left % 60) else Shop.PotionMinutes .. " minutes"
+			end
+			for key, t in pairs(serverTimers) do
+				local ends = ReplicatedStorage:GetAttribute("ServerBoost_" .. key) :: number?
+				local left = if ends then ends - now else 0
+				t.Text = if left > 0 then ("ACTIVE %d:%02d"):format(left // 60, left % 60) else ("Everyone, %d min"):format(SB.Minutes)
 			end
 		end
 		task.wait(1)

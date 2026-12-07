@@ -698,14 +698,6 @@ end
 
 local function decideTip(): Hint?
 	activeTip = nil
-	-- tutoriel de fusion (Offers.client) : flèche vers la machine, puis CreaturesUI prend le relais
-	if player:GetAttribute("FuseTour") then
-		if windowOpen("CreaturesWindow") then
-			return nil
-		end
-		local fusion = workspace:FindFirstChild("Ship") and workspace.Ship:FindFirstChild("Fusion")
-		return { icon = "Creatures", text = if Device.IsTouch() then "TAP BUTTON!" else ("PRESS %s!"):format(if Device.IsGamepad() then Device.Key("machine") else "F"), target = fusion }
-	end
 	local cargo = attr("Cargo")
 	-- la boucle en cours passe d'abord : on n'interrompt pas un joueur qui a les mains pleines
 	local _, readyEgg = myEggs()
