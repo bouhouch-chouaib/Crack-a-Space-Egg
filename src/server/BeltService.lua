@@ -87,14 +87,15 @@ function BeltService.NearestPosition(pos: Vector3, ringIndex: number, maxDist: n
 end
 
 -- Astéroïde (tous anneaux) le plus proche d'un point dans maxDist, et sa position à cet instant
--- (MonsterService : la roche du joueur attrapé y retombe)
-function BeltService.NearestAsteroid(pos: Vector3, maxDist: number): (Asteroid?, Vector3?)
+-- (GameService : le joueur tombé revient sur une roche). avoid / avoidDist : ignorer les roches à moins de
+-- avoidDist de ce point (MonsterService : le joueur attrapé est posé loin du monstre)
+function BeltService.NearestAsteroid(pos: Vector3, maxDist: number, avoid: Vector3?, avoidDist: number?): (Asteroid?, Vector3?)
 	local best, bestPos, bestDist = nil, nil, maxDist
 	local t = now()
 	for _, a in pairs(active) do
 		local p = BeltService.Position(a, t)
 		local d = (p - pos).Magnitude
-		if d < bestDist then
+		if d < bestDist and not (avoid and (p - avoid).Magnitude < (avoidDist or 0)) then
 			best, bestPos, bestDist = a, p, d
 		end
 	end

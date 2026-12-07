@@ -163,6 +163,8 @@ Config.Monsters = {
 	-- Prise : le joueur est projeté (studs/s) et sa roche flotte là où il a été attrapé
 	Knock = 70,
 	KnockUp = 35,
+	CatchRockRange = 300, -- joueur attrapé : posé sur l'astéroïde le plus proche dans ce rayon (7 déc.)
+	CatchRockAvoid = 40, -- ... mais pas à moins de ça du monstre
 	DropTime = 30, -- secondes pour reprendre sa roche
 	DropGrab = 1.5, -- secondes avant de pouvoir la reprendre (le temps d'être projeté ; pas de reprise dans la mâchoire)
 	PickRadius = 9, -- studs : on reprend sa roche en la touchant (en plus de sa taille)

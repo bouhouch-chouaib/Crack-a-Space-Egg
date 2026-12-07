@@ -394,10 +394,19 @@ local function caught(m: Monster)
 		-- pas de message (20 nov.) : la roche lâchée s'affiche avec « GRAB IT! » et un rayon jusqu'à elle
 		dropRock(player, items, where, m.ring)
 	end
-	-- projeté loin du monstre (le client applique la poussée, comme un coup de batte)
-	local away = where - m.pos
-	away = if away.Magnitude > 0.01 then Vector3.new(away.X, 0, away.Z).Unit else Vector3.xAxis
-	Remotes.Gear:FireClient(player, "pushed", away * M.Knock + Vector3.new(0, M.KnockUp, 0), kind.Name, "monster")
+	-- 7 déc. : le joueur est posé sur l'astéroïde le plus proche, loin du monstre (avant, projeté dans le vide :
+	-- sans carburant, il tombait sans fin). Sans roche à portée, il est projeté comme avant.
+	local a, pos = BeltService.NearestAsteroid(where, M.CatchRockRange, m.pos, M.CatchRockAvoid)
+	local character = player.Character
+	if a and pos and hrp and character then
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		character:SetPrimaryPartCFrame(CFrame.new(pos + Vector3.new(0, a.part.Size.Y / 2 + 4, 0)))
+		Remotes.Gear:FireClient(player, "pushed", Vector3.zero, kind.Name, "monster")
+	else
+		local away = where - m.pos
+		away = if away.Magnitude > 0.01 then Vector3.new(away.X, 0, away.Z).Unit else Vector3.xAxis
+		Remotes.Gear:FireClient(player, "pushed", away * M.Knock + Vector3.new(0, M.KnockUp, 0), kind.Name, "monster")
+	end
 	release(m, "caught")
 end
 
