@@ -825,7 +825,8 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 		ZIndex = 30,
 		Parent = screen,
 	})
-	for _, y in ipairs({ 0, 1 }) do
+	-- bandes noires : pas sur téléphone, où l'écran est déjà petit (7 déc.)
+	for _, y in ipairs(if Device.IsTouch() then {} else { 0, 1 }) do
 		new("Frame", {
 			AnchorPoint = Vector2.new(0, y),
 			Position = UDim2.fromScale(0, y),
@@ -992,7 +993,7 @@ local function hatchBanner(ring: number, rarity: number, name: string, income: n
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.95),
 		Size = UDim2.fromScale(0.4, 0.04),
-		Text = "CLICK TO CONTINUE",
+		Text = if Device.IsTouch() then "TAP TO CONTINUE" else "CLICK TO CONTINUE",
 		TextColor3 = Color3.new(1, 1, 1),
 		ZIndex = 35,
 		Stroke = 2,

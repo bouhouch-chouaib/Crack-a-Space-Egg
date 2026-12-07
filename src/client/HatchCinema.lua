@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Mutation = require(ReplicatedStorage.Shared:WaitForChild("Mutation"))
 local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
 local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local Device = require(script.Parent:WaitForChild("Device"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local HatchFx = require(script.Parent:WaitForChild("HatchFx"))
 local Format = require(ReplicatedStorage.Shared:WaitForChild("Format"))
@@ -149,6 +150,10 @@ local function ensureGui(): ScreenGui
 end
 
 local function bars(on: boolean, time: number)
+	-- pas de bandes noires sur téléphone, où l'écran est déjà petit (7 déc.)
+	if on and Device.IsTouch() then
+		return
+	end
 	tween(top, time, { Position = UDim2.fromScale(0, if on then C.Bars else 0) })
 	tween(bottom, time, { Position = UDim2.fromScale(0, if on then 1 - C.Bars else 1) })
 end
