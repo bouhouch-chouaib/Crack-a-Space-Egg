@@ -66,6 +66,13 @@ UserInputService.LastInputTypeChanged:Connect(function(t)
 	if not k or k == current or (GuiService:IsTenFootInterface() and k ~= "Gamepad") then
 		return
 	end
+	-- écran tactile : seuls un vrai clic ou la molette de la souris repassent en mode PC. Les touches du
+	-- clavier (se déplacer, discuter) et les simples mouvements de souris ne comptent pas, sinon le HUD
+	-- sautait entre la disposition téléphone et PC pendant qu'on marchait (7 déc.)
+	if current == "Touch" and k == "Keyboard" and UserInputService.TouchEnabled
+		and (t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.TextInput or t == Enum.UserInputType.MouseMovement) then
+		return
+	end
 	current = k
 	changed:Fire(k)
 end)

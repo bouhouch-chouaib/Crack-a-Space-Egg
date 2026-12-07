@@ -310,6 +310,22 @@ refresh = function()
 	end
 end
 
+-- Hauteur et place du menu pour qu'il tienne dans l'écran (7 déc.) : sur téléphone, le bouton est près du
+-- haut et le menu, centré sur lui, sortait par le haut. On le descend (et on le raccourcit si besoin).
+local MARGIN = 8
+local function fitDrop(): number
+	local room = gui.AbsoluteSize.Y
+	local s = holder.AbsoluteSize.Y / BUTTON -- échelle écran du bouton (UIKit.autoScale)
+	if room <= 0 or s <= 0 then
+		return HEIGHT
+	end
+	local h = math.min(HEIGHT, (room - MARGIN * 2) / s)
+	local center = holder.AbsolutePosition.Y - gui.AbsolutePosition.Y + holder.AbsoluteSize.Y / 2
+	local top = math.clamp(center - h * s / 2, MARGIN, room - MARGIN - h * s)
+	drop.Position = UDim2.new(0, -10, 0.5, (top + h * s / 2 - center) / s)
+	return h
+end
+
 local function toggle(kind: string)
 	Sfx.Play("Click")
 	if current == kind then
@@ -320,7 +336,8 @@ local function toggle(kind: string)
 	current = kind
 	drop.Visible = true
 	if not wasOpen then
-		TweenService:Create(drop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(WIDTH, HEIGHT) }):Play()
+		local h = fitDrop()
+		TweenService:Create(drop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(WIDTH, h) }):Play()
 	end
 	refresh()
 end
