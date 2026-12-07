@@ -21,6 +21,10 @@ local HEIGHT = 22 -- studs au-dessus du sol : au-dessus des noms des créatures,
 local SIZE = Vector2.new(12, 16) -- studs : étoile de 12 x 12, argent par seconde dessous
 local FILL = Color3.fromRGB(120, 70, 200) -- fond de l'étoile, derrière la tête
 local GREEN = Color3.fromRGB(120, 255, 90)
+-- Avancée vers celui qui regarde (studs, repère de la caméra) : l'étoile reste au même endroit à l'écran mais
+-- passe devant les créatures de l'enclos et leurs noms ; un mur entre le joueur et la base la cache toujours.
+-- (AlwaysOnTop n'est pas une option : ces BillboardGui ne s'affichent pas dans ce jeu.)
+local TOWARD_CAMERA = 12
 
 local function ownerOf(base: Instance): Player?
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -56,6 +60,7 @@ local function makeStar(base: Instance)
 		Name = "OwnerStar",
 		Adornee = at,
 		Size = UDim2.fromScale(SIZE.X, SIZE.Y), -- en studs dans le monde
+		StudsOffset = Vector3.new(0, 0, TOWARD_CAMERA),
 		LightInfluence = 0,
 		MaxDistance = 260,
 		Enabled = false,
