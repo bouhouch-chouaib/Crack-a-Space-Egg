@@ -86,12 +86,91 @@ local incomeText = UIKit.text({
 	Parent = moneyGroup,
 })
 
+-- BARRE DE NIVEAU PENDANT L'ENTRAÎNEMENT (7 déc.) : en haut au centre, seulement dans la soufflerie (InTunnel),
+-- plus grosse que celle du coin : « LEVEL 42 » et le chemin jusqu'au 43. Tout en haut de l'écran : plus bas, les
+-- bulles « +XP » qui montent du joueur la cachaient.
+local trainGroup = group("Training", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(560, 92))
+trainGroup.Visible = false
+local trainText = UIKit.text({
+	Size = UDim2.new(1, 0, 0, 44),
+	Text = "LEVEL 1",
+	TextColor3 = JET_COLOR,
+	Stroke = 4.5,
+	Parent = trainGroup,
+})
+local trainBar = UIKit.new("Frame", {
+	Name = "LevelBar",
+	Size = UDim2.new(1, 0, 0, 36),
+	Position = UDim2.fromOffset(0, 52),
+	BackgroundColor3 = Color3.fromRGB(25, 30, 48),
+	Parent = trainGroup,
+}, { UIKit.corner(), UIKit.stroke(3) })
+local trainFill = UIKit.new("Frame", {
+	Name = "Fill",
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	Parent = trainBar,
+}, { UIKit.corner(), UIKit.gradient(Color3.fromRGB(150, 245, 255), Color3.fromRGB(40, 150, 255)) })
+local function refreshTraining()
+	trainGroup.Visible = player:GetAttribute("InTunnel") == true
+end
+refreshTraining()
+
+-- Montée de niveau : petit coup de zoom de la caméra et flash blanc très léger sur les bords de l'écran.
+-- Un seul effet même si on passe plusieurs niveaux d'un coup, et pas plus d'un toutes les LEVEL_FX_GAP s
+-- (dans les souffleries un niveau peut tomber chaque seconde). Pas de « +1 » (demande de Chouaib, 7 déc.).
+local LEVEL_FX_GAP = 1.5
+local LEVEL_ZOOM = 4 -- degrés de champ de vision (le x2 / x3 attrapé dans la soufflerie en fait 9)
+local edges = {}
+for _, side in ipairs({ 0, 1 }) do
+	local edge = new("Frame", {
+		Name = "LevelFlash",
+		AnchorPoint = Vector2.new(side, 0),
+		Position = UDim2.fromScale(side, 0),
+		Size = UDim2.fromScale(0.22, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Active = false,
+		ZIndex = 50,
+		Parent = gui,
+	})
+	-- opaque côté bord, transparent vers le milieu de l'écran
+	new("UIGradient", {
+		Rotation = if side == 0 then 0 else 180,
+		Transparency = NumberSequence.new(0, 1),
+		Parent = edge,
+	})
+	table.insert(edges, edge)
+end
+local lastLevelFx = -math.huge
+local function levelUpFx()
+	if os.clock() - lastLevelFx < LEVEL_FX_GAP then
+		return
+	end
+	lastLevelFx = os.clock()
+	for _, edge in ipairs(edges) do
+		edge.BackgroundTransparency = 0.55
+		TweenService:Create(edge, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+	end
+	UIKit.bump(if trainGroup.Visible then trainBar else xpBar, 0.12)
+	-- pas pendant la présentation d'une créature (HatchCinema tient la caméra)
+	if not player:GetAttribute("HatchCinema") then
+		local cam = workspace.CurrentCamera
+		local fov = cam.FieldOfView
+		cam.FieldOfView = fov - LEVEL_ZOOM
+		TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = fov }):Play()
+	end
+end
+
 -- Vitesse du jetpack : un chiffre « Speed » (l'XP totale du jetpack ; les monstres en demandent un
 -- minimum) qui marche comme l'argent (19 nov.) : il grimpe sans arrêt, avec un « +X » à chaque gain.
--- Plus de niveaux fêtés ni de barre qui recommence à chaque niveau : la barre montre le chemin
--- jusqu'au prochain modèle de jetpack, et la fête est gardée pour ce moment-là.
+-- 7 déc. : la barre montre de nouveau le NIVEAU (« Level 42 », elle repart de zéro à chaque niveau) : un
+-- objectif toujours proche, alors qu'un nouveau jetpack est long à avoir. Le palier reste sur la jauge de droite
+-- et le nouveau jetpack garde sa grosse fête (« NEW JETPACK! »).
 local shownSpeed = -1
 local shownJetTier = 0
+local shownLevel = 0
 local function speedLabel(n: number): string
 	return Format.Short(n) .. " Speed"
 end
@@ -106,16 +185,22 @@ local function refreshSpeed()
 		UIKit.countTo(speedText, math.max(0, shownSpeed), speed, speedLabel, 0.6)
 		shownSpeed = speed
 	end
-	local tiers = Config.Jetpack.Tiers
-	local i, tier = Config.JetpackTier(level)
-	local nextTier = tiers[i + 1]
-	local from = Config.JetpackXPTotal(tier.Level)
-	local to = if nextTier then Config.JetpackXPTotal(nextTier.Level) else from
-	local ratio = if to > from then math.clamp((speed - from) / (to - from), 0, 1) else 1
-	xpText.Text = if nextTier then ("Next jetpack: %s"):format(Format.Short(to)) else "Top jetpack!"
-	TweenService:Create(xpFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
-	if shownJetTier > 0 and i > shownJetTier then
+	-- niveau et progression dans ce niveau, tirés de l'XP totale
+	local lv, into, need = Config.JetpackLevel(speed)
+	local ratio = if need > 0 then math.clamp(into / need, 0, 1) else 1
+	xpText.Text = ("Level %d"):format(lv)
+	trainText.Text = ("LEVEL %d"):format(lv)
+	if shownLevel > 0 and lv > shownLevel then
+		-- la barre repart de zéro
 		xpFill.Size = UDim2.fromScale(0, 1)
+		trainFill.Size = UDim2.fromScale(0, 1)
+		levelUpFx()
+	end
+	shownLevel = lv
+	TweenService:Create(xpFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
+	TweenService:Create(trainFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(ratio, 1) }):Play()
+	local i = Config.JetpackTier(level)
+	if shownJetTier > 0 and i > shownJetTier then
 		UIKit.flyText(moneyGroup, "NEW JETPACK!", UDim2.fromOffset(110, -34), JET_COLOR)
 		UIKit.bump(speedIcon, 0.35)
 		UIKit.burst(moneyGroup, UDim2.fromOffset(52, 36), JET_COLOR)
@@ -490,6 +575,8 @@ player.AttributeChanged:Connect(function(name)
 		refreshMoney()
 	elseif name == "JetLevel" or name == "JetXP" or name == "JetXPNeed" or name == "JetSpeed" then
 		refreshSpeed()
+	elseif name == "InTunnel" then
+		refreshTraining()
 	elseif name == "StarterBought" or name == "StarterEnds" or name == "RewardsReady" or name == "GuideStep" then
 		refreshBadges()
 	end
