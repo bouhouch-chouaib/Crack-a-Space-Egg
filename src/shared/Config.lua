@@ -1778,8 +1778,9 @@ Config.Hatch = {
 	-- (avant : de 20 s pour une Common à 20 min pour une Ancient)
 	RockTime = { 30, 60 },
 	FirstOfRing = 30,
-	-- Œufs en incubation + créatures posées en même temps dans une base
-	Slots = 10,
+	-- Œufs en incubation + créatures posées en même temps dans une base, au niveau 1 de l'enclos
+	-- (7 déc. : 5 au lieu de 10, l'enclos en donne plus ensuite : Config.Pen)
+	Slots = 5,
 	-- Hauteur du corps de l'œuf posé (studs) selon la rareté : les rares sont plus gros
 	EggHeight = { 2.4, 2.7, 3.0, 3.4, 3.9, 4.5, 5.2, 5.8, 6.4, 7.0 },
 	-- Roche posée en incubation (1er déc.) : elle part de cette hauteur (la même pour toutes, rien ne trahit sa
@@ -2448,10 +2449,13 @@ Config.Guide = {
 -- (26 nov.) : 10 améliorations avant le maximum, +1 place à chaque amélioration, et un prix qui double à
 -- chaque fois.
 -- Prix (3 déc., Chouaib) : fixes, calés sur ceux des foreuses comme les souffleries, pour que le joueur ait toujours
--- une amélioration à portée. L'amélioration n se place à mi-chemin entre les foreuses 2n et 2n + 1 (moyenne
--- géométrique, arrondie à deux chiffres) : avec 25 foreuses, les 10 agrandissements s'étalent sur toute la partie.
+-- une amélioration à portée : moyenne géométrique des prix de deux foreuses voisines, arrondie à deux chiffres
+-- (jusqu'au 7 déc. : l'amélioration n entre les foreuses 2n et 2n + 1, 10 améliorations).
 -- (Avant : CostBase × 2^(n - 1) × revenu de base de l'anneau le plus loin débloqué, qui devenait très cher dès
 -- l'anneau 2 ou 3 par rapport aux foreuses.)
+-- 7 déc. (Chouaib) : 8 améliorations au lieu de 10 (9 niveaux) ; places 5 au départ, +1 à la première
+-- amélioration puis +2 à chacune (5, 6, 8, 10 ... 20) ; prix toujours calés sur les foreuses, mais répartis
+-- régulièrement entre la paire de foreuses CostFrom / CostFrom + 1 (première) et CostTo / CostTo + 1 (dernière).
 -- Levels[n] : Size = sol (largeur, profondeur) ; Slots = places en plus pour les œufs et les créatures (en plus
 -- de Config.Hatch.Slots et du passe +5).
 -- 1er déc. : les 6 enclos sont côte à côte au fond de la cour, avec un petit espace entre eux et la place de
@@ -2459,12 +2463,14 @@ Config.Guide = {
 -- touchent les gradins au dernier niveau : 46 x 36 au départ, 46 x 60 au dernier (avant 36 x 36 à 48 x 60,
 -- presque la même surface).
 Config.Pen = {
-	Upgrades = 10,
+	Upgrades = 8,
+	CostFrom = 2, -- 1re amélioration entre les foreuses 2 et 3 (13 K)
+	CostTo = 20, -- dernière entre les foreuses 20 et 21 (51 Qa)
 	First = Vector2.new(46, 36),
 	Last = Vector2.new(46, 60),
 	Levels = {},
 	-- skin de la barrière à chaque niveau (Config.BaseSkins) : il change à chaque agrandissement (3 déc.)
-	Skins = { "Station", "Nebula", "Ocean", "Jungle", "Magma", "Frost", "Gold", "Galaxy", "Rainbow", "Rainbow", "Rainbow" },
+	Skins = { "Station", "Nebula", "Ocean", "Jungle", "Magma", "Frost", "Gold", "Galaxy", "Rainbow" },
 	-- panneau de la base, devant l'enclos à droite de l'entrée (repère de départ de la base). 3 déc. : il montre
 	-- les places (maintenant -> après) et un bouton UPGRADE avec le prix, gris ou vert ; un clic dessus (ou E
 	-- devant lui) achète directement, sans fenêtre ; tous les joueurs voient la même chose sur le panneau de
@@ -2478,7 +2484,9 @@ Config.Pen = {
 for n = 0, Config.Pen.Upgrades do
 	local k = n / Config.Pen.Upgrades
 	local size = Config.Pen.First:Lerp(Config.Pen.Last, k)
-	Config.Pen.Levels[n + 1] = { Size = Vector2.new(math.floor(size.X + 0.5), math.floor(size.Y + 0.5)), Slots = n }
+	-- places en plus : 0, puis +1, puis +2 à chaque amélioration
+	local extra = if n == 0 then 0 else 2 * n - 1
+	Config.Pen.Levels[n + 1] = { Size = Vector2.new(math.floor(size.X + 0.5), math.floor(size.Y + 0.5)), Slots = extra }
 end
 function Config.PenSkin(level: number?): string
 	local skins = Config.Pen.Skins
@@ -2491,10 +2499,17 @@ end
 -- (ring n'est plus utilisé : le prix ne dépend plus de l'anneau ; gardé pour les appels existants)
 function Config.PenCost(level: number, _ring: number?): number
 	local drills = Config.Drills
-	local n = level - 1 -- numéro de l'amélioration
-	local a = drills[math.clamp(2 * n, 1, #drills)].Cost
-	local b = drills[math.clamp(2 * n + 1, 1, #drills)].Cost
-	local cost = math.sqrt(a * b)
+	local P = Config.Pen
+	local n = math.clamp(level - 1, 1, P.Upgrades) -- numéro de l'amélioration
+	-- log du prix à une position entre deux foreuses (x = 4,5 : à mi-chemin entre les foreuses 4 et 5)
+	local function logAt(x: number): number
+		local i = math.clamp(math.floor(x), 1, #drills)
+		local f = x - math.floor(x)
+		return math.log(drills[i].Cost) * (1 - f) + math.log(drills[math.min(i + 1, #drills)].Cost) * f
+	end
+	-- position de la paire de foreuses, régulière de CostFrom (1re amélioration) à CostTo (dernière)
+	local x = P.CostFrom + (n - 1) * (P.CostTo - P.CostFrom) / math.max(1, P.Upgrades - 1)
+	local cost = math.exp((logAt(x) + logAt(x + 1)) / 2)
 	-- deux chiffres significatifs (13 K, 87 K, 340 K...)
 	local unit = 10 ^ math.max(0, math.floor(math.log10(cost)) - 1)
 	return math.floor(cost / unit + 0.5) * unit
