@@ -47,7 +47,7 @@ local function apply(player: Player)
 		old:Destroy()
 	end
 	local ring = player:GetAttribute("Trail")
-	local def = if type(ring) == "number" then Config.Trails[ring] else nil
+	local def = if type(ring) == "number" then Config.TrailDef(ring) else nil
 	if not def or type(ring) ~= "number" then
 		return
 	end
@@ -57,7 +57,8 @@ local function apply(player: Player)
 	holder.Parent = hrp
 	local width = T.Width + T.WidthPerRing * (ring - 1)
 	local life = T.Life + T.LifePerRing * (ring - 1)
-	ribbon(holder, width / 2, life, ColorSequence.new(def.From, def.To), 0.15)
+	-- la traînée finale (Config.FinalTrail) est en arc-en-ciel
+	ribbon(holder, width / 2, life, def.Colors or ColorSequence.new(def.From, def.To), 0.15)
 	if ring >= T.CoreFrom then
 		ribbon(holder, width * 0.14, life * 0.8, ColorSequence.new(Color3.new(1, 1, 1), def.From), 0)
 	end

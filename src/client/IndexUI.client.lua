@@ -10,6 +10,10 @@
 -- Le serveur tient la liste (CreatureService : actions « index » et « claim »).
 -- Dernier onglet : les reliques des explorateurs perdus (RelicService), en silhouettes tant qu'elles ne sont pas trouvées.
 -- Chaque relique donne un bonus pour toujours (Config.RelicBonusText) : vert quand elle est trouvée, grisé sinon.
+-- 7 déc. : sous la colonne, la barre « Unlocked: n/84 » (toutes les créatures de tous les mondes) avec au bout la
+-- traînée finale (Config.FinalTrail, +20 % de chance) ; un clic sur elle montre sa carte (CLAIM! quand tout est
+-- trouvé). La carte de traînée du détail suit le monde qu'on regarde en faisant défiler la colonne, sans avoir
+-- à choisir une de ses créatures.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -42,6 +46,10 @@ local FOOT_Y, FOOT_H = 354, 44 -- barre de progression, l'icône de la traînée
 local BAR_X, BAR_W = 12, 572
 -- Carte de la traînée (bas du détail, 5 déc.) : celle du monde de la créature choisie
 local TRAIL_Y, TRAIL_H = 322, 216
+-- Barre « Unlocked » sous la colonne (7 déc.) : la colonne raccourcit d'autant
+local TOTAL_H, TOTAL_GAP = 56, 8
+local SCROLL_H = ROOT_H - TOTAL_H - TOTAL_GAP
+local FINAL = Config.FinalTrail.Id -- numéro de la traînée finale (après ceux des mondes)
 
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local PICK = Color3.fromRGB(255, 235, 120) -- contour de ce qui est choisi (onglet, carte)
@@ -60,6 +68,7 @@ local claimed: { [number]: boolean } = {}
 local trailOn = 0 -- traînée portée (numéro du monde, 0 = aucune)
 local selRing = 1 -- anneau de la créature choisie
 local selSlot = 1 -- son rang dans l'anneau (1 à 6)
+local trailRing = 1 -- traînée montrée en bas du détail : monde regardé (ou choisi), ou FINAL
 local relicMode = false
 local relicPick = 1
 local relicState = { found = {} :: { [string]: boolean } }
@@ -129,7 +138,7 @@ end
 local scroll = new("ScrollingFrame", {
 	Name = "Rings",
 	Position = UDim2.fromOffset(SCROLL_X, 0),
-	Size = UDim2.fromOffset(SCROLL_W, ROOT_H),
+	Size = UDim2.fromOffset(SCROLL_W, SCROLL_H),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 8,
@@ -150,6 +159,14 @@ for r in ipairs(Config.Rings) do
 	f.Size = UDim2.fromOffset(BLOCK_W, BLOCK_H)
 	blocks[r] = { frame = f, content = nil, foot = nil, sig = "", cards = {} }
 end
+-- Barre « Unlocked: n/84 » sous la colonne (contenu refait par buildTotal)
+local totalBar = new("Frame", {
+	Name = "Total",
+	Position = UDim2.fromOffset(EDGE, ROOT_H - TOTAL_H),
+	Size = UDim2.fromOffset(SCROLL_W - EDGE * 2 - 10, TOTAL_H),
+	BackgroundTransparency = 1,
+	Parent = root,
+})
 -- Page des reliques (centre, à la place de la colonne des anneaux)
 local middle = new("Frame", { Name = "RelicPage", Position = UDim2.fromOffset(SCROLL_X + (SCROLL_W - 476) / 2, 0), Size = UDim2.fromOffset(476, ROOT_H), BackgroundTransparency = 1, Visible = false, Parent = root })
 local ringTitle = UIKit.text({ Size = UDim2.fromOffset(476, 44), Text = "", Stroke = 4, Parent = middle })
@@ -205,6 +222,25 @@ local function ringCount(r: number): (number, number)
 		end
 	end
 	return n, total
+end
+
+-- Toutes les créatures de tous les mondes : trouvées, total
+local function totalCount(): (number, number)
+	local n, total = 0, 0
+	for r in ipairs(Config.Rings) do
+		local a, b = ringCount(r)
+		n += a
+		total += b
+	end
+	return n, total
+end
+
+-- Avancée d'une traînée : celle de son monde, ou de tous les mondes pour la traînée finale
+local function trailCount(r: number): (number, number)
+	if r == FINAL then
+		return totalCount()
+	end
+	return ringCount(r)
 end
 
 local function fetchRelics()
@@ -466,7 +502,7 @@ local function trailIcon(parent: GuiObject, r: number, lit: boolean, size: UDim2
 			Parent = parent,
 		})
 	end
-	local def = Config.Trails[r]
+	local def = Config.TrailDef(r)
 	local from = if lit then def.From else def.From:Lerp(Color3.fromRGB(130, 134, 150), 0.8)
 	local to = if lit then def.To else def.To:Lerp(Color3.fromRGB(80, 84, 100), 0.8)
 	local icon = new("Frame", { Name = "TrailIcon", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = size, BackgroundTransparency = 1, ZIndex = z, Parent = parent })
@@ -486,7 +522,7 @@ local function trailIcon(parent: GuiObject, r: number, lit: boolean, size: UDim2
 		}, {
 			new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 			new("UIGradient", {
-				Color = ColorSequence.new(to, from),
+				Color = if lit and def.Colors then def.Colors else ColorSequence.new(to, from),
 				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(1, 0) }),
 			}),
 		})
@@ -509,6 +545,7 @@ end
 
 local buildTrailCard: () -> ()
 local buildFoot: (r: number) -> ()
+local buildTotal: () -> ()
 
 local function buildDetail()
 	clear(detail)
@@ -550,9 +587,9 @@ buildTrailCard = function()
 	if old then
 		old:Destroy()
 	end
-	local r = selRing
-	local trailDef = Config.Trails[r]
-	local n, total = ringCount(r)
+	local r = trailRing
+	local trailDef = Config.TrailDef(r)
+	local n, total = trailCount(r)
 	local done = n >= total
 	local isClaimed = claimed[r] == true
 	local box = new("Frame", { Name = "TrailCard", Position = UDim2.fromOffset(10, TRAIL_Y), Size = UDim2.fromOffset(DETAIL_W - 20, TRAIL_H), BackgroundColor3 = WHITE, ClipsDescendants = true, ZIndex = 4, Parent = detail }, {
@@ -566,7 +603,12 @@ buildTrailCard = function()
 	if isClaimed then
 		UIKit.shinyText(tName, trailDef.From)
 	end
-	local kind, amount = Config.IndexBonus(r)
+	local kind, amount
+	if r == FINAL then
+		kind, amount = "Luck", Config.FinalTrail.Luck
+	else
+		kind, amount = Config.IndexBonus(r)
+	end
 	local bonus = if kind == "Luck" then "{Sparkles} +%d%% luck" elseif kind == "Money" then "{Cash} +%d%% money" else "{Jetpack} +%d%% XP"
 	UIKit.text({
 		Size = UDim2.fromOffset(136, 30),
@@ -598,7 +640,11 @@ buildTrailCard = function()
 			end
 			busy = false
 			buildTrailCard()
-			buildFoot(r)
+			if blocks[r] then
+				buildFoot(r)
+			else
+				buildTotal()
+			end
 		end)
 	elseif isClaimed then
 		local on = trailOn == r
@@ -654,6 +700,7 @@ local function setPick(r: number, slot: number)
 		return
 	end
 	selRing, selSlot = r, slot
+	trailRing = r
 	showPick()
 	buildDetail()
 end
@@ -841,6 +888,68 @@ local function rebuild(first: number)
 	end)
 end
 
+-- BARRE « UNLOCKED » ET TRAÎNÉE FINALE (7 déc.) -------------------------------------------------
+-- Comme la barre de chaque monde, pour toutes les créatures de tous les mondes ; la traînée finale au bout :
+-- grisée avant, en couleurs une fois tout trouvé (elle se dandine tant qu'elle reste à réclamer). Un clic montre
+-- sa carte dans le détail (CLAIM!, EQUIP).
+buildTotal = function()
+	clear(totalBar)
+	local n, total = totalCount()
+	local done = n >= total
+	local ICON = 64
+	local barW = totalBar.Size.X.Offset - ICON - 8
+	local back = new("Frame", {
+		Name = "Bar",
+		Position = UDim2.fromOffset(0, 8),
+		Size = UDim2.fromOffset(barW, TOTAL_H - 16),
+		BackgroundColor3 = Color3.fromRGB(20, 26, 44),
+		ZIndex = 2,
+		Parent = totalBar,
+	}, { UIKit.corner(), UIKit.stroke(3.5) })
+	local fill = new("Frame", { Size = UDim2.fromScale(0.02, 1), BackgroundColor3 = WHITE, ZIndex = 2, Parent = back }, {
+		UIKit.corner(),
+		UIKit.gradient(Color3.fromRGB(215, 255, 110), Color3.fromRGB(120, 215, 40)),
+	})
+	UIKit.tween(fill, 0.5, { Size = UDim2.fromScale(math.max(n / math.max(total, 1), 0.02), 1) })
+	UIKit.text({ Size = UDim2.new(1, -90, 1, -6), Position = UDim2.fromOffset(70, 3), Text = ("Unlocked: %d/%d"):format(n, total), ZIndex = 4, Stroke = 3, Parent = back })
+	-- le livre de l'Index, à cheval sur le début de la barre
+	UIKit.icon("Index", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(30, TOTAL_H / 2), Rotation = -12, ZIndex = 5, Parent = totalBar })
+	local at = UDim2.fromOffset(barW + 8 + ICON / 2, TOTAL_H / 2)
+	if done and not claimed[FINAL] then
+		UIKit.glow(totalBar, { color = Config.FinalTrail.From, size = 100, transparency = 0.45, position = at, z = 5, pulse = 1 })
+	end
+	local icon = trailIcon(totalBar, FINAL, done, UDim2.fromOffset(ICON, ICON), at, 6)
+	if done and not claimed[FINAL] then
+		UIKit.wiggle(icon, 6)
+	end
+	local hit = new("TextButton", { Name = "FinalTrail", AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = icon.Size, BackgroundTransparency = 1, Text = "", ZIndex = 7, Parent = totalBar })
+	hit.MouseButton1Click:Connect(function()
+		trailRing = FINAL
+		buildTrailCard()
+	end)
+end
+
+-- En faisant défiler la colonne, la carte de traînée montre celle du monde du milieu de la colonne
+local function ringInView(): number
+	local h = scroll.AbsoluteSize.Y
+	if h <= 0 then
+		return trailRing
+	end
+	local unit = h / SCROLL_H -- pixels par unité de la fenêtre
+	local middleY = scroll.CanvasPosition.Y / unit + SCROLL_H / 2 - EDGE
+	return math.clamp(math.floor(middleY / (BLOCK_H + BLOCK_GAP)) + 1, 1, #Config.Rings)
+end
+scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+	if relicMode or not W.isOpen() then
+		return
+	end
+	local r = ringInView()
+	if r ~= trailRing then
+		trailRing = r
+		buildTrailCard()
+	end
+end)
+
 -- RAFRAÎCHIR ----------------------------------------------------------------------------------
 
 refresh = function()
@@ -854,6 +963,7 @@ refresh = function()
 	relicTabStroke.Thickness = if relicMode then 6 else 3.5
 	relicTabStroke.Color = if relicMode then PICK else UIKit.Outline
 	scroll.Visible = not relicMode
+	totalBar.Visible = not relicMode
 	middle.Visible = relicMode
 	if relicMode then
 		relicPage()
@@ -862,12 +972,14 @@ refresh = function()
 	rebuild(selRing)
 	showPick()
 	buildDetail()
+	buildTotal()
 end
 
 UIKit.Open.Event:Connect(function(what: string)
 	if what == "Index" then
 		selRing = math.clamp((player:GetAttribute("Ring") or 1) :: number, 1, #Config.Rings)
 		selSlot = 1
+		trailRing = selRing
 		call("index")
 		relicMode = false
 		fetchRelics()

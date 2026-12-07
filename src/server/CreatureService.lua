@@ -142,7 +142,11 @@ function ACTIONS.index(_player, d)
 		table.insert(seen, key)
 	end
 	for ring in pairs(d.indexClaimed or {}) do
-		table.insert(claimed, tonumber(ring))
+		-- « all » : la traînée finale (toutes les créatures de tous les mondes), sous son numéro Config.FinalTrail.Id
+		local n = if ring == "all" then Config.FinalTrail.Id else tonumber(ring)
+		if n then
+			table.insert(claimed, n)
+		end
 	end
 	return true, nil, { seen = seen, claimed = claimed, trail = d.trail or 0 }
 end
@@ -150,6 +154,21 @@ end
 function ACTIONS.claim(player, d, ring)
 	markSeen(d)
 	d.indexClaimed = d.indexClaimed or {}
+	-- (7 déc.) traînée finale : toutes les créatures de tous les mondes ; +20 % de chance (BoostService.LuckMult)
+	if ring == Config.FinalTrail.Id then
+		if d.indexClaimed.all then
+			return false, "Already claimed"
+		end
+		for r in ipairs(Config.Rings) do
+			if Config.Creatures[r] and not ringComplete(d, r) then
+				return false, "Find them all!"
+			end
+		end
+		d.indexClaimed.all = true
+		d.trail = ring
+		GameService.Sync(player)
+		return ACTIONS.index(player, d)
+	end
 	if type(ring) ~= "number" or not Config.Creatures[ring] then
 		return false, "Unknown ring"
 	end
@@ -174,7 +193,10 @@ function ACTIONS.trail(player, d, ring)
 	end
 	if ring == 0 or d.trail == ring then
 		d.trail = 0
-	elseif Config.Trails[ring] and (d.indexClaimed or {})[tostring(ring)] then
+	elseif
+		(Config.Trails[ring] and (d.indexClaimed or {})[tostring(ring)])
+		or (ring == Config.FinalTrail.Id and (d.indexClaimed or {}).all) -- traînée finale
+	then
 		d.trail = ring
 	else
 		return false, "Find all 6!"

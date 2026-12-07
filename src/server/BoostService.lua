@@ -154,8 +154,12 @@ function BoostService.LuckMult(d): number
 	if BoostService.ServerActive("Luck") then
 		m *= 2
 	end
-	-- mondes complétés dans l'Index : leurs bonus de chance (Config.IndexBonus)
+	-- mondes complétés dans l'Index : leurs bonus de chance (Config.IndexBonus), plus la traînée finale
+	-- (toutes les créatures trouvées, Config.FinalTrail : +20 %)
 	local index = Config.IndexBonusTotal(d and d.indexClaimed, "Luck")
+	if d and d.indexClaimed and d.indexClaimed.all then
+		index += Config.FinalTrail.Luck
+	end
 	-- membre du groupe Roblox du jeu : +10 % (RewardService)
 	local group = if d and d.inGroup then Config.Rewards.GroupLuck else 0
 	return m * (1 + index + group)

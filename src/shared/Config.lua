@@ -1573,6 +1573,39 @@ Config.Trails = {
 	trail("Phantom Trail", Color3.fromRGB(220, 255, 250), Color3.fromRGB(110, 120, 255)),
 }
 Config.Trail = { Width = 1.5, WidthPerRing = 0.1, Life = 0.6, LifePerRing = 0.07, CoreFrom = 5 }
+-- Traînée finale (7 déc.) : gagnée en trouvant TOUTES les créatures de tous les mondes (Index : « Unlocked n/84 »,
+-- bouton CLAIM! au bout de la barre). Arc-en-ciel (Colors), la plus large ; +20 % de chance pour toujours, en plus
+-- des bonus des mondes (BoostService.LuckMult). Son numéro suit ceux des mondes (Id) ; réclamée = d.indexClaimed.all.
+Config.FinalTrail = {
+	Id = #Config.Trails + 1,
+	Name = "Galaxy Trail",
+	From = Color3.fromRGB(255, 120, 230),
+	To = Color3.fromRGB(90, 200, 255),
+	Colors = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 120)),
+		ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 200, 70)),
+		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(120, 255, 120)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(80, 210, 255)),
+		ColorSequenceKeypoint.new(0.8, Color3.fromRGB(150, 110, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 120, 230)),
+	}),
+	Luck = 0.2,
+}
+-- Traînée d'après son numéro : celle d'un monde, ou la finale
+function Config.TrailDef(id: number?)
+	if id == Config.FinalTrail.Id then
+		return Config.FinalTrail
+	end
+	return if id then Config.Trails[id] else nil
+end
+-- Nombre total d'espèces dans tous les mondes (l'Index les compte toutes pour la traînée finale)
+function Config.IndexTotal(): number
+	local n = 0
+	for r in ipairs(Config.Rings) do
+		n += #(Config.Creatures[r] or {})
+	end
+	return n
+end
 
 -- BOUTIQUE (docs/Interfaces.md §9) ---------------------------------------------
 -- Id = identifiant du passe ou du produit Robux sur Roblox : 0 tant qu'il n'est pas créé
