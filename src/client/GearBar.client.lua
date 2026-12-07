@@ -6,7 +6,7 @@
 -- Roche portée : un bouton rouge pour la lâcher, à tenir DROP_HOLD secondes (touche G, croix bas à la manette).
 -- Chaque bouton montre le modèle 3D de l'objet (GearModel), qui tourne doucement et joue son animation au clic.
 -- Le serveur décide de ce qu'on a (GearService, Remotes.Gear). Ce script fait aussi :
---   - le sol invisible des bottes, seulement dans le couloir (attribut local VoidFloor : Jetpack.client ne recharge pas dessus) ;
+--   - le sol invisible des bottes, seulement dans le couloir et 3 s au-dessus du vide (attribut local VoidFloor : Jetpack.client ne recharge pas dessus) ;
 --   - le grappin : l'astéroïde le plus en face de la caméra, on est tiré vers lui (attribut local Hooking) ; le câble se voit chez tous (HookTo).
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -254,6 +254,8 @@ local disc = new("Part", {
 	Transparency = 0.6,
 })
 local floorY: number? = nil
+local voidSince: number? = nil -- début du passage au-dessus du vide (7 déc. : les bottes ne tiennent que G.Boots.VoidTime s)
+local spent = false -- temps écoulé : plus de sol jusqu'au prochain appui solide
 
 local function stepBoots()
 	local c = character()
@@ -261,28 +263,47 @@ local function stepBoots()
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	local on = c ~= nil and hrp ~= nil and hum ~= nil and isOn("Boots") and inCorridor() and player:GetAttribute("Hooking") ~= true and not isOn("Carpet")
 	local thrust = player:GetAttribute("JetLocal") == 1
-	if not on or thrust then
+	local function off()
 		floor.Parent, disc.Parent = nil, nil
 		floorY = nil
 		if player:GetAttribute("VoidFloor") then
 			player:SetAttribute("VoidFloor", nil)
 		end
+	end
+	if not on then
+		voidSince, spent = nil, false
+		off()
 		return
 	end
 	local h = hrp :: BasePart
+	-- au-dessus du vide (rien de solide sous les pieds) : le jetpack ne recharge pas, et le temps des bottes file
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { c :: Model, floor, disc }
+	local overVoid = workspace:Raycast(h.Position, Vector3.new(0, -12, 0), params) == nil
+	if not overVoid then
+		voidSince, spent = nil, false
+	elseif not voidSince then
+		voidSince = os.clock()
+	end
+	local t = if voidSince then os.clock() - voidSince else 0
+	if t >= G.Boots.VoidTime then
+		spent = true
+	end
+	if thrust or spent then
+		off()
+		return
+	end
 	if not floorY then
 		floorY = h.Position.Y - h.Size.Y / 2 - (hum :: Humanoid).HipHeight
 	end
 	local y = floorY :: number
 	floor.CFrame = CFrame.new(h.Position.X, y - floor.Size.Y / 2, h.Position.Z)
 	disc.CFrame = CFrame.new(h.Position.X, y + 0.02, h.Position.Z) * CFrame.Angles(0, 0, math.pi / 2)
+	-- le disque pâlit à mesure que le temps passe, et clignote la dernière seconde
+	local left = G.Boots.VoidTime - t
+	disc.Transparency = if left < 1 and os.clock() % 0.25 < 0.12 then 1 else 0.6 + 0.3 * t / G.Boots.VoidTime
 	floor.Parent, disc.Parent = workspace, workspace
-	-- au-dessus du vide (rien de solide sous les pieds) : le jetpack ne recharge pas
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { c :: Model, floor, disc }
-	local solid = workspace:Raycast(h.Position, Vector3.new(0, -12, 0), params)
-	local overVoid = solid == nil
 	if (player:GetAttribute("VoidFloor") == true) ~= overVoid then
 		player:SetAttribute("VoidFloor", if overVoid then true else nil)
 	end

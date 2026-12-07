@@ -618,8 +618,8 @@ end
 -- OBJETS (GearService, GearBar.client) : vendus seulement dans le STORE (tapis, bottes et grappin dans les
 -- passes de Config.Shop.Passes, bouclier dans les boosts). 1er déc. : plus de battes ni d'onglet GEAR.
 Config.Gear = {
-	Carpet = { Speed = 1.35, Below = -3.2, Width = 5, Length = 8, Color = col(96, 46, 160), Accent = col(245, 195, 70) },
-	Boots = { Color = col(235, 240, 250), Sole = col(90, 225, 245), Strap = col(60, 110, 220) },
+	Carpet = { Speed = 1, FuelRate = 0.5, Below = -3.2, Width = 5, Length = 8, Color = col(96, 46, 160), Accent = col(245, 195, 70) },
+	Boots = { VoidTime = 3, Color = col(235, 240, 250), Sole = col(90, 225, 245), Strap = col(60, 110, 220) },
 	Hook = { Range = 110, Speed = 130, Cooldown = 6, Cone = 0.8, Arrive = 9 }, -- Cone : écart maximal avec le regard (cosinus)
 	Shield = { Name = "Monster Shield", Art = "Shield", Robux = 25, ProductId = 3729999814 }, -- consommé quand un monstre attrape le joueur
 }
@@ -1645,8 +1645,8 @@ Config.Shop = {
 		{ Key = "Money2x", Name = "x2 Money", Text = "Creatures earn double, forever", Art = "PassMoney2x", Id = 2074467451, Price = 299 },
 		{ Key = "BaseSlots", Name = "+5 Base Slots", Text = "Room for 5 more eggs and creatures", Art = "PassPetSlot", Id = 2074281420, Price = 249 },
 		{ Key = "VIP", Name = "VIP", Text = "VIP chat tag, +10% money", Art = "PassVIP", Id = 2074857407, Price = 399 },
-		{ Key = "Carpet", Name = "Flying Carpet", Text = "Fly free and fast in the corridor", Art = "Carpet", Id = 2074924627, Price = 399 },
-		{ Key = "Boots", Name = "Space Boots", Text = "Walk on empty space in the corridor", Art = "Boots", Id = 2074858611, Price = 299 },
+		{ Key = "Carpet", Name = "Flying Carpet", Text = "Fly in the corridor using half the fuel", Art = "Carpet", Id = 2074924627, Price = 499 },
+		{ Key = "Boots", Name = "Space Boots", Text = "Walk on empty space for 3 seconds", Art = "Boots", Id = 2074858611, Price = 349 },
 		{ Key = "Hook", Name = "Grappling Hook", Text = "Pull yourself to an asteroid", Art = "Hook", Id = 2075482605, Price = 199 },
 	},
 	PassEffects = {

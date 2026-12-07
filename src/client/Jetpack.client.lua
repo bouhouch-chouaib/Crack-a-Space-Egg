@@ -318,8 +318,10 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif airborne then
 		local v = hrp.AssemblyLinearVelocity
 		local vy = v.Y
-		if carpet then
-			-- tapis volant : ni carburant ni chute ; on monte et descend en regardant vers le haut ou le bas
+		if carpet and fuel > 0 then
+			-- tapis volant : pas de chute, on monte et descend en regardant vers le haut ou le bas ; il use le
+			-- carburant moitié moins vite que la poussée (7 déc. : avant, gratuit et plus rapide, trop fort)
+			fuel = math.max(0, fuel - dt * CARPET.FuelRate)
 			local dir = hum.MoveDirection
 			local look = camera.CFrame.LookVector
 			local flat = Vector3.new(look.X, 0, look.Z)
