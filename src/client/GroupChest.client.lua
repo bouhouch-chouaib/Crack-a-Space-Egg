@@ -49,17 +49,18 @@ end
 local CARD_W = math.floor((W_SIZE.X - GAP * 2 - 16) / 2)
 local REWARDS = {
 	{ art = "PotionMoney", title = ("x2 MONEY %d MIN"):format(R.GroupReward.MoneyBoost or 0), text = "Your creatures earn double", color = "Gold" },
-	{ art = "Egg", title = "MYSTERY EGG", text = table.concat(names, ", ") .. "\nalways " .. string.upper(G.Mutation) .. "!", color = "Purple" },
+	-- deux créatures par ligne : sur une seule, le texte rapetissait trop sur téléphone
+	{ art = "Egg", title = "MYSTERY EGG", text = (table.concat(names, ", "):gsub(", ([^,]*)$", "\n%1")) .. "\nalways " .. string.upper(G.Mutation) .. "!", color = "Purple" },
 }
 for i, rw in ipairs(REWARDS) do
 	local c = UIKit.card({ parent = win.frame, color = rw.color, name = "Reward" .. i })
 	c.Size = UDim2.fromOffset(CARD_W, 236)
 	c.Position = UDim2.fromOffset(GAP + (i - 1) * (CARD_W + 16), 144)
 	c.ZIndex = 4
-	local icon = UIKit.icon(rw.art, { Size = UDim2.fromOffset(110, 110), Position = UDim2.new(0.5, -55, 0, 12), ZIndex = 6, Parent = c })
+	local icon = UIKit.icon(rw.art, { Size = UDim2.fromOffset(92, 92), Position = UDim2.new(0.5, -46, 0, 10), ZIndex = 6, Parent = c })
 	UIKit.float(icon, 3, 4, 1.6, i)
-	label(c, rw.title, 10, 126, CARD_W - 20, 40, 34, if i == 2 then PURPLE else Color3.fromRGB(255, 225, 90))
-	label(c, rw.text, 10, 168, CARD_W - 20, 56, 22)
+	label(c, rw.title, 10, 106, CARD_W - 20, 40, 34, if i == 2 then PURPLE else Color3.fromRGB(255, 225, 90))
+	label(c, rw.text, 10, 148, CARD_W - 20, 80, 26)
 	if i == 2 then
 		UIKit.shinyStroke(c, UIKit.Rainbow, 5)
 	end

@@ -140,7 +140,8 @@ local top = new("Frame", { Name = "Top", Size = UDim2.new(1, -10, 0, 64), Backgr
 local tabs = new("Frame", { Size = UDim2.fromOffset(330, 54), Position = UDim2.fromOffset(0, 5), BackgroundTransparency = 1, Parent = top }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }),
 })
-local counter = UIKit.text({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 352, 0.5, 0), Size = UDim2.fromOffset(200, 30), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Stroke = 3, Parent = top })
+-- compteur sur deux lignes : en mode vente, les boutons SELL DUPLICATES et SELL commencent juste après
+local counter = UIKit.text({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 346, 0.5, 0), Size = UDim2.fromOffset(140, 52), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Stroke = 3, Parent = top })
 local actions = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 5), Size = UDim2.fromOffset(470, 54), BackgroundTransparency = 1, Parent = top }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
@@ -250,7 +251,9 @@ local function makeCard(p: Pet, order: number)
 	UIKit.stroke(if isSel then 6 else 4, if isSel then Color3.fromRGB(255, 230, 90) else nil).Parent = c
 	UIKit.studs(c, 0.6)
 	portrait(c, p, UDim2.fromOffset(130, 112), UDim2.new(0.5, 0, 0, 66), 3)
-	UIKit.text({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 124), Text = p.name, ZIndex = 4, Stroke = 2.5, Parent = c })
+	-- nom sur deux lignes s'il est long (sur une seule, « Silver Big Rift Griffin » devenait illisible sur téléphone)
+	local name = UIKit.text({ Size = UDim2.new(1, -10, 0, 34), Position = UDim2.fromOffset(5, 115), Text = p.name, TextWrapped = true, ZIndex = 4, Stroke = 2.5, Parent = c })
+	new("UITextSizeConstraint", { MaxTextSize = 24, Parent = name })
 	UIKit.text({ Size = UDim2.new(1, -10, 0, 18), Position = UDim2.fromOffset(5, 148), Text = r.Name:upper(), TextColor3 = r.Color:Lerp(Color3.new(1, 1, 1), 0.5), ZIndex = 4, Stroke = 2, Parent = c })
 	local bottom = if mode == "sell" then "{Cash} " .. money(p.price) else "{Cash} " .. money(p.income) .. "/s"
 	UIKit.text({ Size = UDim2.new(1, -10, 0, 24), Position = UDim2.fromOffset(5, 168), Text = bottom, TextColor3 = UIKit.Money, ZIndex = 4, Stroke = 2.5, Parent = c })
@@ -363,7 +366,7 @@ refresh = function()
 	for name, grad in pairs(tabButtons) do
 		UIKit.recolor(grad, if name == filter then "Purple" else "Grey")
 	end
-	counter.Text = ("Bag %d/%d · Base %d"):format(#data.bag, data.max or C.InventoryMax, #data.base)
+	counter.Text = ("Bag %d/%d\nBase %d"):format(#data.bag, data.max or C.InventoryMax, #data.base)
 	-- 7 déc. : la liste reste où on la regarde (avant, refaire les cartes à chaque sélection la remontait en haut)
 	local scroll = body.CanvasPosition
 	for _, ch in ipairs(grid:GetChildren()) do

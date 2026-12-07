@@ -190,7 +190,10 @@ end
 local function refreshMoney()
 	local credits = player:GetAttribute("Credits") or 0
 	if credits ~= shownMoney then
-		if credits > shownMoney and shownMoney > 0 then
+		-- « +$ » qui s'envole : seulement pour un vrai gain (vente, récompense…), pas pour l'argent que les
+		-- créatures rapportent chaque seconde (il couvrait l'argent en permanence, 7 déc.)
+		local perSecond = (player:GetAttribute("Income") or 0) :: number
+		if credits > shownMoney and shownMoney > 0 and credits - shownMoney > perSecond * 3 then
 			UIKit.flyText(moneyGroup, "+" .. money(credits - shownMoney), UDim2.fromOffset(110, 76))
 			UIKit.bump(cashIcon, 0.2)
 		end
