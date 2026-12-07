@@ -77,17 +77,27 @@ local function slider(order: number, text: string, key: string, sound: string?)
 	local BAR_X, BAR_W = 316, 160
 	local minus = smallButton(r, "-", BAR_X - 66)
 	local plus = smallButton(r, "+", BAR_X + BAR_W + 22)
-	local bar = new("TextButton", {
+	local bar = new("Frame", {
 		Name = "Bar",
 		Size = UDim2.fromOffset(BAR_W, 18),
 		Position = UDim2.new(0, BAR_X, 0.5, -9),
-		BackgroundColor3 = Color3.fromRGB(18, 20, 32),
-		AutoButtonColor = false,
-		Text = "",
-		Selectable = false,
+		BackgroundColor3 = Color3.fromRGB(70, 76, 100), -- partie vide : plus claire que le fond de la ligne
 		ZIndex = 5,
 		Parent = r,
 	}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), UIKit.stroke(3) })
+	-- zone à attraper, invisible et bien plus grande que la barre (toute la hauteur de la ligne, et le rond qui
+	-- dépasse aux deux bouts) : on la prend facilement à la souris comme au doigt, puis on glisse
+	local hit = new("TextButton", {
+		Name = "Hit",
+		Size = UDim2.new(0, BAR_W + 36, 1, 0),
+		Position = UDim2.fromOffset(BAR_X - 18, 0),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		Selectable = false,
+		ZIndex = 8,
+		Parent = r,
+	})
 	local fill = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = ACCENT,
@@ -138,7 +148,7 @@ local function slider(order: number, text: string, key: string, sound: string?)
 	local function fromX(x: number)
 		set((x - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X))
 	end
-	bar.InputBegan:Connect(function(input: InputObject)
+	hit.InputBegan:Connect(function(input: InputObject)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
 			dragging = { bar = bar, key = key }
