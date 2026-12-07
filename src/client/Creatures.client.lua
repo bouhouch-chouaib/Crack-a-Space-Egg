@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
+local Settings = require(script.Parent:WaitForChild("Settings"))
 
 local camera = workspace.CurrentCamera
 local H = Config.Hatch
@@ -213,6 +214,7 @@ type Pet = {
 	born: number?, -- vient d'éclore (heure serveur) : elle jaillit de l'œuf
 	spinBirth: boolean,
 	floor: BasePart?, -- sol de sa base : ses promenades restent dessus
+	k: number, -- facteur de taille (réglage « même taille » : la créature ramenée à Settings.NormalHeight)
 	center: Vector3?, -- centre de ses promenades (repère du socle) : son coin de l'enclos
 	frontMax: number?, -- (repère du sol) z le plus avancé de ses promenades : son corps reste derrière l'avant de l'enclos
 }
@@ -261,8 +263,50 @@ local function spot(p: Pet, k: number): Vector3
 	return off
 end
 
+-- Créatures des autres cachées par le réglage HideOthers : invisibles chez ce joueur, effets éteints
+local hidden: { [Model]: { Instance } } = {}
+local GLOWS = { "ParticleEmitter", "Beam", "Trail", "Light", "BillboardGui", "SurfaceGui" }
+local function hide(m: Model)
+	if hidden[m] then
+		return
+	end
+	local off = {}
+	hidden[m] = off
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+		else
+			for _, c in ipairs(GLOWS) do
+				if d:IsA(c) and (d :: any).Enabled then
+					(d :: any).Enabled = false
+					table.insert(off, d)
+					break
+				end
+			end
+		end
+	end
+end
+local function unhide(m: Model)
+	local off = hidden[m]
+	if not off then
+		return
+	end
+	hidden[m] = nil
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 0
+		end
+	end
+	for _, d in ipairs(off) do
+		(d :: any).Enabled = true
+	end
+end
+
 local function track(m: Instance)
-	if not m:IsA("Model") or pets[m] or not m:GetAttribute("Has3D") then
+	if not m:IsA("Model") or pets[m] then
+		return
+	end
+	if not m:GetAttribute("Has3D") then
 		return
 	end
 	local body = m:WaitForChild("Body", 10) :: Model?
@@ -271,7 +315,17 @@ local function track(m: Instance)
 		return
 	end
 	task.wait(0.2) -- laisse arriver toutes les pièces
-	local h = (body:GetAttribute("Height") or 3) :: number
+	if pets[m] or not m.Parent then
+		return
+	end
+	if Settings.Hidden(m) then
+		hide(m :: Model)
+		return
+	end
+	-- h0 : hauteur réelle du modèle ; h : hauteur montrée (réglage « même taille »), qui règle les mouvements et les effets
+	local h0 = (body:GetAttribute("Height") or 3) :: number
+	local k = Settings.HeightScale(h0)
+	local h = h0 * k
 	local rarity = (m:GetAttribute("Rarity") or 1) :: number
 	local p: Pet = {
 		body = body,
@@ -279,6 +333,7 @@ local function track(m: Instance)
 		home = core.CFrame,
 		seed = seedOf((m:GetAttribute("ItemId") or m.Name) :: string),
 		height = h,
+		k = k,
 		motion = Config.CreatureMotion[(m:GetAttribute("Species") or m:GetAttribute("Creature") or "") :: string] or DEFAULT,
 		groups = {},
 		meshes = {},
@@ -386,7 +441,7 @@ local function track(m: Instance)
 				g.side = if rel.Position.X >= 0 then 1 else -1
 				g.root = CFrame.new(rel.Position - Vector3.new(g.side * size.X * 0.45, 0, 0))
 			elseif child.Name == "Tail" then
-				local toBody = (Vector3.new(0, h * 0.45, 0) - rel.Position)
+				local toBody = (Vector3.new(0, h0 * 0.45, 0) - rel.Position)
 				g.root = CFrame.new(
 					rel.Position + (if toBody.Magnitude > 0 then toBody.Unit else Vector3.zero) * size.Magnitude * 0.4
 				)
@@ -413,6 +468,46 @@ end
 CollectionService:GetInstanceAddedSignal("Creature"):Connect(track)
 CollectionService:GetInstanceRemovedSignal("Creature"):Connect(function(m)
 	pets[m :: Model] = nil
+	hidden[m :: Model] = nil
+end)
+
+-- Fin du suivi : la créature reprend sa pose et sa taille d'origine (celles posées par le serveur), ses effets
+-- sont retirés ; track() peut ensuite la reprendre avec les nouveaux réglages.
+local function untrack(m: Model)
+	local p = pets[m]
+	if not p then
+		return
+	end
+	pets[m] = nil
+	local parts, cfs = { p.core }, { p.home }
+	for _, list in ipairs({ p.meshes, p.limbs }) do
+		for _, piece in ipairs(list :: { any }) do
+			piece.part.Size = piece.size
+			table.insert(parts, piece.part)
+			table.insert(cfs, p.home * piece.offset)
+		end
+	end
+	workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	for _, name in ipairs({ "PetFx", "AuraFx", "TrickFx", "FootFx" }) do
+		local fx = p.core:FindFirstChild(name)
+		if fx then
+			fx:Destroy()
+		end
+	end
+end
+
+-- Réglages « cacher les créatures des autres » et « même taille » : on reprend toutes les créatures
+Settings.Changed:Connect(function(key: string)
+	if key ~= "HideOthers" and key ~= "NormalSize" then
+		return
+	end
+	for _, m in ipairs(CollectionService:GetTagged("Creature")) do
+		if m:IsA("Model") then
+			untrack(m)
+			unhide(m)
+			task.spawn(track, m)
+		end
+	end
 end)
 for _, m in ipairs(CollectionService:GetTagged("Creature")) do
 	task.spawn(track, m)
@@ -801,7 +896,7 @@ RunService.RenderStepped:Connect(function()
 		local base = p.home * CFrame.new(pose.x, pose.y, pose.z) * CFrame.Angles(0, pose.yaw, 0)
 		local center = CFrame.new(0, h * 0.5, 0)
 		local pivot = base * center * CFrame.Angles(pose.pitch, 0, pose.roll) * center:Inverse()
-		local scale = Vector3.new(pose.sx, pose.sy, pose.sz)
+		local scale = Vector3.new(pose.sx, pose.sy, pose.sz) * p.k
 		table.insert(moveParts, p.core)
 		table.insert(moveCFrames, pivot)
 		for _, mesh in ipairs(p.meshes) do

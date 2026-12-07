@@ -25,6 +25,7 @@ local HatchFx = require(script.Parent:WaitForChild("HatchFx"))
 local HatchCinema = require(script.Parent:WaitForChild("HatchCinema"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
+local Settings = require(script.Parent:WaitForChild("Settings"))
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local player = Players.LocalPlayer
@@ -1076,7 +1077,8 @@ Remotes:WaitForChild("Hatched").OnClientEvent
 local creatures: { [Model]: BillboardGui } = {}
 
 local function trackCreature(m: Instance)
-	if not m:IsA("Model") or creatures[m] then
+	-- réglage « cacher les créatures des autres » : pas d'étiquette non plus
+	if not m:IsA("Model") or creatures[m] or Settings.Hidden(m) then
 		return
 	end
 	-- Créature en 3D : le nom et les $/s flottent au-dessus de sa tête (elle se promène : Creatures.client)
@@ -1088,6 +1090,7 @@ local function trackCreature(m: Instance)
 		end
 		local r = rarityOf((m:GetAttribute("Rarity") or 1) :: number)
 		local h = (body:GetAttribute("Height") or 3) :: number
+		h *= Settings.HeightScale(h) -- réglage « même taille » : l'étiquette suit la taille montrée
 		local tier = Config.PetSize((m:GetAttribute("Size") or 1) :: number)
 		local tag = new("BillboardGui", {
 			Name = "CreatureTag",
@@ -1191,6 +1194,14 @@ end
 
 CollectionService:GetInstanceAddedSignal("Creature"):Connect(trackCreature)
 CollectionService:GetInstanceRemovedSignal("Creature"):Connect(untrackCreature)
+Settings.Changed:Connect(function(key: string)
+	if key == "HideOthers" or key == "NormalSize" then
+		for _, m in ipairs(CollectionService:GetTagged("Creature")) do
+			untrackCreature(m)
+			task.spawn(trackCreature, m)
+		end
+	end
+end)
 for _, m in ipairs(CollectionService:GetTagged("Creature")) do
 	task.spawn(trackCreature, m)
 end

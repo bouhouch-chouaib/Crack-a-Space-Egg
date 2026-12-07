@@ -22,6 +22,7 @@ local RelicService = require(script.Parent.RelicService)
 local AnnounceService = require(script.Parent.AnnounceService)
 local RewardService = require(script.Parent.RewardService)
 local FeedbackService = require(script.Parent.FeedbackService)
+local SettingsService = require(script.Parent.SettingsService)
 
 WorldBuilder.Build()
 Bases.Start()
@@ -36,6 +37,7 @@ MonetizationService.Start()
 RewardService.Start() -- connexion quotidienne, temps de jeu, quêtes, codes, groupe, pub
 MonetizationService.AdReward = RewardService.GrantAdBoost
 FeedbackService.Start() -- boîte à retours des joueurs (boîte aux lettres de la cour, remise le 7 déc.)
+SettingsService.Start() -- réglages du joueur (son, créatures des autres, taille normale)
 MachineService.Start()
 CarryService.Start() -- la roche dans les mains du joueur tant qu'il la rapporte à sa base
 WindTunnelService.Start() -- souffleries : on y farme le niveau du jetpack
