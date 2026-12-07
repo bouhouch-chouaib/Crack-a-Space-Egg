@@ -121,6 +121,9 @@ UIKit.FirstButton = firstButton
 -- ILLUSTRATIONS (générées dans le style des captures de référence) ---------------
 UIKit.Art = {
 	Cash = "rbxassetid://119781577077916",
+	-- étoile du propriétaire au-dessus de chaque base (BaseStar.client, tools/ui-icons/star_*.png)
+	StarFill = "rbxassetid://116585601702201",
+	StarFrame = "rbxassetid://75977868227706",
 	Egg = "rbxassetid://126959641190337",
 	Shop = "rbxassetid://102404040034757",
 	Upgrades = "rbxassetid://116675420851961",

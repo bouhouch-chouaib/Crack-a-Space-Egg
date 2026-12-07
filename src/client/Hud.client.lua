@@ -33,8 +33,9 @@ end
 
 -- STATS (en bas à gauche) : la Speed du jetpack au-dessus, l'argent en énorme dessous -------
 -- 5 déc. : 20 % plus petit qu'avant, plus discret. 7 déc. : plus de barre du jetpack ici (moins de HUD) ; le
--- niveau a sa grande barre pendant l'entraînement (trainGroup plus bas).
-local moneyGroup = group("Money", Vector2.new(0, 1), UDim2.new(0, 18, 1, -18), UDim2.fromOffset(420, 160), 0.8)
+-- niveau a sa grande barre pendant l'entraînement (trainGroup plus bas). Plus d'argent par seconde ici non plus :
+-- il est sur l'étoile au-dessus de chaque base (BaseStar.client) ; billet et argent plus petits.
+local moneyGroup = group("Money", Vector2.new(0, 1), UDim2.new(0, 18, 1, -18), UDim2.fromOffset(420, 116), 0.8)
 local speedIcon = UIKit.icon("Jetpack", { Size = UDim2.fromOffset(56, 56), Position = UDim2.fromOffset(26, -6), ZIndex = 2, Parent = moneyGroup })
 local JET_COLOR = Color3.fromRGB(110, 235, 255)
 local speedText = UIKit.text({
@@ -46,22 +47,14 @@ local speedText = UIKit.text({
 	Stroke = 3.5,
 	Parent = moneyGroup,
 })
-local cashIcon = UIKit.icon("Cash", { Size = UDim2.fromOffset(104, 104), Position = UDim2.fromOffset(0, 50), ZIndex = 2, Parent = moneyGroup })
+local cashIcon = UIKit.icon("Cash", { Size = UDim2.fromOffset(76, 76), Position = UDim2.fromOffset(14, 44), ZIndex = 2, Parent = moneyGroup })
 local moneyText = UIKit.text({
-	Size = UDim2.fromOffset(300, 68),
-	Position = UDim2.fromOffset(104, 62),
+	Size = UDim2.fromOffset(300, 50),
+	Position = UDim2.fromOffset(100, 56),
 	Text = "$0",
 	TextColor3 = UIKit.Money,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Stroke = 4,
-	Parent = moneyGroup,
-})
-local incomeText = UIKit.text({
-	Size = UDim2.fromOffset(200, 26),
-	Position = UDim2.fromOffset(108, 130),
-	Text = "",
-	TextColor3 = Color3.fromRGB(200, 255, 170),
-	TextXAlignment = Enum.TextXAlignment.Left,
+	Stroke = 3.5,
 	Parent = moneyGroup,
 })
 
@@ -204,8 +197,6 @@ local function refreshMoney()
 		UIKit.countTo(moneyText, shownMoney, credits, money, 0.6)
 		shownMoney = credits
 	end
-	local income = player:GetAttribute("Income") or 0
-	incomeText.Text = if income > 0 then "+" .. money(income) .. "/s" else ""
 end
 
 -- GROS BOUTONS (à gauche) : la boutique (améliorations, passes, potions, récompenses…
