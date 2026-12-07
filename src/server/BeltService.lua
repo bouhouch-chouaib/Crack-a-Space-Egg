@@ -158,6 +158,13 @@ local function build(ringIndex: number, diameter: number, rockType: number): Mod
 				d.StudsPerTileV = Config.AsteroidStudTile
 			end
 		end
+		-- Seul le gros du rocher (« Asteroid ») est solide : les décos posées dessus (cristaux, piques,
+		-- cailloux « Ore ») dépassent et faisaient buter ou glisser les joueurs qui sautent de roche en roche
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") and d ~= model.PrimaryPart then
+				d.CanCollide = false
+			end
+		end
 		return model
 	end
 	local ring = Config.Rings[ringIndex]

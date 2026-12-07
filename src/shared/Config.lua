@@ -223,7 +223,7 @@ Config.Cold = {
 -- Vitesse au sol et en vol : elle monte avec le NIVEAU DU JETPACK (Config.Jetpack), qu'on farme dans
 -- les souffleries du vaisseau (l'équivalent des tapis de course) et en volant pendant les missions.
 Config.Movement = {
-	Walk = 16, -- vitesse au sol au niveau 1 (studs/s)
+	Walk = 22, -- vitesse au sol au niveau 1 (studs/s) ; 16 avant le 7 déc. (trop lent de la base au couloir)
 	-- Les vitesses suivent l'avancée dans les paliers de jetpack (Config.JetProgress : 1 au palier 1,
 	-- 2 au palier 2..., 9 au niveau TopLevel), pas le niveau brut : il n'a plus de plafond (15 nov.)
 	PerTier = 0.1, -- +10 % de vitesse au sol par palier de jetpack (+80 % tout en haut)
