@@ -18,7 +18,8 @@ local bases = workspace:WaitForChild("Ship"):WaitForChild("Bases")
 -- Position dans le repère de la base : au-dessus de l'entrée, au milieu de l'avant de l'enclos (l'avant ne
 -- bouge pas quand l'enclos grandit : il s'allonge vers le fond)
 local HEIGHT = 22 -- studs au-dessus du sol : au-dessus des noms des créatures, même géantes
-local SIZE = Vector2.new(12, 16) -- studs : étoile de 12 x 12, argent par seconde dessous
+local SIZE = Vector2.new(9, 12) -- studs : étoile de 9 x 9, argent par seconde dessous
+local LIFT = 0.7 -- studs : l'argent par seconde remonte un peu sous la pointe basse de l'étoile
 local FILL = Color3.fromRGB(120, 70, 200) -- fond de l'étoile, derrière la tête
 local GREEN = Color3.fromRGB(120, 255, 90)
 -- Avancée vers celui qui regarde (studs, repère de la caméra) : l'étoile reste au même endroit à l'écran mais
@@ -89,7 +90,7 @@ local function makeStar(base: Instance)
 	local income = UIKit.text({
 		Name = "Income",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, SIZE.X / SIZE.Y),
+		Position = UDim2.fromScale(0.5, (SIZE.X - LIFT) / SIZE.Y),
 		Size = UDim2.fromScale(1, 1 - SIZE.X / SIZE.Y),
 		Text = "",
 		TextColor3 = GREEN,
