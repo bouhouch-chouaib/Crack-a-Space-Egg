@@ -540,6 +540,7 @@ local function placeEgg(player: Player, _ring: any, _rarity: any, x: any, z: any
 		return
 	end
 	local rock = d.ready[index].rock -- type de l'astéroïde d'origine (chance affichée à l'éclosion)
+	local forcedMut = d.ready[index].mut -- œuf du coffre du groupe : mutation imposée (Config.Rewards.GroupEgg)
 	table.remove(d.ready, index)
 	nextId += 1
 	-- le tout premier œuf du joueur éclot en quelques secondes
@@ -579,6 +580,7 @@ local function placeEgg(player: Player, _ring: any, _rarity: any, x: any, z: any
 		hatchAt = os.time() + total,
 		hatchTotal = total,
 		firstOfRing = if firstOfRing then true else nil,
+		forceMut = forcedMut,
 	}
 	table.insert(d.base, item)
 	build(player, item)
@@ -634,6 +636,11 @@ function HatchService.Hatch(player: Player, id: string)
 	item.mut = if plain then nil elseif tutorialMut then Config.Guide.SecondMutation else Config.RollMutation(rng, luck)
 	if tutorialMut then
 		d.guideMut = true
+	end
+	-- 7 déc. : l'œuf mystère du coffre du groupe sort toujours avec sa mutation (Rainbow), même premier de l'anneau
+	if item.forceMut then
+		item.mut = item.forceMut
+		item.forceMut = nil
 	end
 	item.income = Config.PetIncome(item)
 	unborn[item] = true -- elle rapportera quand elle sera sortie de l'œuf (fin de l'animation, plus bas)

@@ -97,6 +97,12 @@ local function eggOf(d, kind: string): (number, number)
 	if kind == "best" then
 		return ring, Config.CreatureRarity(ring, #Config.Creatures[ring])
 	end
+	-- 7 déc. : œuf mystère du coffre du groupe : une des dernières créatures de la première zone (Config.Rewards.GroupEgg)
+	if kind == "group" then
+		local G = R.GroupEgg
+		local n = #Config.Creatures[G.Ring]
+		return G.Ring, Config.CreatureRarity(G.Ring, n - math.random(0, G.Last - 1))
+	end
 	return ring, GameService.RollRarity(d, ring)
 end
 
@@ -108,7 +114,7 @@ local function give(player: Player, d, reward): string
 	if reward.Egg then
 		local ring, tier = eggOf(d, reward.Egg)
 		d.ready = d.ready or {}
-		table.insert(d.ready, { ring = ring, rarity = tier, rock = 1 })
+		table.insert(d.ready, { ring = ring, rarity = tier, rock = 1, mut = if reward.Egg == "group" then R.GroupEgg.Mutation else nil })
 		table.insert(parts, "+1 Egg")
 	end
 	if reward.Money then

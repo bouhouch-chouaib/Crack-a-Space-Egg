@@ -2458,6 +2458,21 @@ Config.Guide = {
 	TipGap = 25, -- secondes de calme entre deux tips d'information (récompenses, monstres...)
 }
 
+-- Boîte à retours (boîte aux lettres de la cour, FeedbackService ; retirée le 26 nov., remise le 7 déc.)
+Config.Feedback = {
+	Store = "Feedback_v1",
+	MaxChars = 300,
+	Cooldown = 45, -- secondes entre deux envois
+	PerDay = 5, -- envois par joueur et par jour
+	MaxPerDay = 800, -- retours gardés par jour
+	Categories = {
+		{ Key = "Bug", Label = "Bug", Art = "Warning", Color = "Red" },
+		{ Key = "Idea", Label = "Idea", Art = "Sparkles", Color = "Blue" },
+		{ Key = "TooHard", Label = "Too hard", Art = "Fire", Color = "Orange" },
+		{ Key = "Love", Label = "I love it", Art = "Star", Color = "Green" },
+	},
+}
+
 -- ENCLOS (PenService, shared/PenBuilder, PenUI.client) ----------------------------------------------
 -- La base du joueur s'agrandit par niveaux achetés en $ (panneau devant l'enclos). Règles de Chouaib
 -- (26 nov.) : 10 améliorations avant le maximum, +1 place à chaque amélioration, et un prix qui double à
@@ -2590,7 +2605,11 @@ Config.Rewards = {
 	-- Groupe Roblox : 0 = le groupe propriétaire du jeu (s'il appartient à un groupe)
 	GroupId = 0,
 	GroupLuck = 0.1, -- +10 % de chance tant qu'on est membre
-	GroupReward = { Money = 1500 }, -- une fois, au premier « Claim »
+	-- une fois, au premier « Claim » (fenêtre des récompenses ou coffre du groupe à côté du stand ITEMS, 7 déc.) :
+	-- x2 Money 10 min et un œuf mystère (avant : 1500 unités de $)
+	GroupReward = { MoneyBoost = 10, Egg = "group" },
+	-- l'œuf mystère du groupe : une des Last dernières créatures de l'anneau Ring, toujours avec cette mutation
+	GroupEgg = { Ring = 1, Last = 3, Mutation = "Rainbow" },
 	-- Boost gratuit contre une pub récompensée (AdService) : la récompense passe par le produit de la
 	-- potion x2 Luck (canal AdReward), on donne alors ces potions-ci au lieu de l'achat normal
 	AdBoost = { Luck = 5, MoneyBoost = 5 },

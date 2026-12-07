@@ -58,8 +58,9 @@ local function rewardLines(r): { { art: string, text: string, color: Color3 } }
 	local out = {}
 	-- un œuf offert : « best » = l'œuf légendaire du jour 7, « mystery » = l'œuf mystère du jour 2
 	if r.egg then
-		local text = if r.egg == "best" then "LEGENDARY EGG" elseif r.egg == "mystery" then "MYSTERY EGG" else "Egg"
-		table.insert(out, { art = "Egg", text = text, color = if r.egg == "mystery" then Color3.fromRGB(205, 150, 255) else GOLD })
+		-- « group » (7 déc.) = l'œuf mystère Rainbow du groupe (Config.Rewards.GroupEgg)
+		local text = if r.egg == "best" then "LEGENDARY EGG" elseif r.egg == "mystery" then "MYSTERY EGG" elseif r.egg == "group" then "RAINBOW EGG" else "Egg"
+		table.insert(out, { art = "Egg", text = text, color = if r.egg == "mystery" or r.egg == "group" then Color3.fromRGB(205, 150, 255) else GOLD })
 	end
 	if r.money then
 		table.insert(out, { art = "Cash", text = "$" .. Format.Short(r.money), color = UIKit.Money })

@@ -3,7 +3,9 @@
 -- - Chaque vendeur astronaute (tag « ShopVendor ») respire en boucle ; quand le joueur arrive à moins
 --   de WAVE_RANGE studs, il lui fait coucou (une fois, puis de nouveau s'il revient plus tard).
 -- - Marcher sur le tapis (« Mat ») devant un stand ouvre directement son menu, sans touche à appuyer :
---   STORE = boutique Robux, ITEMS = atelier des foreuses, SELL = fenêtre des créatures en mode vente.
+--   ITEMS = atelier des foreuses, SELL = fenêtre des créatures en mode vente (7 déc. : plus de stand STORE, la
+--   boutique s'ouvre par son bouton) ; à sa place, la boîte aux lettres (fenêtre de retours, FeedbackUI.client) et
+--   le cercle JOIN GROUP devant le coffre du groupe (GroupChest.client).
 --   Il faut quitter le tapis pour qu'il puisse se rouvrir (on peut donc fermer la fenêtre en restant
 --   dessus). Le bouton rouge de la soufflerie s'enfonce sous le pied, et devant le panneau de la base (PenSign, qui
 --   remplace le bouton d'agrandissement le 1er déc.) on est aussi « dessus » ; la fenêtre ne s'ouvre que si on
@@ -73,11 +75,11 @@ for _, m in ipairs(CollectionService:GetTagged("ShopVendor")) do
 end
 
 -- TAPIS DES STANDS : fenêtre ouverte en marchant dessus ----------------------------------------
-local OPEN = { Store = "Store", Items = "DrillShop", Sell = "Creatures" } -- attribut Shop du stand -> fenêtre
+local OPEN = { Store = "Store", Items = "DrillShop", Sell = "Creatures", Mail = "Feedback", Group = "GroupChest" } -- attribut Shop du stand -> fenêtre
 -- mode imposé à l'ouverture : le stand SELL ouvre les créatures en mode vente
 local MODE = { Creatures = "sell" }
 -- fenêtres fermées en quittant le tapis (noms des UIKit.window)
-local CLOSE = { Store = { "Store" }, DrillShop = { "DrillShop" }, Creatures = { "CreaturesWindow" }, MachineUp = { "MachineUp" }, TunnelUp = { "TunnelUp" }, PenUp = { "PenUp" } }
+local CLOSE = { Store = { "Store" }, DrillShop = { "DrillShop" }, Creatures = { "CreaturesWindow" }, Feedback = { "Feedback" }, GroupChest = { "GroupChest" }, MachineUp = { "MachineUp" }, TunnelUp = { "TunnelUp" }, PenUp = { "PenUp" } }
 local MAT_MARGIN = 1 -- studs autour du tapis qui comptent encore
 -- press : bouton rouge de sa base (il faut appuyer pour ouvrir, marcher dessus ne suffit pas)
 type Mat = { part: BasePart, window: string, on: boolean, radius: number?, home: CFrame?, press: boolean? }
@@ -88,6 +90,13 @@ task.spawn(function()
 		return
 	end
 	local stands = shops:GetChildren()
+	-- boîte aux lettres et coffre du groupe (7 déc., tools/build-mailbox.lua et tools/build-group-chest.lua)
+	for _, name in ipairs({ "Mailbox", "GroupChest" }) do
+		local extra = workspace.Ship:WaitForChild(name, 10)
+		if extra then
+			table.insert(stands, extra)
+		end
+	end
 	for _, stand in ipairs(stands) do
 		local window = OPEN[stand:GetAttribute("Shop") or ""]
 		local mat = stand:FindFirstChild("Mat")
