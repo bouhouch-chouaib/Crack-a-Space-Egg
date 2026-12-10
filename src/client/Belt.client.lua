@@ -10,6 +10,8 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local folder = workspace:WaitForChild("World"):WaitForChild("Belt")
+-- Roche entièrement cachée par le brouillard : déplacée seulement toutes les FAR_STEP secondes (téléphones)
+local FAR_STEP = 0.5
 local FADE = 30 -- studs d'arc sur lesquels une roche apparaît ou disparaît en fondu
 -- Roche qu'on est en train de forer (posée par Controls.client) : elle tremble à chaque coup
 local drillTarget = game:GetService("Players").LocalPlayer:WaitForChild("DrillTarget", 10) :: ObjectValue?
@@ -24,6 +26,7 @@ type Orbit = {
 	root: BasePart?, -- la roche sur laquelle on marche
 	half: number, -- demi-taille de la roche (pour le fondu au loin)
 	fade: number, -- transparence de fondu actuelle (0 = bien visible)
+	nextFar: number, -- cachée au loin : heure du prochain déplacement
 	parts: { BasePart },
 	offsets: { CFrame }, -- position de chaque pièce par rapport au pivot du modèle
 }
@@ -45,6 +48,7 @@ local function track(model: Instance)
 		root = model.PrimaryPart,
 		half = if model.PrimaryPart then model.PrimaryPart.Size.Magnitude / 2 else 0,
 		fade = -1, -- forcé au premier calcul
+		nextFar = 0,
 		parts = {},
 		offsets = {},
 	}
@@ -88,9 +92,15 @@ RunService.PreRender:Connect(function()
 		local fade = 1 - math.clamp((Config.Belt.SpawnArc - math.abs(angle * o.radius)) / FADE, 0, 1)
 		local far = math.clamp(((pivot.Position - cam).Magnitude - o.half - farA) / (farB - farA), 0, 1)
 		fade = math.max(fade, far)
-		local fadeChanged = math.abs(fade - o.fade) > 0.02 or (fade == 0 and o.fade ~= 0)
+		local fadeChanged = math.abs(fade - o.fade) > 0.02 or ((fade == 0 or fade == 1) and o.fade ~= fade)
 		if fadeChanged then
 			o.fade = fade
+		end
+		if far >= 1 and not fadeChanged then
+			if t < o.nextFar then
+				continue
+			end
+			o.nextFar = t + FAR_STEP * (0.75 + 0.5 * math.random()) -- pas toutes à la même image
 		end
 		for i, part in ipairs(o.parts) do
 			table.insert(parts, part)
