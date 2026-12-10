@@ -121,9 +121,10 @@ local starIcons = {}
 for i = 1, G.Steps do
 	starIcons[i] = UIKit.icon("Star", { Size = UDim2.fromOffset(22, 22), LayoutOrder = i, Parent = stars })
 end
--- « passer » : deux touches pour ne pas le faire par erreur
-local skip = new("TextButton", {
-	Name = "Skip",
+-- croix des conseils (Config.Guide.Tips). 11 déc. : le tutoriel ne se passe plus, elle est cachée pendant ses étapes
+local closeTip = new("TextButton", {
+	Name = "CloseTip",
+	Visible = false,
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, 8, 0, -14),
 	Size = UDim2.fromOffset(34, 34),
@@ -133,26 +134,16 @@ local skip = new("TextButton", {
 	ZIndex = 5,
 	Parent = bubble,
 }, { UIKit.corner(17), UIKit.stroke(3, INK) })
-UIKit.icon("Cross", { Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1), ZIndex = 6, Parent = skip })
-local skipAsk = UIKit.text({
-	AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, 0, 0, -4),
-	Size = UDim2.fromOffset(170, 26),
-	Text = "TAP AGAIN!",
-	Visible = false,
-	ZIndex = 6,
-	Parent = skip,
-})
-local skipArmed = 0
+UIKit.icon("Cross", { Size = UDim2.fromScale(0.8, 0.8), Position = UDim2.fromScale(0.1, 0.1), ZIndex = 6, Parent = closeTip })
 -- 5 déc. : au doigt, la croix faisait 18 px à l'écran sur un téléphone (34 × échelle 0,55) : trop petit.
 -- Elle double au tactile (environ 36 px), et revient à 34 à la souris et à la manette.
-local function sizeSkip()
+local function sizeClose()
 	local s = if Device.IsTouch() then 66 else 34
-	skip.Size = UDim2.fromOffset(s, s)
-	skip.Position = UDim2.new(1, s * 0.24, 0, -s * 0.41)
+	closeTip.Size = UDim2.fromOffset(s, s)
+	closeTip.Position = UDim2.new(1, s * 0.24, 0, -s * 0.41)
 end
-sizeSkip()
-Device.Changed:Connect(sizeSkip)
+sizeClose()
+Device.Changed:Connect(sizeClose)
 
 -- main qui montre le geste (maintenir le clic / toucher le bouton FORER / toucher le sol)
 -- (tactile : un doigt ; souris : la souris ; manette : un rond avec le nom de la touche, plus bas)
@@ -774,13 +765,14 @@ local function show(h: Hint?)
 	local swapped = not shown or shown.icon ~= h.icon or shown.small ~= h.small or (shown.small ~= true and shown.text ~= h.text)
 	shown = h
 	currentTarget = h.target
+	closeTip.Visible = activeTip ~= nil
 	local art = Icons.Ids[h.icon] or UIKit.Art[h.icon] or ""
 	if changed then
 		player:SetAttribute("Guide", h.text)
 		holder.Visible = true
 		bubble.Visible = not h.small
 		pill.Visible = h.small == true
-		skip.Parent = if h.small then pill else bubble
+		closeTip.Parent = if h.small then pill else bubble
 		if h.small then
 			pillIcon.Image = art
 			Icons.Apply(pillText, h.text)
@@ -806,24 +798,12 @@ local function show(h: Hint?)
 	end
 end
 
-skip.MouseButton1Click:Connect(function()
+closeTip.MouseButton1Click:Connect(function()
 	-- un tip : la croix l'efface tout de suite
 	if activeTip then
 		finishTip(activeTip)
 		show(nil)
-		return
 	end
-	if os.clock() - skipArmed < 3 then
-		Remotes.Guide:FireServer("skip")
-		reached = G.Steps
-		show(nil)
-		return
-	end
-	skipArmed = os.clock()
-	skipAsk.Visible = true
-	task.delay(3, function()
-		skipAsk.Visible = false
-	end)
 end)
 
 task.spawn(function()

@@ -257,10 +257,20 @@ end
 
 -- FIN DU TUTORIEL -----------------------------------------------------------------------------------
 
+-- 11 déc. : le bouton du panneau ouvre la récompense du jour, si elle n'est pas déjà prise
+local function openDaily()
+	local ok, res = pcall(function()
+		return Remotes.Rewards:InvokeServer("state")
+	end)
+	if ok and type(res) == "table" and res.state and res.state.dailyReady then
+		UIKit.Open:Fire("Rewards", "Daily")
+	end
+end
+
 local function onReward()
 	local got = player:GetAttribute("TutorialReward")
 	if type(got) == "string" and got ~= "" then
-		table.insert(waiting, { art = "Rewards", title = "YOU DID IT!", text = got .. "\nPETS EARN OFFLINE!", button = "AWESOME!", single = true })
+		table.insert(waiting, { key = "rewards", go = openDaily, art = "Rewards", title = "YOU DID IT!", text = got .. "\nPETS EARN OFFLINE!", button = "AWESOME!", single = true })
 	end
 end
 player:GetAttributeChangedSignal("TutorialReward"):Connect(onReward)

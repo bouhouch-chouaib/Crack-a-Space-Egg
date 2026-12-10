@@ -563,7 +563,7 @@ end
 function GameService.Start()
 	Remotes.Drill.OnServerEvent:Connect(onDrill)
 	-- Guide : le client dit quelle étape il a finie ; on garde la plus avancée (jamais de retour en arrière)
-	-- ("tip", clé) : un tutoriel au bon moment a été montré ; ("skip") : le joueur passe le guide
+	-- ("tip", clé) : un tutoriel au bon moment a été montré. 11 déc. : plus de « skip », le tutoriel se fait en entier
 	Remotes.Guide.OnServerEvent:Connect(function(player: Player, step: any, key: any)
 		local d = DataService.Get(player)
 		if not d then
@@ -576,14 +576,6 @@ function GameService.Start()
 				d.tips[key] = true
 				player:SetAttribute("Tip_" .. key, true)
 				Tracking.Event(player, "Tip_" .. key)
-			end
-			return
-		end
-		if step == "skip" then
-			if (d.guide or 0) < Config.Guide.Steps then
-				Tracking.Event(player, ("GuideSkipped_%d"):format(d.guide or 0))
-				d.guide = Config.Guide.Steps
-				player:SetAttribute("GuideStep", d.guide)
 			end
 			return
 		end
