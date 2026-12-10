@@ -320,14 +320,18 @@ RunService.RenderStepped:Connect(function(dt)
 		local vy = v.Y
 		if carpet and fuel > 0 then
 			-- tapis volant : pas de chute, on monte et descend en regardant vers le haut ou le bas ; il use le
-			-- carburant moitié moins vite que la poussée (7 déc. : avant, gratuit et plus rapide, trop fort)
-			fuel = math.max(0, fuel - dt * CARPET.FuelRate)
+			-- carburant moitié moins vite que la poussée (7 déc. : avant, gratuit et plus rapide, trop fort).
+			-- 10 déc. : comme le jetpack, il n'use rien quand on descend (on regarde vers le bas en avançant) :
+			-- seulement pour monter ou tenir l'altitude
 			local dir = hum.MoveDirection
 			local look = camera.CFrame.LookVector
 			local flat = Vector3.new(look.X, 0, look.Z)
 			vy = if flat.Magnitude > 0.01 and dir.Magnitude > 0.05 then look.Y * want * math.max(0, dir:Dot(flat.Unit)) else 0
 			if holding then
 				vy = math.max(vy, MV.Climb)
+			end
+			if vy > -1 then
+				fuel = math.max(0, fuel - dt * CARPET.FuelRate)
 			end
 			vy += workspace.Gravity * dt * 0.5 -- compense la gravité de l'image, sinon le tapis s'enfonce
 			state = 2

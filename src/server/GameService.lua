@@ -126,6 +126,34 @@ local function rollRarity(ringIndex: number, rockType: number?): number
 	return pick(Config.RockChances(ringIndex, rockType))
 end
 
+-- 10 déc. : jamais la même créature plus de MAX_SAME fois de suite au forage (frustrant) : si le tirage donne
+-- encore la même, on retire au sort parmi les autres. d.streak = { ring, rarity, n } (le rang dans l'anneau est
+-- l'espèce : R<anneau>_T<rang>).
+local MAX_SAME = 2
+local function noRepeat(d, ringIndex: number, rarity: number, rockType: number?): number
+	local s = d.streak
+	if type(s) == "table" and s.ring == ringIndex and s.rarity == rarity and (s.n or 0) >= MAX_SAME then
+		local weights = table.clone(Config.RockChances(ringIndex, rockType))
+		weights[rarity] = 0
+		local total = 0
+		for _, w in ipairs(weights) do
+			total += w
+		end
+		if total > 0 then
+			for i, w in ipairs(weights) do
+				weights[i] = w / total
+			end
+			rarity = pick(weights)
+		end
+	end
+	if type(s) == "table" and s.ring == ringIndex and s.rarity == rarity then
+		s.n = (s.n or 0) + 1
+	else
+		d.streak = { ring = ringIndex, rarity = rarity, n = 1 }
+	end
+	return rarity
+end
+
 -- Rang que le tutoriel impose au prochain œuf foré (ou nil), dans l'anneau 1 :
 --   le tout premier œuf du joueur est toujours Config.Guide.FirstRarity (Orbitoad, une Uncommon) ;
 --   ensuite, tant que sa créature mutée du tutoriel n'est pas née (d.guideMut, HatchService), les œufs sont des
@@ -215,7 +243,8 @@ local function onDrill(player: Player, target: any, at: any)
 	local rarities = {}
 	if eggs > 0 then
 		for _ = 1, eggs do
-			local rarity = tutorialDrop(d, a.ring, a.type) or rollRarity(a.ring, a.type)
+			-- (pendant le tutoriel, ses œufs imposés passent avant)
+			local rarity = tutorialDrop(d, a.ring, a.type) or noRepeat(d, a.ring, rollRarity(a.ring, a.type), a.type)
 			-- rock : type de l'astéroïde d'origine, gardé jusqu'à l'éclosion (chance affichée, HatchService)
 			table.insert(d.cargo, { ring = a.ring, rarity = rarity, rock = a.type })
 			table.insert(rarities, 0) -- (les clients ne voient qu'une roche : rareté secrète)
