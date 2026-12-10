@@ -1,4 +1,4 @@
--- Contrôles du joueur : foreuse (maintenir le clic / le doigt sur un astéroïde). Le jetpack est dans Jetpack.client.
+-- Contrôles du joueur : foreuse (maintenir le clic ; au doigt, seulement le bouton DRILL de Mobile.client). Le jetpack est dans Jetpack.client.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +17,7 @@ local camera = workspace.CurrentCamera
 
 local drilling = false
 local padHeld: { [Enum.KeyCode]: boolean } = {}
-local pointer: Vector2? = nil -- position écran du clic / doigt
+local pointer: Vector2? = nil -- position écran du clic
 local target: BasePart? = nil
 local lastSent = 0
 
@@ -46,7 +46,7 @@ rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local belt = workspace:WaitForChild("World"):WaitForChild("Belt")
 
--- Roche sous le curseur (ou le doigt), quelle que soit sa distance
+-- Roche sous le curseur, quelle que soit sa distance
 local function rockUnder(screen: Vector2, character: Model): (BasePart?, Vector3?)
 	rayParams.FilterDescendantsInstances = { character }
 	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
@@ -102,8 +102,10 @@ local function findTarget(screen: Vector2?): (BasePart?, Vector3?, BasePart?)
 	return nil, nil, aimed
 end
 
+-- 11 déc. : la souris seulement. Un doigt posé sur l'écran (pour tourner la caméra) forait aussi : au doigt,
+-- seul le bouton DRILL fore (Mobile.client, attribut DrillHeld)
 local function isPointer(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+	return input.UserInputType == Enum.UserInputType.MouseButton1
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -115,7 +117,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	pointer = Vector2.new(input.Position.X, input.Position.Y)
 end)
 UserInputService.InputChanged:Connect(function(input)
-	if drilling and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+	if drilling and input.UserInputType == Enum.UserInputType.MouseMovement then
 		pointer = Vector2.new(input.Position.X, input.Position.Y)
 	end
 end)
@@ -169,7 +171,7 @@ RunService.RenderStepped:Connect(function()
 		player:SetAttribute("RockNear", not full and rockBelow() ~= nil)
 	end
 
-	-- Foreuse : clic / doigt sur la roche, bouton DRILL (téléphone) ou gâchette RT / RB (manette) :
+	-- Foreuse : clic sur la roche, bouton DRILL (téléphone) ou gâchette RT / RB (manette) :
 	-- ces deux derniers forent la roche la plus proche à portée. Pas pendant la pose d'un œuf ni quand
 	-- la manette navigue dans un menu.
 	local padDrill = next(padHeld) ~= nil
