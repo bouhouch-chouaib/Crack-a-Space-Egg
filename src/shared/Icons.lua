@@ -5,6 +5,8 @@
 -- la position dépend de TextBounds, calculé seulement là où le texte est affiché.
 -- Les textes envoyés par le serveur (notifications) utilisent la même écriture {Nom}.
 
+local RunService = game:GetService("RunService")
+
 local Icons = {}
 
 Icons.Ids = {
@@ -62,7 +64,54 @@ local PAD = "     " -- place réservée devant le texte pour l'icône
 local PAD_EM = 1.25 -- largeur de PAD, en hauteurs de ligne (environ)
 local SIZE = 1.25 -- taille de l'icône, en hauteurs de ligne
 
-local function place(label: TextLabel)
+-- 10 déc. : largeur réelle de PAD, mesurée par police (en hauteurs de ligne). Avant, on supposait PAD_EM : dans
+-- le jeu publié, la police arrivait parfois autrement mesurée, les espaces étaient plus étroits que l'icône
+-- et l'étoile recouvrait le début du texte (INDEX, RELICS). L'icône est aussi rétrécie pour tenir dans PAD.
+local padEm: { [string]: number } = {}
+local measuring: { [string]: { TextLabel } } = {}
+
+local function fontKey(label: TextLabel): string
+	local f = label.FontFace
+	return f.Family .. "|" .. f.Weight.Name .. "|" .. f.Style.Name
+end
+
+local place: (TextLabel) -> ()
+
+local function measure(label: TextLabel, key: string)
+	local waiting = measuring[key]
+	if waiting then
+		table.insert(waiting, label)
+		return
+	end
+	waiting = { label }
+	measuring[key] = waiting
+	task.spawn(function()
+		local TextService = game:GetService("TextService")
+		local function width(text: string): Vector2?
+			local params = Instance.new("GetTextBoundsParams")
+			params.Text = text
+			params.Font = label.FontFace
+			params.Size = 100
+			params.Width = 100000
+			local ok, v = pcall(TextService.GetTextBoundsAsync, TextService, params)
+			return if ok then v else nil
+		end
+		local full, bare = width(PAD .. "X"), width("X")
+		if full and bare and full.Y > 0 then
+			padEm[key] = (full.X - bare.X) / full.Y
+		else
+			padEm[key] = PAD_EM
+		end
+		measuring[key] = nil
+		for _, l in ipairs(waiting) do
+			if l.Parent then
+				place(l)
+			end
+		end
+	end)
+end
+
+function place(label: TextLabel)
 	local img = label:FindFirstChild("InlineIcon") :: ImageLabel?
 	if not img or not img.Visible then
 		return
@@ -80,11 +129,38 @@ local function place(label: TextLabel)
 	local top = if label.TextYAlignment == Enum.TextYAlignment.Top then 0
 		elseif label.TextYAlignment == Enum.TextYAlignment.Bottom then size.Y - b.Y
 		else (size.Y - b.Y) / 2
-	local s = lineH * SIZE
+	local key = fontKey(label)
+	local em = padEm[key]
+	if not em then
+		measure(label, key)
+		em = PAD_EM
+	end
+	local padW = lineH * em
+	local s = math.min(lineH * SIZE, padW * 0.95)
 	-- en fraction du label, pas en pixels : TextBounds et AbsoluteSize comptent déjà le UIScale des fenêtres,
 	-- des pixels seraient agrandis une 2e fois (x1,25 sur un écran 1080p ou une télé : l'icône recouvrait le texte)
 	img.Size = UDim2.fromScale(s / size.X, s / size.Y)
-	img.Position = UDim2.fromScale((x0 + lineH * PAD_EM * 0.42) / size.X, (top + lineH * 0.5) / size.Y)
+	img.Position = UDim2.fromScale((x0 + padW * 0.47) / size.X, (top + lineH * 0.5) / size.Y)
+end
+
+-- 10 déc. : TextBounds n'est mis à jour qu'au rendu, après AbsoluteSize : placée au moment du signal,
+-- l'icône gardait parfois l'ancienne mesure (texte centré : étoile collée au bord gauche, sur le texte, dans
+-- le jeu publié). On replace donc aussi après les deux images suivantes.
+local function schedule(label: TextLabel)
+	place(label)
+	if label:GetAttribute("IconPending") then
+		return
+	end
+	label:SetAttribute("IconPending", true)
+	task.spawn(function()
+		for _ = 1, 2 do
+			RunService.RenderStepped:Wait()
+			place(label)
+		end
+		task.wait(0.3)
+		place(label)
+		label:SetAttribute("IconPending", nil)
+	end)
 end
 
 -- Écrit le texte dans le label ; un jeton {Nom} en tête devient une icône
@@ -108,10 +184,10 @@ function Icons.Apply(label: TextLabel, text: string)
 			img = i
 			-- suit la position du texte et ses fondus
 			label:GetPropertyChangedSignal("TextBounds"):Connect(function()
-				place(label)
+				schedule(label)
 			end)
 			label:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-				place(label)
+				schedule(label)
 			end)
 			label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
 				i.ImageTransparency = label.TextTransparency
@@ -120,7 +196,7 @@ function Icons.Apply(label: TextLabel, text: string)
 		local icon = img :: ImageLabel
 		icon.Image = Icons.Ids[name]
 		icon.Visible = true
-		place(label)
+		schedule(label)
 	else
 		label.Text = if name then rest else text
 		if img then

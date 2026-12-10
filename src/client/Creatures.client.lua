@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local LayeredFx = require(script.Parent:WaitForChild("LayeredFx"))
 local Settings = require(script.Parent:WaitForChild("Settings"))
+local Mutation = require(ReplicatedStorage.Shared:WaitForChild("Mutation"))
 
 local camera = workspace.CurrentCamera
 local H = Config.Hatch
@@ -49,6 +50,11 @@ local function addFx(core: BasePart, rarity: number, h: number)
 	light.Color = color
 	light.Range = h * 1.6
 	light.Brightness = 0.5 + (rarity - 4) * 0.35
+	-- 10 déc. : réglée avec les autres lumières de créatures (MutationFx.client), pour qu'une base pleine
+	-- ne devienne pas aveuglante
+	light:SetAttribute("Base", light.Brightness)
+	light:SetAttribute("Steady", true)
+	CollectionService:AddTag(light, Mutation.LightTag)
 	light.Parent = at
 	local sp = Instance.new("ParticleEmitter")
 	sp.Texture = SPARKLE
@@ -89,6 +95,7 @@ end
 local AURA_LOOP = 1.4 -- secondes pour les 16 étapes de l'aura
 local AURA_PERIOD = 14 -- multiple de la boucle
 local AURA_FADE = 0.4
+local AURA_LIGHT = { Glow = 0.45, Rim = 0, Mid = 0.1, Core = 0.25 }
 
 local function addAura(core: BasePart, species: string, rarity: number, h: number): { LayeredFx.Fx }?
 	local def = Config.CreatureAura[species]
@@ -113,6 +120,10 @@ local function addAura(core: BasePart, species: string, rarity: number, h: numbe
 			fade = AURA_FADE,
 			locked = true,
 			alpha = alpha,
+			-- 10 déc. : halo et cœur moins lumineux (avant 1 et 0,45, mélange additif) : avec beaucoup de
+			-- créatures, les auras s'additionnaient et la base devenait aveuglante
+			light = AURA_LIGHT,
+			glowAlpha = 0.65,
 			zOffset = if shape.Behind then -h * 0.55 else 0,
 		}),
 	}

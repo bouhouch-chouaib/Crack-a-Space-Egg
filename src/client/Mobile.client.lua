@@ -48,18 +48,20 @@ local function setHeld(on: boolean)
 	drill.Size = UDim2.fromOffset(s, s)
 end
 
--- À gauche du bouton de saut de Roblox, 25 % plus gros que lui, un peu plus haut pour le pouce.
+-- À gauche du bouton de saut de Roblox, de sa taille (10 déc. : avant 25 % plus gros et collé à lui, il
+-- cachait parfois le saut), avec un écart entre les deux, un peu plus haut pour le pouce.
 -- Sans bouton de saut trouvé : en bas à droite.
+local GAP = 18
 local function place()
 	local touchGui = player.PlayerGui:FindFirstChild("TouchGui")
 	local jump = touchGui and touchGui:FindFirstChild("JumpButton", true) :: GuiObject?
 	if jump and jump.AbsoluteSize.X > 10 then
-		size = math.floor(math.clamp(jump.AbsoluteSize.X * 1.25, 80, 140))
+		size = math.floor(math.clamp(jump.AbsoluteSize.X, 64, 110))
 		local c = jump.AbsolutePosition + jump.AbsoluteSize / 2 - gui.AbsolutePosition
-		drill.Position = UDim2.fromOffset(c.X - jump.AbsoluteSize.X / 2 - size * 0.62, c.Y - size * 0.35)
+		drill.Position = UDim2.fromOffset(c.X - jump.AbsoluteSize.X / 2 - GAP - size * 0.55, c.Y - size * 0.3)
 	else
 		local v = workspace.CurrentCamera.ViewportSize
-		size = math.floor(math.clamp(math.min(v.X, v.Y) * 0.22, 80, 140))
+		size = math.floor(math.clamp(math.min(v.X, v.Y) * 0.18, 64, 110))
 		drill.Position = UDim2.new(1, -size * 1.9, 1, -size * 1.3)
 	end
 	setHeld(player:GetAttribute("DrillHeld") == true)
