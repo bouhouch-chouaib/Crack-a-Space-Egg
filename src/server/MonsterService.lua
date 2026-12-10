@@ -120,7 +120,7 @@ function MonsterService.Factor(ring: number, jetSpeed: number): number
 		return kind.Speed
 	end
 	local missing = math.log10(need / math.max(1, jetSpeed)) / M.Decades
-	return kind.Speed + (M.MaxFactor - kind.Speed) * math.clamp(missing, 0.12, 1)
+	return kind.Speed + (M.MaxFactor - kind.Speed) * math.clamp(missing, M.MinShort, 1)
 end
 
 -- PROMENADE PARMI LES ASTÉROÏDES (shared/MonsterPath, Config.Monsters.Route) -----------------------------

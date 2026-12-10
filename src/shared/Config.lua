@@ -152,8 +152,11 @@ Config.Monsters = {
 	},
 	-- Vitesse du monstre quand le joueur manque de Speed : Speed du monstre + (MaxFactor - Speed) × part,
 	-- part = log10(Need / Speed du joueur) / Decades (1 dès qu'il lui manque Decades puissances de 10)
-	MaxFactor = 1.75,
-	Decades = 2,
+	-- et au moins MinShort. 11 déc. : plus rapide sous la Speed conseillée, on sautait des zones trop facilement
+	-- (avant : 1.75, 2 et 0.12). Avec assez de Speed, rien ne change.
+	MaxFactor = 1.85,
+	Decades = 1.5,
+	MinShort = 0.2,
 	-- Alarme du joueur pris en chasse : Count coups de klaxon, un toutes les Gap secondes, chacun coupé net
 	-- au bout de Length secondes (la note enregistrée dure 0,8 s)
 	Alarm = { Count = 2, Gap = 0.5, Length = 0.38 },
