@@ -82,7 +82,8 @@ local MODE = { Creatures = "sell" }
 local CLOSE = { Store = { "Store" }, DrillShop = { "DrillShop" }, Creatures = { "CreaturesWindow" }, Feedback = { "Feedback" }, GroupChest = { "GroupChest" }, MachineUp = { "MachineUp" }, TunnelUp = { "TunnelUp" }, PenUp = { "PenUp" } }
 local MAT_MARGIN = 1 -- studs autour du tapis qui comptent encore
 -- press : bouton rouge de sa base (il faut appuyer pour ouvrir, marcher dessus ne suffit pas)
-type Mat = { part: BasePart, window: string, on: boolean, radius: number?, home: CFrame?, press: boolean? }
+-- maxed : bouton d'amélioration déjà au dernier niveau (10 déc.) : il ne réagit plus
+type Mat = { part: BasePart, window: string, on: boolean, radius: number?, home: CFrame?, press: boolean?, maxed: (() -> boolean)? }
 local mats: { Mat } = {}
 task.spawn(function()
 	local shops = workspace:WaitForChild("Ship"):WaitForChild("Shops", 30)
@@ -117,8 +118,14 @@ task.spawn(function()
 		local top = button and button:FindFirstChild("RedTop")
 		local pad = button and button:FindFirstChild("Pad")
 		if button and top and top:IsA("BasePart") then
-			table.insert(mats, { part = top, window = button:GetAttribute("Window"), on = false, radius = 3.2, home = top.CFrame, press = true })
+			local mat: Mat = { part = top, window = button:GetAttribute("Window"), on = false, radius = 3.2, home = top.CFrame, press = true }
+			table.insert(mats, mat)
 			if name == "TunnelButton" then
+				-- 10 déc. : dernière soufflerie achetée : le bouton et son prix disparaissent (chez soi seulement)
+				local function tunnelMaxed(): boolean
+					return Config.Jetpack.Tunnels[((player:GetAttribute("TunnelTier") or 0) :: number) + 1] == nil
+				end
+				mat.maxed = tunnelMaxed
 				-- vert quand on peut payer la soufflerie suivante, rouge sinon
 				local RED, GREEN = top.Color, Color3.fromRGB(70, 210, 60)
 				-- 5 déc. : son prix flotte au-dessus du bouton (« UPGRADE » / « BUY » et le montant), vert si on peut
@@ -147,10 +154,27 @@ task.spawn(function()
 						Icons.Apply(head, if tier >= 1 then "{ArrowUp} UPGRADE" else "{WindTunnel} BUY")
 						cost.Text = "$" .. Format.Short(nextTunnel.Cost)
 						cost.TextColor3 = if can then Color3.fromRGB(120, 255, 120) else Color3.fromRGB(255, 110, 110)
-					else
-						Icons.Apply(head, "")
-						Icons.Apply(cost, "{Star} MAX LEVEL")
-						cost.TextColor3 = Color3.fromRGB(255, 220, 90)
+					end
+					local gone = tunnelMaxed()
+					price.Enabled = not gone
+					for _, d in ipairs(button:GetDescendants()) do
+						if d:IsA("BasePart") then
+							d.LocalTransparencyModifier = if gone then 1 else 0
+							d.CanCollide = d:GetAttribute("Collide") ~= false and not gone
+						elseif d:IsA("Decal") or d:IsA("SurfaceGui") or d:IsA("BillboardGui") then
+							if d:IsA("Decal") then
+								d.Transparency = if gone then 1 else (d:GetAttribute("BaseAlpha") or 0) :: number
+							else
+								(d :: any).Enabled = not gone
+							end
+						end
+					end
+				end
+				for _, d in ipairs(button:GetDescendants()) do
+					if d:IsA("BasePart") then
+						d:SetAttribute("Collide", d.CanCollide)
+					elseif d:IsA("Decal") then
+						d:SetAttribute("BaseAlpha", d.Transparency)
 					end
 				end
 				paint()
@@ -158,8 +182,10 @@ task.spawn(function()
 				player:GetAttributeChangedSignal("TunnelTier"):Connect(paint)
 			end
 		elseif button and pad and pad:IsA("BasePart") then
-			-- devant le panneau : rien ne s'enfonce
-			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = 4.5, press = true })
+			-- devant le panneau : rien ne s'enfonce ; base au dernier niveau : plus d'invite UPGRADE (10 déc.)
+			table.insert(mats, { part = pad, window = button:GetAttribute("Window"), on = false, radius = 4.5, press = true, maxed = function()
+				return Config.Pen.Levels[math.max(1, ((player:GetAttribute("PenLevel") or 1) :: number)) + 1] == nil
+			end })
 		end
 	end
 end)
@@ -272,7 +298,7 @@ RunService.RenderStepped:Connect(function()
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	local alive = hum ~= nil and hum.Health > 0
 	for _, m in ipairs(mats) do
-		local on = alive and onMat(m, hrp.Position)
+		local on = alive and not (m.maxed and m.maxed()) and onMat(m, hrp.Position)
 		if m.home and on ~= m.on then
 			m.part.CFrame = if on then m.home - Vector3.new(0, 0.28, 0) else m.home -- le bouton s'enfonce
 		end

@@ -207,6 +207,21 @@ local function fresh(key: string): boolean
 	return not dismissed[key] and player:GetAttribute("Tip_" .. key) ~= true
 end
 
+-- 10 déc. : les bandeaux ne viennent que dans le vaisseau (boîte SafeMin / SafeMax de Ship), jamais dans le
+-- couloir où ils gênent pendant qu'on vole et qu'on fore
+local function inShip(): boolean
+	local s = ship()
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local mn = s and s:GetAttribute("SafeMin")
+	local mx = s and s:GetAttribute("SafeMax")
+	if not hrp or typeof(mn) ~= "Vector3" or typeof(mx) ~= "Vector3" then
+		return false
+	end
+	local p = hrp.Position
+	return p.X >= mn.X and p.X <= mx.X and p.Z >= mn.Z and p.Z <= mx.Z
+end
+
 local function anyWindowOpen(): boolean
 	for _, w in pairs(UIKit.Windows) do
 		if w.isOpen() then
@@ -267,6 +282,7 @@ task.spawn(function()
 			or player:GetAttribute("HeldEgg")
 			or os.clock() - lastEnd < GAP
 			or anyWindowOpen()
+			or not inShip()
 		if not busy then
 			local ok, offer = pcall(nextOffer)
 			if ok and offer then

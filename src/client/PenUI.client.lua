@@ -278,6 +278,7 @@ local function makeSign(base: Instance): (() -> ())?
 		end
 		state = now
 		nowText.Text = tostring(slots)
+		b.Visible = nextDef ~= nil and cost ~= nil -- 10 déc. : au dernier niveau, plus de bouton du tout
 		if nextDef and cost then
 			nextText.Text = tostring(slots + nextDef.Slots - cur.Slots)
 			arrow.Visible, nextText.Visible = true, true
