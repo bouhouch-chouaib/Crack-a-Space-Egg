@@ -5,6 +5,8 @@
 -- la position dépend de TextBounds, calculé seulement là où le texte est affiché.
 -- Les textes envoyés par le serveur (notifications) utilisent la même écriture {Nom}.
 
+local LocalizationService = game:GetService("LocalizationService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Icons = {}
@@ -64,9 +66,23 @@ local PAD = "     " -- place réservée devant le texte pour l'icône
 local PAD_EM = 1.25 -- largeur de PAD, en hauteurs de ligne (environ)
 local SIZE = 1.25 -- taille de l'icône, en hauteurs de ligne
 
--- 10 déc. : largeur réelle de PAD, mesurée par police (en hauteurs de ligne). Avant, on supposait PAD_EM : dans
--- le jeu publié, la police arrivait parfois autrement mesurée, les espaces étaient plus étroits que l'icône
--- et l'étoile recouvrait le début du texte (INDEX, RELICS). L'icône est aussi rétrécie pour tenir dans PAD.
+-- TRADUCTION (10 déc.) : dans le jeu publié (pas dans Studio), Roblox remplace les textes par ceux de sa
+-- traduction automatique, sans les espaces du début : la place de l'icône disparaissait et l'icône recouvrait
+-- le texte. Un label à icône n'est donc plus traduit par Roblox (AutoLocalize coupé) : on traduit ici le texte
+-- seul, puis on remet la place de l'icône devant. En anglais (langue du jeu), le texte reste tel quel.
+local translator: Translator? = nil
+local shown: { [TextLabel]: string } = setmetatable({}, { __mode = "k" }) :: any -- label à icône -> texte anglais
+
+local function translate(label: TextLabel, text: string): string
+	local tr = translator
+	if not tr or text == "" or string.sub(tr.LocaleId, 1, 2) == "en" then
+		return text
+	end
+	local ok, res = pcall(tr.Translate, tr, label, text)
+	return if ok and type(res) == "string" and res ~= "" then res else text -- pas de traduction : anglais
+end
+
+-- Largeur réelle de PAD, mesurée par police (en hauteurs de ligne) ; l'icône est rétrécie pour y tenir.
 local padEm: { [string]: number } = {}
 local measuring: { [string]: { TextLabel } } = {}
 
@@ -144,8 +160,7 @@ function place(label: TextLabel)
 end
 
 -- 10 déc. : TextBounds n'est mis à jour qu'au rendu, après AbsoluteSize : placée au moment du signal,
--- l'icône gardait parfois l'ancienne mesure (texte centré : étoile collée au bord gauche, sur le texte, dans
--- le jeu publié). On replace donc aussi après les deux images suivantes.
+-- l'icône pouvait garder l'ancienne mesure. On replace donc aussi après les deux images suivantes.
 local function schedule(label: TextLabel)
 	place(label)
 	if label:GetAttribute("IconPending") then
@@ -172,7 +187,12 @@ function Icons.Apply(label: TextLabel, text: string)
 	local name, rest = string.match(text, "^{(%w+)}%s*(.*)$")
 	local img = label:FindFirstChild("InlineIcon") :: ImageLabel?
 	if name and Icons.Ids[name] then
-		label.Text = PAD .. rest
+		if label:GetAttribute("IconAuto") == nil then
+			label:SetAttribute("IconAuto", label.AutoLocalize)
+		end
+		label.AutoLocalize = false
+		shown[label] = rest
+		label.Text = PAD .. translate(label, rest)
 		if not img then
 			local i = Instance.new("ImageLabel")
 			i.Name = "InlineIcon"
@@ -198,12 +218,42 @@ function Icons.Apply(label: TextLabel, text: string)
 		icon.Visible = true
 		schedule(label)
 	else
+		shown[label] = nil
+		if label:GetAttribute("IconAuto") ~= nil then
+			label.AutoLocalize = label:GetAttribute("IconAuto") == true -- plus d'icône : Roblox traduit à nouveau
+		end
 		label.Text = if name then rest else text
 		if img then
 			img.Visible = false
 		end
 	end
 	label:SetAttribute("IconShown", label.Text)
+end
+
+-- La traduction du joueur arrive un peu après son entrée : on réécrit alors les textes déjà affichés
+local function useTranslator(tr: Translator)
+	translator = tr
+	for label, rest in pairs(shown) do
+		label.Text = PAD .. translate(label, rest)
+		label:SetAttribute("IconShown", label.Text)
+		schedule(label)
+	end
+end
+if RunService:IsClient() and Players.LocalPlayer then
+	task.spawn(function()
+		local function load()
+			for _ = 1, 3 do
+				local ok, tr = pcall(LocalizationService.GetTranslatorForPlayerAsync, LocalizationService, Players.LocalPlayer)
+				if ok and tr then
+					useTranslator(tr)
+					return
+				end
+				task.wait(5)
+			end
+		end
+		load()
+		Players.LocalPlayer:GetPropertyChangedSignal("LocaleId"):Connect(load) -- langue changée en jeu
+	end)
 end
 
 return Icons
