@@ -173,7 +173,7 @@ Config.Monsters = {
 	KnockUp = 35,
 	CatchRockRange = 300, -- joueur attrapé : posé sur l'astéroïde le plus proche dans ce rayon (7 déc.)
 	CatchRockAvoid = 40, -- ... mais pas à moins de ça du monstre
-	DropTime = 5, -- secondes pour reprendre sa roche (30 avant le 11 déc.)
+	DropTime = 8, -- secondes pour reprendre sa roche (30 avant le 11 déc.)
 	DropGrab = 1.5, -- secondes avant de pouvoir la reprendre (le temps d'être projeté ; pas de reprise dans la mâchoire)
 	PickRadius = 9, -- studs : on reprend sa roche en la touchant (en plus de sa taille)
 	-- Façon de se promener (Kinds[].Move, shared/MonsterPath) : Float flotte librement (Patrol ci-dessous) ;
@@ -2499,7 +2499,9 @@ Config.Guide = {
 	Reward = { Money = 1000, Luck = 15, MoneyBoost = 15 }, -- fin du tutoriel : $ (× revenu de base de l'anneau 1) et potions x2 de 15 min
 	-- étape à partir de laquelle chaque gros bouton de gauche apparaît (REWARDS : à la fin, Hud.client)
 	Reveal = { Index = 4, Store = 9 },
-	Arrow = "rbxassetid://111578532993258", -- chevrons blancs à contour sombre (poutre au sol)
+	-- chevron blanc à contour sombre des rayons (Beam). Il pointe vers le BAS de l'image : sur un rayon, le haut est du
+	-- côté du départ (11 déc. : l'ancienne image pointait à droite, les flèches regardaient sur le côté)
+	Arrow = "rbxassetid://128459147175005", -- tools/ui-icons/chevron_down.png
 	PetCheer = 4, -- secondes de « IT EARNS MONEY! » après la première créature
 	EndDelay = 3, -- secondes entre la naissance de la deuxième créature et « YOU DID IT! » (le temps de sa fête)
 	-- Nom de chaque étape dans l'entonnoir Onboarding (Tracking) ; l'étape 1 de l'entonnoir est « Join »
