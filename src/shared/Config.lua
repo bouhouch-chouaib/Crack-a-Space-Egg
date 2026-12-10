@@ -1639,17 +1639,19 @@ Config.Shop = {
 		Price = 99,
 		Duration = 3 * 86400,
 	},
-	-- Passes (achat définitif). Effets appliqués par BoostService.
+	-- Achats définitifs, effets appliqués par BoostService. 10 déc. : seuls x2 Money et x2 Jetpack XP sont des passes
+	-- Roblox (Id). Les autres se vendent en produits développeur (ProductId) et sont gardés dans la sauvegarde
+	-- (d.unlocks) ; leur Id est l'ancien passe, retiré de la vente, que ses acheteurs gardent.
 	Passes = {
 		{ Key = "JetXP2x", Name = "x2 Jetpack XP", Text = "Train your jetpack twice as fast", Art = "PassTraining2x", Id = 2075661369, Price = 149 },
-		{ Key = "TurboJetpack", Name = "Turbo Jetpack", Text = "+25% jetpack fuel", Art = "PassTurboJetpack", Id = 2075607386, Price = 99 },
-		{ Key = "FastHatch", Name = "Fast Hatch", Text = "Eggs hatch 2x faster", Art = "PassAutoCrack", Id = 2076051409, Price = 199 },
+		{ Key = "TurboJetpack", Name = "Turbo Jetpack", Text = "+25% jetpack fuel", Art = "PassTurboJetpack", Id = 2075607386, Price = 99, ProductId = 3742674219 },
+		{ Key = "FastHatch", Name = "Fast Hatch", Text = "Eggs hatch 2x faster", Art = "PassAutoCrack", Id = 2076051409, Price = 199, ProductId = 3742674335 },
 		{ Key = "Money2x", Name = "x2 Money", Text = "Creatures earn double, forever", Art = "PassMoney2x", Id = 2074467451, Price = 299 },
-		{ Key = "BaseSlots", Name = "+5 Base Slots", Text = "Room for 5 more eggs and creatures", Art = "PassPetSlot", Id = 2074281420, Price = 249 },
-		{ Key = "VIP", Name = "VIP", Text = "VIP chat tag, +10% money", Art = "PassVIP", Id = 2074857407, Price = 399 },
-		{ Key = "Carpet", Name = "Flying Carpet", Text = "Fly in the corridor using half the fuel", Art = "Carpet", Id = 2074924627, Price = 499 },
-		{ Key = "Boots", Name = "Space Boots", Text = "Walk on empty space for 3 seconds", Art = "Boots", Id = 2074858611, Price = 349 },
-		{ Key = "Hook", Name = "Grappling Hook", Text = "Pull yourself to an asteroid", Art = "Hook", Id = 2075482605, Price = 199 },
+		{ Key = "BaseSlots", Name = "+5 Base Slots", Text = "Room for 5 more eggs and creatures", Art = "PassPetSlot", Id = 2074281420, Price = 249, ProductId = 3742674345 },
+		{ Key = "VIP", Name = "VIP", Text = "VIP chat tag, +10% money", Art = "PassVIP", Id = 2074857407, Price = 399, ProductId = 3742674348 },
+		{ Key = "Carpet", Name = "Flying Carpet", Text = "Fly in the corridor using half the fuel", Art = "Carpet", Id = 2074924627, Price = 499, ProductId = 3742674355 },
+		{ Key = "Boots", Name = "Space Boots", Text = "Walk on empty space for 3 seconds", Art = "Boots", Id = 2074858611, Price = 349, ProductId = 3742674360 },
+		{ Key = "Hook", Name = "Grappling Hook", Text = "Pull yourself to an asteroid", Art = "Hook", Id = 2075482605, Price = 199, ProductId = 3742674364 },
 	},
 	PassEffects = {
 		JetXP2x = 2, -- × XP de jetpack

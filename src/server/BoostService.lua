@@ -40,6 +40,18 @@ local function setPass(player: Player, key: string)
 	end
 end
 
+-- Achat définitif payé en produit développeur (MonetizationService) : gardé dans la sauvegarde
+function BoostService.Unlock(player: Player, key: string): boolean
+	local d = DataService.Get(player)
+	if not d then
+		return false
+	end
+	d.unlocks = d.unlocks or {}
+	d.unlocks[key] = true
+	setPass(player, key)
+	return true
+end
+
 local function loadPasses(player: Player)
 	owned[player] = owned[player] or {}
 	for _, pass in ipairs(SHOP.Passes) do
@@ -206,6 +218,10 @@ function BoostService.Start()
 	end)
 	DataService.Loaded:Connect(function(player: Player)
 		publishBoosts(player)
+		local d = DataService.Get(player)
+		for key in pairs(d and d.unlocks or {}) do
+			setPass(player, key)
+		end
 	end)
 	-- achat d'un passe pendant la partie
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)

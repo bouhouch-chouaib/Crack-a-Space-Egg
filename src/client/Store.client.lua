@@ -369,9 +369,13 @@ local PASS_LOOK: { [string]: any } = {
 }
 type PassCard = { button: TextButton, text: TextLabel, grad: UIGradient }
 local passCards: { [string]: PassCard } = {}
+local PASS_KEYS = {}
 for i, pass in ipairs(Shop.Passes) do
+	PASS_KEYS[i] = pass.Key
+end
+local function passCard(parent: Frame, pass, i: number)
 	local look = PASS_LOOK[pass.Key] or { UIKit.Colors.Blue[1], UIKit.Colors.Blue[2] }
-	local c = vividCard(passGrid, look, i, pass.Key)
+	local c = vividCard(parent, look, i, pass.Key)
 	-- médaillon rond sur un soleil de rayons blancs, qui flotte
 	local MED = 186
 	cardArt(c, ART[pass.Key] or pass.Art, MED, UDim2.fromOffset(24, (PASS_H - MED) / 2), i).Name = "Medal"
@@ -382,15 +386,28 @@ for i, pass in ipairs(Shop.Passes) do
 	textLabel.TextScaled = false
 	textLabel.TextSize = 25
 	textLabel.TextWrapped = true
-	local b, t, g = robuxButton(c, pass.Id, true, pass.Price, UDim2.fromOffset(right, 64), UDim2.new(0, MED + 34, 1, -82))
+	local id: number = pass.ProductId or pass.Id
+	local b, t, g = robuxButton(c, id, pass.ProductId == nil, pass.Price, UDim2.fromOffset(right, 64), UDim2.new(0, MED + 34, 1, -82))
 	lift(b, 6)
 	bigPrice(b, t, 38)
 	passCards[pass.Key] = { button = b, text = t, grad = g }
 	if pass.Key == "VIP" then
 		UIKit.shinyStroke(c, UIKit.GoldShine, 6)
 	end
-	if pass.Id ~= 0 then
-		robuxCards[pass.Id] = c
+	if id ~= 0 then
+		robuxCards[id] = c
+	end
+end
+
+-- Les deux vrais passes Roblox, x2 Money en premier ; le reste (produits développeur) sous « Upgrades »
+passCard(passGrid, Shop.Passes[table.find(PASS_KEYS, "Money2x") :: number], 1)
+passCard(passGrid, Shop.Passes[table.find(PASS_KEYS, "JetXP2x") :: number], 2)
+section("Upgrades", "Upgrades", Color3.fromRGB(255, 190, 80))
+local upgradeGrid = grid(Vector2.new(PASS_W, PASS_H))
+table.insert(reveal, upgradeGrid)
+for i, pass in ipairs(Shop.Passes) do
+	if pass.ProductId then
+		passCard(upgradeGrid, pass, i)
 	end
 end
 

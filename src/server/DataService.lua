@@ -84,6 +84,7 @@ local function default()
 		pen = 1, -- niveau de l'enclos (Config.Pen, PenService) : taille de la base et places en plus
 		suit = 1, -- ne sert plus (combinaisons retirées le 5 déc.)
 		shields = 0, -- boucliers anti-monstre en réserve (produit Robux)
+		unlocks = {}, -- ["clé"] = true : achats définitifs payés en produits développeur (Config.Shop.Passes)
 		relicsFound = {}, -- ["clé"] = true : reliques trouvées (RelicService) : chacune donne son bonus pour toujours
 		lastSeen = 0, -- os.time() de la dernière sauvegarde : sert au revenu hors ligne (HatchService)
 		offlineDue = 0, -- secondes hors ligne pas encore payées (créditées quelques secondes après l'arrivée)

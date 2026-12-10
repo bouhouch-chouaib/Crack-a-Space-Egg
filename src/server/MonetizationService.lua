@@ -69,6 +69,14 @@ end
 
 function MonetizationService.Start()
 	-- (3 déc. : foreuses et combinaisons ne se vendent plus en Robux)
+	-- 10 déc. : les anciens passes sauf x2 Money et x2 Jetpack XP, achetés une fois et gardés dans la sauvegarde
+	for _, pass in ipairs(Config.Shop.Passes) do
+		if pass.ProductId then
+			HANDLERS[pass.ProductId] = function(player)
+				return BoostService.Unlock(player, pass.Key)
+			end
+		end
+	end
 	if Config.Gear.Shield.ProductId ~= 0 then
 		HANDLERS[Config.Gear.Shield.ProductId] = GearService.GrantShield
 	end
