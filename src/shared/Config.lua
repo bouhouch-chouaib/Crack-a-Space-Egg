@@ -152,11 +152,16 @@ Config.Monsters = {
 	},
 	-- Vitesse du monstre quand le joueur manque de Speed : Speed du monstre + (MaxFactor - Speed) × part,
 	-- part = log10(Need / Speed du joueur) / Decades (1 dès qu'il lui manque Decades puissances de 10)
-	-- et au moins MinShort. 11 déc. : plus rapide sous la Speed conseillée, on sautait des zones trop facilement
-	-- (avant : 1.75, 2 et 0.12). Avec assez de Speed, rien ne change.
-	MaxFactor = 1.85,
-	Decades = 1.5,
-	MinShort = 0.2,
+	-- et au moins MinShort : même s'il en manque très peu, il est nettement trop rapide (environ 1,55 fois sa
+	-- vitesse ; 11 déc., avant : 1.75, 2 et 0.12), pour qu'on ne saute plus de zone.
+	MaxFactor = 2.2,
+	Decades = 1,
+	MinShort = 0.5,
+	-- 11 déc. : avec assez de Speed, il ne peut pas attraper un joueur qui avance : il le talonne à Tail studs de sa
+	-- portée. Il ne l'attrape que si le joueur s'arrête (moins de StopSpeed studs/s pendant StopTime secondes).
+	Tail = 2,
+	StopSpeed = 8,
+	StopTime = 0.5,
 	-- Alarme du joueur pris en chasse : Count coups de klaxon, un toutes les Gap secondes, chacun coupé net
 	-- au bout de Length secondes (la note enregistrée dure 0,8 s)
 	Alarm = { Count = 2, Gap = 0.5, Length = 0.38 },
@@ -168,7 +173,7 @@ Config.Monsters = {
 	KnockUp = 35,
 	CatchRockRange = 300, -- joueur attrapé : posé sur l'astéroïde le plus proche dans ce rayon (7 déc.)
 	CatchRockAvoid = 40, -- ... mais pas à moins de ça du monstre
-	DropTime = 30, -- secondes pour reprendre sa roche
+	DropTime = 5, -- secondes pour reprendre sa roche (30 avant le 11 déc.)
 	DropGrab = 1.5, -- secondes avant de pouvoir la reprendre (le temps d'être projeté ; pas de reprise dans la mâchoire)
 	PickRadius = 9, -- studs : on reprend sa roche en la touchant (en plus de sa taille)
 	-- Façon de se promener (Kinds[].Move, shared/MonsterPath) : Float flotte librement (Patrol ci-dessous) ;

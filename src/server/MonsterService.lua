@@ -51,6 +51,9 @@ type Monster = {
 	pause: number, -- secondes immobiles avant de repartir (rage contre le dôme)
 	size: number,
 	lastSent: number,
+	seenAt: Vector3?, -- position du joueur poursuivi à l'image d'avant
+	pace: number?, -- sa vitesse réelle, lissée (studs/s)
+	still: number?, -- secondes depuis qu'il est arrêté
 	stunUntil: number?,
 	stunReady: number?,
 	-- promenade parmi les astéroïdes (Walk, Crawl) : étape en cours, ses deux astéroïdes, sens de rotation
@@ -121,6 +124,19 @@ function MonsterService.Factor(ring: number, jetSpeed: number): number
 	end
 	local missing = math.log10(need / math.max(1, jetSpeed)) / M.Decades
 	return kind.Speed + (M.MaxFactor - kind.Speed) * math.clamp(missing, M.MinShort, 1)
+end
+
+-- Le joueur poursuivi est-il arrêté ? (moins de StopSpeed studs/s depuis StopTime s ; une roche qui dérive sous lui
+-- ne compte pas comme avancer)
+local function stopped(m: Monster, target: Vector3, dt: number): boolean
+	local last = m.seenAt or target
+	m.seenAt = target
+	local v = (target - last).Magnitude / math.max(dt, 1e-3)
+	-- lissé : le serveur reçoit la position par à-coups
+	local pace = (m.pace or M.StopSpeed) + (v - (m.pace or M.StopSpeed)) * math.min(1, dt * 6)
+	m.pace = pace
+	m.still = if pace < M.StopSpeed then (m.still or 0) + dt else 0
+	return (m.still :: number) >= M.StopTime
 end
 
 -- PROMENADE PARMI LES ASTÉROÏDES (shared/MonsterPath, Config.Monsters.Route) -----------------------------
@@ -314,6 +330,7 @@ function MonsterService.Alert(player: Player, ring: number): boolean
 	m.t0 = t
 	m.endsAt = t + M.Emerge + M.MaxChase
 	m.stunUntil, m.stunReady = nil, nil
+	m.seenAt, m.pace, m.still = nil, nil, nil
 	m.folder:SetAttribute("Stunned", nil)
 	m.folder:SetAttribute("Target", player.UserId)
 	m.folder:SetAttribute("ChaseAt", t)
@@ -453,6 +470,7 @@ local function step(dt: number)
 				continue
 			end
 			local target = hrp.Position
+			local still = stopped(m, target, dt)
 			local safe = inYard(target)
 			if safe or t >= m.endsAt then
 				-- le joueur a passé la ligne rouge : le monstre s'écrase contre la barrière de la cour (il reste
@@ -472,7 +490,10 @@ local function step(dt: number)
 				end
 			elseif t >= (m.stunUntil or 0) then -- assommé par une batte : il ne bouge plus
 				local speed
-				local factor = MonsterService.Factor(ring, (player:GetAttribute("JetSpeed") or 0) :: number)
+				local jet = (player:GetAttribute("JetSpeed") or 0) :: number
+				local factor = MonsterService.Factor(ring, jet)
+				-- assez de Speed et il avance : le monstre le talonne sans pouvoir l'attraper
+				local outruns = jet >= (M.Kinds[ring].Need or 0) and not still
 				if inShip(target) then
 					-- sur le vaisseau on court : il se cale sur la vitesse à pied
 					local ground = (player:GetAttribute("GroundSpeed") or Config.Movement.Walk) :: number
@@ -486,12 +507,15 @@ local function step(dt: number)
 				-- tutoriel : tant que sa première créature n'est pas née, il le talonne sans le rattraper
 				local pd = DataService.Get(player)
 				local safeTrip = pd ~= nil and (pd.guide or 0) < Config.Guide.SafeUntil
-				local reach = if safeTrip then math.max(0, dist - (catchRange(m) + Config.Guide.SafeGap)) else dist
+				local reach = if safeTrip
+					then math.max(0, dist - (catchRange(m) + Config.Guide.SafeGap))
+					elseif outruns then math.max(0, dist - (catchRange(m) + M.Tail))
+					else dist
 				if dist > 0.01 then
 					m.look = m.look:Lerp(delta.Unit, math.min(1, dt * 4)).Unit
 					m.pos += delta.Unit * math.min(reach, speed * dt)
 				end
-				if not safeTrip and (target - m.pos).Magnitude <= catchRange(m) then
+				if not safeTrip and not outruns and (target - m.pos).Magnitude <= catchRange(m) then
 					caught(m)
 					continue
 				end
